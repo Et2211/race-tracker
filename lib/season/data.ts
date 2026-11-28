@@ -8,22 +8,24 @@ import { readJson, writeJson } from "@/lib/storage/store";
 import { carPace, qualifyingDigest, type CarPace, type QualifyingDigest } from "./car-pace";
 import { headToHead, type HeadToHead } from "./head-to-head";
 import { raceDigest, type RaceDigest } from "./race-digest";
+import { racecraft, type Racecraft } from "./racecraft";
 
 /**
  * A season's analysis, built from stored sessions only (never downloads, never asks OpenF1), in
  * two layers so it stays cheap as features are added:
- *  - a small digest per session (`season/digest/v2/<key>.json`: qualifying or race), made once from
- *    its metadata;
- *  - the season (`season/v2/<year>.json`), rebuilt from digests when a new session is stored, and
+ *  - a small digest per session, made once from its metadata: qualifying at
+ *    `season/digest/v2/<key>.json`, races at `season/race-digest/v2/<key>.json`;
+ *  - the season (`season/v3/<year>.json`), rebuilt from digests when a new session is stored, and
  *    for the current season at most every few hours.
- * (v1 held qualifying only; its files are left as they were.)
+ * Earlier versions' files are left as they were.
  */
 export type SeasonData = {
-  version: 2;
+  version: 3;
   year: number;
   builtAt: string;
   pace: CarPace;
   headToHead: HeadToHead;
+  racecraft: Racecraft;
   /** Qualifying and race sessions it was built from, to tell when it is out of date. */
   basis: number[];
 };
@@ -34,7 +36,9 @@ export const seasonYears = () => {
 };
 
 const digestKey = (sessionKey: number) => `season/digest/v2/${sessionKey}.json`;
-const seasonKey = (year: number) => `season/v2/${year}.json`;
+/** Race digests v2 (with racecraft) live apart from v1's, which shared the qualifying path, so neither overwrites the other. */
+const raceDigestKey = (sessionKey: number) => `season/race-digest/v2/${sessionKey}.json`;
+const seasonKey = (year: number) => `season/v3/${year}.json`;
 const STALE_MS = 6 * 60 * 60_000;
 
 /** The session's stored metadata; in fixture mode the recorded one. Null if it isn't stored. */
@@ -44,19 +48,19 @@ async function storedMetaOf(sessionKey: number): Promise<SessionMeta | null> {
 }
 
 /** A session's digest: read if stored, else made from its stored metadata (and stored, outside fixture mode). */
-async function digestOf<T extends { version: number }>(sessionKey: number, version: number, make: (meta: SessionMeta) => T): Promise<T | null> {
+async function digestOf<T extends { version: number }>(key: string, sessionKey: number, version: number, make: (meta: SessionMeta) => T): Promise<T | null> {
   const fixtures = dataMode() === "fixtures";
-  const cached = fixtures ? null : await readJson<T>(digestKey(sessionKey));
+  const cached = fixtures ? null : await readJson<T>(key);
   if (cached?.version === version) return cached;
   const meta = await storedMetaOf(sessionKey);
   if (!meta) return null;
   const digest = make(meta);
-  if (!fixtures) await writeJson(digestKey(sessionKey), digest).catch(() => undefined);
+  if (!fixtures) await writeJson(key, digest).catch(() => undefined);
   return digest;
 }
 
-const qualifyingDigestFor = (sessionKey: number) => digestOf<QualifyingDigest>(sessionKey, 2, (meta) => qualifyingDigest(meta.session, meta.drivers, meta.results));
-const raceDigestFor = (sessionKey: number) => digestOf<RaceDigest>(sessionKey, 1, (meta) => raceDigest(meta));
+const qualifyingDigestFor = (sessionKey: number) => digestOf<QualifyingDigest>(digestKey(sessionKey), sessionKey, 2, (meta) => qualifyingDigest(meta.session, meta.drivers, meta.results));
+const raceDigestFor = (sessionKey: number) => digestOf<RaceDigest>(raceDigestKey(sessionKey), sessionKey, 2, (meta) => raceDigest(meta));
 
 /**
  * The season's rounds so far (numbered as the calendar numbers them, cancelled ones left out),
@@ -95,11 +99,12 @@ export async function seasonFrom(
     Promise.all(rounds.map((round) => (round.race ? raceOf(round.race.sessionKey) : null))),
   ]);
   return {
-    version: 2,
+    version: 3,
     year: catalog.year,
     builtAt: new Date().toISOString(),
     pace: carPace(rounds.map((round, index) => ({ round: round.round, label: round.label, digest: qualifying[index] }))),
     headToHead: headToHead(rounds.map((round, index) => ({ round: round.round, label: round.label, qualifying: qualifying[index], race: races[index] }))),
+    racecraft: racecraft(rounds.map((round, index) => ({ round: round.round, label: round.label, race: races[index] }))),
     basis: basisOf(catalog),
   };
 }
@@ -112,7 +117,7 @@ async function seasonFor(catalog: Catalog): Promise<SeasonData> {
   const basis = basisOf(catalog);
   const stored = await readJson<SeasonData>(seasonKey(catalog.year));
   const current = catalog.year >= new Date().getUTCFullYear();
-  const fresh = stored?.version === 2 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
+  const fresh = stored?.version === 3 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
   if (fresh) return stored;
   // One build per season at a time on this server; others wait for it.
   let pending = building.get(catalog.year);

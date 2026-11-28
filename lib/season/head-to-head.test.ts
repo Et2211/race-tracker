@@ -1,27 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Driver, Lap, PitRow, SessionResult, Stint } from "@/lib/openf1/types";
-import { fixture, raceControl } from "@/test/fixtures";
-import { qualifyingDigest, type QualifyingDigest } from "./car-pace";
+import { qualifyingFixture, raceFixture } from "@/test/season-fixtures";
+import type { QualifyingDigest } from "./car-pace";
 import { headToHead, MIN_SHARED_LAPS, qualifyingDuel, raceDuel } from "./head-to-head";
-import { raceDigest, type RaceDigest } from "./race-digest";
-
-const qualifyingFixture = (slug: string) =>
-  qualifyingDigest(fixture<{ session_key: number; meeting_key: number; date_start: string }>(slug, "session"), fixture<Driver[]>(slug, "drivers"), fixture<SessionResult[]>(slug, "session_result"));
-
-function raceFixture(slug: string): RaceDigest {
-  const laps = fixture<Lap[]>(slug, "laps");
-  const ends = laps.filter((lap) => lap.date_start && lap.lap_duration !== null).map((lap) => Date.parse(lap.date_start!) + lap.lap_duration! * 1000);
-  return raceDigest({
-    session: fixture<{ session_key: number; meeting_key: number; date_start: string }>(slug, "session"),
-    drivers: fixture<Driver[]>(slug, "drivers"),
-    results: fixture<SessionResult[]>(slug, "session_result"),
-    laps,
-    stints: fixture<Stint[]>(slug, "stints"),
-    raceControl: raceControl(slug),
-    pits: fixture<PitRow[]>(slug, "pit"),
-    span: { start: Math.min(...ends), end: Math.max(...ends) },
-  });
-}
+import type { RaceDigest } from "./race-digest";
 
 type QualifyingEntry = QualifyingDigest["drivers"][number];
 const qualifier = (number: number, team: string, position: number | null, phases: [number | null, number | null, number | null]): QualifyingEntry => ({
@@ -43,6 +24,9 @@ const racer = (number: number, team: string, position: number | null, clean: Rac
   status,
   laps: 50,
   clean,
+  grid: null,
+  lapOne: null,
+  passes: { made: { track: 0, pit: 0, retirement: 0 }, lost: { track: 0, pit: 0, retirement: 0 } },
 });
 
 describe("qualifying head-to-head", () => {
@@ -108,7 +92,7 @@ describe("race head-to-head", () => {
 describe("a season of head-to-heads", () => {
   it("tallies each pairing and keeps a mid-season swap as its own pairing", () => {
     const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 2, sessionKey: 1, meetingKey: 1, date: "", drivers });
-    const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 1, sessionKey: 2, meetingKey: 1, date: "", drivers });
+    const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 2, sessionKey: 2, meetingKey: 1, date: "", drivers });
     const result = headToHead([
       { round: 1, label: "A", qualifying: quali([qualifier(1, "T", 1, [80, 79, 78]), qualifier(2, "T", 2, [80.5, 79.4, 78.3])]), race: race([racer(1, "T", 2, {}), racer(2, "T", 1, {})]) },
       { round: 2, label: "B", qualifying: quali([qualifier(1, "T", 3, [80, 79, 78.2]), qualifier(2, "T", 2, [80, 79, 78.1])]), race: null },
