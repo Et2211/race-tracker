@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { PageLayout } from "@/components/templates/page-layout";
-import { SessionDashboard } from "@/components/dashboard";
+import { SessionDashboard } from "@/components/organisms/session/session-dashboard";
 
 async function SessionFromParams({ params, searchParams }: PageProps<"/session/[key]">) {
   const { key } = await params;

@@ -52,7 +52,7 @@ test("race replay shows the lap-5 yellow, the stopped car and the race-control l
 test("play, speed, jump forwards and backwards keep the dashboard consistent", async ({ page }) => {
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
   await loaded(page);
-  const label = page.locator(".clock-label");
+  const label = page.locator("[data-clock-label]");
   await expect(label).toContainText("Replay lap 6");
 
   await page.getByRole("button", { name: "16×", exact: true }).click();
@@ -139,7 +139,7 @@ test("race rows slide when positions change during playback, and snap on a jump"
 
   await expect.poll(() => rowAnimations(page, "Race order")).toBe(0); // the slide has finished
   await page.getByLabel("Jump to").selectOption({ label: "Lap 30" });
-  await expect(page.locator(".clock-label")).toContainText("Replay lap 30");
+  await expect(page.locator("[data-clock-label]")).toContainText("Replay lap 30");
   expect(await rowAnimations(page, "Race order")).toBe(0);
 });
 
@@ -162,7 +162,7 @@ test("rows do not animate when the system asks for reduced motion", async ({ pag
     seen += await rowAnimations(page, "Race order");
     await page.waitForTimeout(100);
   }
-  await expect(page.locator(".clock-label")).not.toContainText("13:12:20");
+  await expect(page.locator("[data-clock-label]")).not.toContainText("13:12:20");
   expect(seen).toBe(0);
 });
 
@@ -175,7 +175,7 @@ test("sync to video jumps to lights out, plays at normal speed and ends when the
   await expect(page.getByRole("status").filter({ hasText: "Synced at lights out." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Playback speed" }).getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".clock-label")).toContainText("Replay lap 1");
+  await expect(page.locator("[data-clock-label]")).toContainText("Replay lap 1");
   await page.getByRole("button", { name: "+5 s" }).click();
   await expect(page.getByText("Synced to video")).toBeVisible();
   await page.getByRole("group", { name: "Playback speed" }).getByRole("button", { name: "4×" }).click();

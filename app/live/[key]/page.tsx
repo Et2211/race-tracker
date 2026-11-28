@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { PageLayout } from "@/components/templates/page-layout";
-import { LiveDashboard } from "@/components/dashboard";
+import { LiveDashboard } from "@/components/organisms/session/live-dashboard";
 
 async function LiveFromParams({ params }: PageProps<"/live/[key]">) {
   const { key } = await params;

@@ -1,0 +1,5 @@
+.line {
+  font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  & i { width: 24px; border-top: 2px dashed var(--red); display: inline-block; }
+}
+.cut { display: inline-flex; align-items: center; gap: 8px; }

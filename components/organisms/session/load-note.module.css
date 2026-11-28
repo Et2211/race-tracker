@@ -1,0 +1,2 @@
+.note { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.error { color: var(--red-text); }

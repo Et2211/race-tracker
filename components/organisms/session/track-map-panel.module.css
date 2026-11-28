@@ -1,0 +1,2 @@
+.panel { flex: 1.6 1 560px; }
+@media (max-width: 640px) { .panel { flex-basis: 100%; } }

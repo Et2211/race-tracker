@@ -14,6 +14,7 @@ import { SiteFooter } from "@/components/organisms/site-footer";
 import { PageLayout } from "@/components/templates/page-layout";
 import { FIRST_YEAR } from "@/lib/session/catalog";
 import { panelClass } from "@/components/atoms/panel";
+import styles from "./page.module.css";
 
 async function Season({ searchParams }: PageProps<"/">) {
   await connection();
@@ -32,7 +33,7 @@ async function Season({ searchParams }: PageProps<"/">) {
   return (
     <>
       <SeasonTabs years={years} current={year} href={(y) => (y === latestYear ? "/" : `/?season=${y}`)} end={{ href: `/season/${year}`, label: `${year} season analysis →` }} />
-      <div className="row">
+      <div className={styles.row}>
         {data.next ? (
           <NextSession next={data.next} meetings={data.meetings} />
         ) : (

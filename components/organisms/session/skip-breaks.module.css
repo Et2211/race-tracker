@@ -1,0 +1,5 @@
+/* A checkbox with a 44 px tall target. */
+.control {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; cursor: pointer;
+  & input { width: 18px; height: 18px; accent-color: var(--red); margin: 0; }
+}

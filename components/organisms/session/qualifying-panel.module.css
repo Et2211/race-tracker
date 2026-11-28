@@ -1,0 +1,3 @@
+.panel { flex: 1 1 560px; gap: 14px; }
+@media (max-width: 640px) { .panel { flex-basis: 100%; } }
+.phases { display: flex; gap: 8px; }
