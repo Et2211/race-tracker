@@ -1,0 +1,3 @@
+/* The corner table's two header rows: a group over each pair of columns. */
+:global(.timing).corners th[scope="colgroup"] { text-align: center; }
+:global(.timing).corners tbody th { font-family: var(--mono); font-size: 14px; color: var(--text); padding: 4px 6px; }

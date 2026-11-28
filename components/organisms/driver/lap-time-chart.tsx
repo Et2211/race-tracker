@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
-import { ChartTable } from "@/components/molecules/chart/chart-table";
 import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { PaceLap, StintPace } from "@/lib/driver/pace";
 import { formatLapTime } from "@/lib/timing/format";
-import { compoundColour, compoundName } from "./tyres";
+import { compoundColour, compoundName } from "@/lib/driver/tyres";
+import { lapTimeTick as tick, PACE_STATUS as STATUS } from "@/lib/driver/words";
 import { TeamBar } from "@/components/atoms/team-bar";
-import { Swatch } from "@/components/atoms/swatch";
 
 const W = 860;
 const H = 300;
@@ -20,28 +19,20 @@ const TOP = 16;
 const BOTTOM = 230;
 const BAND = 8;
 
-/** Axis label: m:ss, with a tenth only on half-second ticks. */
-const tick = (v: number) => `${Math.floor(v / 60)}:${(v % 60).toFixed(v % 1 ? 1 : 0).padStart(v % 1 ? 4 : 2, "0")}`;
-
-const STATUS: Record<PaceLap["status"], string> = { clean: "", first: "standing start", in: "pit in-lap", out: "pit out-lap", neutralised: "safety car, VSC or red flag", slow: "over 7% off their best" };
-
 export type PaceSeries = { driver: number; laps: PaceLap[]; stints: StintPace[] };
 
-function trendText(trend: number | null): string {
-  if (trend === null) return "–";
-  if (Math.abs(trend) < 0.005) return "0.00 s/lap";
-  return `${trend > 0 ? "+" : "−"}${Math.abs(trend).toFixed(2)} s/lap`;
-}
+/** The last lap either driver has done. */
+export const lastLapOf = (series: PaceSeries[]) => Math.max(1, ...series.flatMap((s) => s.laps.map((l) => l.lap)));
 
-export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeries; rival: PaceSeries | null; rivals: number[]; onRival: (driver: number) => void; view: StaticView }) {
+/** Lap times by lap, one line per driver through their clean laps, with their tyres in bands underneath. */
+export function LapTimeChart({ series, view }: { series: PaceSeries[]; view: StaticView }) {
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
-  const series = rival ? [main, rival] : [main];
   const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
   const colour = (n: number) => view.drivers[n]?.colour ?? "var(--muted)";
 
   const allLaps = series.flatMap((s) => s.laps);
-  const lastLap = Math.max(1, ...allLaps.map((l) => l.lap));
+  const lastLap = lastLapOf(series);
   const clean = allLaps.filter((l) => l.status === "clean").map((l) => l.time);
   // The scale fits the clean laps; slower laps (stops, safety cars) sit at the top edge.
   const lo = clean.length ? Math.min(...clean) : Math.min(...allLaps.map((l) => l.time), 90);
@@ -61,31 +52,8 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
     setHover(Math.max(1, Math.min(lastLap, Math.round(1 + f * (lastLap - 1)))));
   };
 
-  if (!main.laps.length) return <p className="note">No completed laps yet.</p>;
-
   return (
-    <div className="driver-tab">
-      <div className="split">
-        <div className="legend" aria-hidden="true">
-          {series.map((s, i) => (
-            <span key={s.driver}>
-              <svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke={colour(s.driver)} strokeWidth="2" strokeDasharray={i ? "5 3" : undefined} /></svg>
-              {code(s.driver)}
-            </span>
-          ))}
-          <span>
-            <svg width="12" height="12"><path d="M6 2 L10 10 L2 10 Z" fill="none" stroke="var(--muted)" strokeWidth="1.5" /></svg>
-            Off the scale (stop, safety car)
-          </span>
-        </div>
-        <label className="compare">
-          <span className="muted">Compare with</span>
-          <select value={rival?.driver ?? ""} onChange={(e) => onRival(Number(e.target.value))}>
-            {rivals.map((d) => <option key={d} value={d}>{code(d)} · {view.drivers[d]?.name ?? ""}</option>)}
-          </select>
-        </label>
-      </div>
-
+    <>
       <ChartFrame label="Lap time chart">
         <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Lap times of ${series.map((s) => code(s.driver)).join(" and ")} by lap. The stint table below gives each stint's typical lap and trend.`}>
           <g stroke="#2e3542" strokeWidth={1}>
@@ -162,61 +130,6 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
         Hollow dots: laps that don&apos;t show pace (standing start, pit laps, safety car, VSC or red flag, or over 7% off the driver&apos;s best so far) or whose time was deleted. The bands under the chart are each driver&apos;s tyres, lap by lap.
       </p>
 
-      <div className="driver-cols">
-        {series.map((s) => (
-          <div key={s.driver} className="inset">
-            <div className="hd">{code(s.driver)} stints</div>
-            <table className="mini">
-              <caption className="sr-only">{code(s.driver)} stints</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="left">Tyres</th>
-                  <th scope="col">Laps</th>
-                  <th scope="col">Typical lap</th>
-                  <th scope="col">Trend</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.stints.map((st) => (
-                  <tr key={st.stint}>
-                    <th scope="row" className="left">
-                      <Swatch colour={compoundColour(st.compound)} /> {compoundName(st.compound)}
-                    </th>
-                    <td className="num">{st.fromLap}–{st.toLap}</td>
-                    <td className="num">{st.median !== null ? formatLapTime(st.median) : "–"}</td>
-                    <td className="num">{trendText(st.trend)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ))}
-      </div>
-      <p className="note">
-        Typical lap: the median of the stint&apos;s clean laps. Trend: how much the clean laps changed per lap of tyre age, from a straight-line fit, shown once a stint has five clean laps; + means slower, − quicker. It is not tyre wear on its own: cars also get lighter as fuel burns and the track rubbers in, which makes laps quicker, so a stint that gets quicker can still be wearing its tyres.
-      </p>
-
-      <ChartTable summary="Lap times as a table" label="Lap times">
-        <table className="timing">
-          <thead>
-            <tr>
-              <th scope="col" className="left">Lap</th>
-              {series.map((s) => <th key={s.driver} scope="col">{code(s.driver)}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: lastLap }, (_, i) => i + 1).map((lap) => (
-              <tr key={lap}>
-                <th scope="row" className="left">{lap}</th>
-                {series.map((s) => {
-                  const l = s.laps.find((p) => p.lap === lap);
-                  return <td key={s.driver} className="num">{l ? `${formatLapTime(l.time)} ${compoundName(l.compound).charAt(0)}${STATUS[l.status] ? ` (${STATUS[l.status]})` : ""}${l.deleted ? " deleted" : ""}` : "–"}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ChartTable>
-    </div>
+    </>
   );
 }

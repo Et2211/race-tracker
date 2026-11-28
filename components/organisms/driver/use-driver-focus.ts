@@ -1,35 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { StaticView } from "@/lib/dashboard/snapshot";
 import { compareCorners, cornersFromMultiViewer, cornersFromSpeed, type CircuitCorners, type CornerSet } from "@/lib/driver/corners";
 import { gapStory, lineCrossings } from "@/lib/driver/gaps";
 import { bestOption, lapOptions, officialOf, type LapOption } from "@/lib/driver/lap-compare";
-import { lapTrace, type LapTrace } from "@/lib/driver/lap-trace";
-import { driverPace, neutralisedPeriods } from "@/lib/driver/pace";
-import { labelRetirements, passes } from "@/lib/driver/passes";
+import { isTrace, lapTrace, type TraceState } from "@/lib/driver/lap-trace";
+import { driverPace } from "@/lib/driver/pace";
+import { labelRetirements, passes, type Pass } from "@/lib/driver/passes";
 import { isRetiredAt, retirements } from "@/lib/incident/retired";
-import { driverSummary, lapAt } from "@/lib/driver/summary";
-import { passingAid } from "@/lib/timing/battles";
+import { lapAt } from "@/lib/driver/summary";
 import { floorIndex, type TelemetryIndex } from "@/lib/session/telemetry";
 import type { SessionMeta } from "@/lib/session/types";
-import { CornersTab } from "./corners-tab";
-import { GapsTab, type GapEvent } from "./gaps-tab";
-import { LapCompareTab, type TraceState } from "./lap-compare-tab";
-import { PaceTab } from "./pace-tab";
-import { SummaryTab } from "./summary-tab";
-import { panelClass } from "@/components/atoms/panel";
-import { TeamBar } from "@/components/atoms/team-bar";
-import { buttonClass } from "@/components/atoms/button";
+import type { GapEvent } from "./gaps-tab";
 
-type TabId = "summary" | "pace" | "gaps" | "laps" | "corners";
-const TABS: { id: TabId; label: string; races?: true }[] = [
-  { id: "summary", label: "Summary" },
-  { id: "pace", label: "Race pace", races: true },
-  { id: "gaps", label: "Gaps", races: true },
-  { id: "laps", label: "Lap comparison" },
-  { id: "corners", label: "Corners" },
-];
+/*
+ * What the driver focus panel works out from the session, one hook per tab. Each is given whether
+ * its tab is showing (`active`) and does no work otherwise. Everything is up to the replay time `t`.
+ */
 
 /** Each driver's place at `t`, from the position feed. */
 function orderAt(meta: SessionMeta, t: number): Map<number, number> {
@@ -47,33 +34,8 @@ const startOf = (meta: SessionMeta) => {
   return started ? Date.parse(started.date) : meta.span.start;
 };
 
-/**
- * A deep dive into the selected driver's session so far. Everything is worked out from the session
- * data up to the replay time `t`, so a replay never shows what is still to come and a live session
- * fills in as it runs.
- */
-export function DriverPanel({
-  meta,
-  view,
-  selected,
-  t,
-  live,
-  telemetry,
-  version,
-}: {
-  meta: SessionMeta;
-  view: StaticView;
-  selected: number | null;
-  t: number;
-  live: boolean;
-  telemetry: TelemetryIndex;
-  /** Changes whenever more telemetry has loaded. */
-  version: number;
-}) {
-  const [tabChoice, setTab] = useState<TabId>("summary");
-  const [rivalChoice, setRival] = useState<number | null>(null);
-  const tabs = TABS.filter((x) => !x.races || meta.kind === "race");
-  const tab = tabs.some((x) => x.id === tabChoice) ? tabChoice : "summary";
+/** Every pass so far (a race only), with a retiring car's labelled once it has visibly stopped. */
+export function usePasses(meta: SessionMeta, t: number, telemetry: TelemetryIndex, version: number): { start: number; allPasses: Pass[] } {
   const start = startOf(meta);
   const rawPasses = useMemo(() => (meta.kind === "race" ? passes(meta.positions, meta.pits, start) : []), [meta.kind, meta.positions, meta.pits, start]);
   // Passes of a retiring car are labelled once the car has visibly stopped, as the map removes it.
@@ -96,32 +58,30 @@ export function DriverPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rawPasses, t, finalLaps, telemetry, version],
   );
-  const summary = useMemo(
-    () =>
-      selected === null
-        ? null
-        : driverSummary({ kind: meta.kind, laps: meta.laps, raceControl: meta.raceControl, positions: meta.positions, pits: meta.pits, stints: meta.stints ?? null, passes: allPasses, start, live }, selected, t),
-    [meta, selected, t, allPasses, start, live],
-  );
-  const d = selected !== null ? view.drivers[selected] : null;
+  return { start, allPasses };
+}
 
-  // Race pace: the selected driver against a rival, by default the car ahead (or behind, for the leader).
-  const neutral = useMemo(() => neutralisedPeriods(meta.raceControl), [meta.raceControl]);
-  const order = useMemo(() => (tab === "pace" ? orderAt(meta, t) : new Map<number, number>()), [tab, meta, t]);
+/** Race pace: the selected driver against a rival, by default the car ahead (or behind, for the leader). */
+export function useRacePace(meta: SessionMeta, active: boolean, selected: number | null, t: number, neutral: [number, number][]) {
+  const [rivalChoice, setRival] = useState<number | null>(null);
+  const order = useMemo(() => (active ? orderAt(meta, t) : new Map<number, number>()), [active, meta, t]);
   const rivals = useMemo(() => [...order.entries()].sort((a, b) => a[1] - b[1]).map(([n]) => n).filter((n) => n !== selected), [order, selected]);
   const mine = selected !== null ? order.get(selected) : undefined;
   const byPlace = (p: number | undefined) => [...order.entries()].find(([, pos]) => pos === p)?.[0];
   const rival = rivalChoice !== null && rivalChoice !== selected && order.has(rivalChoice) ? rivalChoice : mine === undefined ? (rivals[0] ?? null) : (byPlace(mine === 1 ? 2 : mine - 1) ?? rivals[0] ?? null);
   const pace = useMemo(() => {
-    if (tab !== "pace" || selected === null) return null;
+    if (!active || selected === null) return null;
     const of = (driver: number) => ({ driver, ...driverPace(meta.laps, meta.stints ?? null, meta.raceControl, meta.pits, neutral, driver, t) });
     return { main: of(selected), rival: rival !== null ? of(rival) : null };
-  }, [tab, selected, rival, meta, neutral, t]);
+  }, [active, selected, rival, meta, neutral, t]);
+  return { pace, rivals, setRival };
+}
 
-  // Gaps: at the line, lap by lap, with the driver's stops and passes on track marked.
+/** Gaps at the line, lap by lap, with the driver's stops and passes on track marked. */
+export function useGapStory(meta: SessionMeta, active: boolean, selected: number | null, t: number, allPasses: Pass[], neutral: [number, number][]) {
   const crossings = useMemo(() => (meta.kind === "race" ? lineCrossings(meta.laps) : new Map()), [meta.kind, meta.laps]);
   const gaps = useMemo(() => {
-    if (tab !== "gaps" || selected === null) return null;
+    if (!active || selected === null) return null;
     const story = gapStory(crossings, selected, t);
     const events: GapEvent[] = [
       ...meta.pits.filter((p) => p.driver_number === selected && Date.parse(p.date) <= t).map((p) => ({ lap: p.lap_number, kind: "pit" as const, other: null })),
@@ -139,15 +99,20 @@ export function DriverPanel({
         .map((l) => l.lap_number),
     );
     return { story, events, neutralLaps };
-  }, [tab, selected, crossings, t, meta.pits, meta.laps, allPasses, neutral]);
+  }, [active, selected, crossings, t, meta.pits, meta.laps, allPasses, neutral]);
+  return gaps;
+}
 
-  // Lap comparison: the selected driver's lap (their best by default) against another (by default
-  // the fastest lap so far by anyone else). Laps finish over time, so the list is rebuilt each second.
+/**
+ * Lap comparison: the selected driver's lap (their best by default) against another (by default the
+ * fastest lap so far by anyone else), and each lap's trace once its car data has loaded. Laps finish
+ * over time, so the list is rebuilt each second.
+ */
+export function useLapComparison(meta: SessionMeta, active: boolean, selected: number | null, t: number, telemetry: TelemetryIndex, version: number) {
   const [lapAChoice, setLapA] = useState<LapOption | null>(null);
   const [lapBChoice, setLapB] = useState<LapOption | null>(null);
   const second = Math.floor(t / 1000);
-  const lapsTab = tab === "laps" || tab === "corners";
-  const options = useMemo(() => (lapsTab ? lapOptions(meta.laps, meta.raceControl, second * 1000) : []), [lapsTab, meta.laps, meta.raceControl, second]);
+  const options = useMemo(() => (active ? lapOptions(meta.laps, meta.raceControl, second * 1000) : []), [active, meta.laps, meta.raceControl, second]);
   const findOption = (o: LapOption | null) => (o ? (options.find((x) => x.driver === o.driver && x.lap === o.lap) ?? null) : null);
   // Live, only recent laps have car data loaded, so offer those first.
   const usable = meta.source === "live" ? options.filter((o) => telemetry.covers(o.start) && telemetry.covers(o.start + o.time * 1000)) : options;
@@ -176,16 +141,19 @@ export function DriverPanel({
       if (!pos || !car) return { error: "No car data for this lap." };
       return lapTrace(meta.outline, pos, car, o.driver, o.lap, o.start, officialOf(o));
     };
-    return lapsTab ? { a: trace(lapA), b: trace(lapB) } : { a: null, b: null };
+    return active ? { a: trace(lapA), b: trace(lapB) } : { a: null, b: null };
     // `version` changes as telemetry loads into the same index.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lapsTab, lapA?.driver, lapA?.lap, lapB?.driver, lapB?.lap, meta.outline, meta.source, meta.windows, telemetry, version]);
+  }, [active, lapA?.driver, lapA?.lap, lapB?.driver, lapB?.lap, meta.outline, meta.source, meta.windows, telemetry, version]);
+  return { options, lapA, lapB, setLapA, setLapB, traces };
+}
 
-  // Corners: the circuit's numbered turns (fetched once per session), else found from lap A's speed.
+/** Corners: the circuit's numbered turns (fetched once per session), else found from lap A's speed. */
+export function useCorners(meta: SessionMeta, active: boolean, showRows: boolean, traces: { a: TraceState | null; b: TraceState | null }) {
   const sessionKey = meta.session.session_key;
   const [circuit, setCircuit] = useState<{ key: number; data: CircuitCorners } | null>(null);
   useEffect(() => {
-    if (!lapsTab || circuit?.key === sessionKey) return;
+    if (!active || circuit?.key === sessionKey) return;
     let live = true;
     fetch(`/api/sessions/${sessionKey}/corners`)
       .then((r) => (r.ok ? (r.json() as Promise<CircuitCorners>) : { source: "none" as const }))
@@ -194,8 +162,7 @@ export function DriverPanel({
     return () => {
       live = false;
     };
-  }, [lapsTab, sessionKey, circuit?.key]);
-  const isTrace = (s: TraceState | null): s is LapTrace => !!s && s !== "loading" && !("error" in s);
+  }, [active, sessionKey, circuit?.key]);
   const cornerSet = useMemo((): CornerSet | null => {
     const data = circuit?.key === sessionKey ? circuit.data : null;
     if (data?.source === "multiviewer" && meta.outline) {
@@ -206,64 +173,7 @@ export function DriverPanel({
     if (!data) return null;
     return isTrace(traces.a) ? { source: "speed", corners: cornersFromSpeed(traces.a) } : null;
   }, [circuit, sessionKey, meta.outline, traces.a]);
-  const cornerRows = useMemo(() => (tab === "corners" && cornerSet && isTrace(traces.a) ? compareCorners(cornerSet.corners, traces.a, isTrace(traces.b) ? traces.b : null) : null), [tab, cornerSet, traces]);
-
-  return (
-    <section className={panelClass("col-driver")} id="driver-focus" aria-labelledby="driver-focus-title">
-      <div className="split">
-        <h2 id="driver-focus-title">Driver focus</h2>
-        {d && (
-          <div className="driver-name">
-            <TeamBar colour={d.colour} height={18} />
-            <strong>#{d.number} {d.code}</strong> <span className="muted">{d.name}{d.team ? ` · ${d.team}` : ""}</span>
-          </div>
-        )}
-      </div>
-      {selected === null || !summary ? (
-        <p className="note">Pick a driver on the map or in a timing table to see their session in detail.</p>
-      ) : (
-        <>
-          {tabs.length > 1 && (
-            <div role="group" aria-label="Driver focus view" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {tabs.map((x) => (
-                <button key={x.id} className={buttonClass("tab")} aria-pressed={x.id === tab} onClick={() => setTab(x.id)}>{x.label}</button>
-              ))}
-            </div>
-          )}
-          {tab === "summary" && <SummaryTab summary={summary} driver={selected} view={view} laps={meta.laps} kind={meta.kind} live={live} />}
-          {tab === "pace" && pace && <PaceTab main={pace.main} rival={pace.rival} rivals={rivals} onRival={setRival} view={view} />}
-          {tab === "laps" && (
-            <LapCompareTab
-              options={options}
-              driver={selected}
-              a={lapA}
-              b={lapB}
-              onA={setLapA}
-              onB={setLapB}
-              traces={traces}
-              sectors={meta.outline ? [meta.outline.s1 / 10, meta.outline.s2 / 10] : null}
-              corners={cornerSet?.corners ?? null}
-              view={view}
-            />
-          )}
-          {tab === "corners" && (
-            <CornersTab
-              options={options}
-              driver={selected}
-              a={lapA}
-              b={lapB}
-              onA={setLapA}
-              onB={setLapB}
-              traces={traces}
-              set={cornerSet}
-              year={circuit?.data.source === "multiviewer" ? circuit.data.year : null}
-              rows={cornerRows}
-              view={view}
-            />
-          )}
-          {tab === "gaps" && gaps && <GapsTab gaps={gaps.story} events={gaps.events} neutralLaps={gaps.neutralLaps} view={view} aid={passingAid(meta.session.year)} />}
-        </>
-      )}
-    </section>
-  );
+  const cornerRows = useMemo(() => (showRows && cornerSet && isTrace(traces.a) ? compareCorners(cornerSet.corners, traces.a, isTrace(traces.b) ? traces.b : null) : null), [showRows, cornerSet, traces]);
+  const year = circuit?.data.source === "multiviewer" ? circuit.data.year : null;
+  return { cornerSet, cornerRows, year };
 }

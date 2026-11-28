@@ -8,6 +8,8 @@ import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer"
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { GapLap } from "@/lib/driver/gaps";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { Legend, LegendBand, LegendLine } from "@/components/molecules/legend";
+import { TabBody } from "./tab-layout";
 
 const W = 860;
 const H = 300;
@@ -23,6 +25,7 @@ const BEHIND = "#d95926";
 
 export type GapEvent = { lap: number; kind: "pit" | "gained" | "lost"; other: number | null };
 
+/** The gaps at the line to the cars directly ahead and behind, lap by lap, with stops and passes marked. */
 export function GapsTab({ gaps, events, neutralLaps, view, aid }: { gaps: GapLap[]; events: GapEvent[]; neutralLaps: Set<number>; view: StaticView; aid: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
@@ -64,13 +67,13 @@ export function GapsTab({ gaps, events, neutralLaps, view, aid }: { gaps: GapLap
   };
 
   return (
-    <div className="driver-tab">
-      <div className="legend" aria-hidden="true">
-        <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke={AHEAD} strokeWidth="2" /></svg>Car ahead</span>
-        <span><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke={BEHIND} strokeWidth="2" strokeDasharray="5 3" /></svg>Car behind</span>
-        <span><svg width="14" height="10"><rect width="14" height="10" fill="var(--text)" opacity="0.08" /></svg>Within a second ({aid} range)</span>
-        <span><svg width="14" height="10"><rect width="14" height="10" fill="var(--yellow)" opacity="0.12" /></svg>Safety car, VSC or red flag</span>
-      </div>
+    <TabBody>
+      <Legend>
+        <LegendLine colour={AHEAD}>Car ahead</LegendLine>
+        <LegendLine colour={BEHIND} dashed>Car behind</LegendLine>
+        <LegendBand fill="var(--text)" opacity={0.08}>Within a second ({aid} range)</LegendBand>
+        <LegendBand fill="var(--yellow)" opacity={0.12}>Safety car, VSC or red flag</LegendBand>
+      </Legend>
 
       <ChartFrame label="Gap chart">
         <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Gaps at the line to the cars directly ahead and behind, lap by lap, from lap ${first} to ${last}. The table below lists them.`}>
@@ -145,6 +148,6 @@ export function GapsTab({ gaps, events, neutralLaps, view, aid }: { gaps: GapLap
           </tbody>
         </table>
       </ChartTable>
-    </div>
+    </TabBody>
   );
 }

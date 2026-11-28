@@ -20,7 +20,7 @@ import type { SessionMeta } from "@/lib/session/types";
 import { formatClock, formatLapTime, formatSector } from "@/lib/timing/format";
 import type { Phase } from "@/lib/timing/qualifying";
 import { toMap } from "@/lib/track/map";
-import { DriverPanel } from "./driver/driver-panel";
+import { DriverPanel } from "@/components/organisms/driver/driver-panel";
 import { FlagPanels } from "./flag-panels";
 import { GapChart } from "./gap-chart";
 import { PracticeClockPill, QualifyingClockPill, WatchLiveButton } from "./session-clock";

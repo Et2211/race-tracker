@@ -218,3 +218,9 @@ export function timeAtDistance(lap: LapTrace, d: number): number {
   const f = (d - lap.d[i]) / (lap.d[i + 1] - lap.d[i] || 1);
   return lap.t[i] + f * (lap.t[i + 1] - lap.t[i]);
 }
+
+/** A lap's trace as the page holds it: ready, still downloading, or not possible (with why). */
+export type TraceState = LapTrace | { error: string } | "loading";
+
+/** Whether a trace is ready to draw. */
+export const isTrace = (s: TraceState | null): s is LapTrace => !!s && s !== "loading" && !("error" in s);
