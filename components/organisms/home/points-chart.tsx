@@ -36,7 +36,7 @@ export function PointsChart({ progression, year }: { progression: Progression; y
   const ends = series
     .map((driverSeries) => {
       const lastIndex = driverSeries.points.findLastIndex((point) => point !== null);
-      return { s: driverSeries, y: lastIndex >= 0 ? yForPoints(driverSeries.points[lastIndex]!) : BOTTOM };
+      return { driverSeries: driverSeries, y: lastIndex >= 0 ? yForPoints(driverSeries.points[lastIndex]!) : BOTTOM };
     })
     .sort((first, second) => first.y - second.y);
   for (let index = 1; index < ends.length; index++) if (ends[index].y - ends[index - 1].y < 14) ends[index].y = ends[index - 1].y + 14;
@@ -80,8 +80,8 @@ export function PointsChart({ progression, year }: { progression: Progression; y
             );
           })}
           <g fontFamily="var(--cond)" fontWeight={700} fontSize={14} fill="var(--text)">
-            {ends.map(({ s, y: ly }) => (
-              <text key={s.driver} x={RIGHT + 10} y={ly + 5}>{s.code}</text>
+            {ends.map(({ driverSeries, y: labelY }) => (
+              <text key={driverSeries.driver} x={RIGHT + 10} y={labelY + 5}>{driverSeries.code}</text>
             ))}
           </g>
           <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />

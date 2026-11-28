@@ -16,42 +16,42 @@ export type LapOption = {
 };
 
 /** Every lap finished by `t` with a time, per driver, oldest first. */
-export function lapOptions(laps: Lap[], raceControl: RaceControl[], t: number): LapOption[] {
-  const deleted = deletedLaps(raceControl.filter((r) => Date.parse(r.date) <= t));
-  const outLap = new Set(laps.filter((l) => l.is_pit_out_lap).map((l) => `${l.driver_number}:${l.lap_number}`));
+export function lapOptions(laps: Lap[], raceControl: RaceControl[], time: number): LapOption[] {
+  const deleted = deletedLaps(raceControl.filter((message) => Date.parse(message.date) <= time));
+  const outLap = new Set(laps.filter((lap) => lap.is_pit_out_lap).map((lap) => `${lap.driver_number}:${lap.lap_number}`));
   return laps
-    .filter((l) => l.date_start && l.lap_duration !== null && Date.parse(l.date_start) + l.lap_duration * 1000 <= t)
-    .map((l) => ({
-      driver: l.driver_number,
-      lap: l.lap_number,
-      time: l.lap_duration!,
-      sectors: [l.duration_sector_1, l.duration_sector_2, l.duration_sector_3] as LapOption["sectors"],
-      start: Date.parse(l.date_start!),
-      deleted: isDeleted(l, deleted),
-      note: l.lap_number === 1 ? ("first" as const) : l.is_pit_out_lap ? ("out" as const) : outLap.has(`${l.driver_number}:${l.lap_number + 1}`) ? ("in" as const) : null,
+    .filter((lap) => lap.date_start && lap.lap_duration !== null && Date.parse(lap.date_start) + lap.lap_duration * 1000 <= time)
+    .map((lap) => ({
+      driver: lap.driver_number,
+      lap: lap.lap_number,
+      time: lap.lap_duration!,
+      sectors: [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3] as LapOption["sectors"],
+      start: Date.parse(lap.date_start!),
+      deleted: isDeleted(lap, deleted),
+      note: lap.lap_number === 1 ? ("first" as const) : lap.is_pit_out_lap ? ("out" as const) : outLap.has(`${lap.driver_number}:${lap.lap_number + 1}`) ? ("in" as const) : null,
     }))
-    .sort((a, b) => a.driver - b.driver || a.lap - b.lap);
+    .sort((first, second) => first.driver - second.driver || first.lap - second.lap);
 }
 
 /** The fastest lap that counts (not deleted, not lap 1 or a pit lap), or null. */
 export function bestOption(options: LapOption[], driver?: number): LapOption | null {
   let best: LapOption | null = null;
-  for (const o of options) {
-    if ((driver !== undefined && o.driver !== driver) || o.deleted || o.note) continue;
-    if (!best || o.time < best.time) best = o;
+  for (const option of options) {
+    if ((driver !== undefined && option.driver !== driver) || option.deleted || option.note) continue;
+    if (!best || option.time < best.time) best = option;
   }
   return best;
 }
 
-export const officialOf = (o: LapOption): OfficialLap => ({ lapMs: o.time * 1000, sector1Ms: o.sectors[0] !== null ? o.sectors[0] * 1000 : null, sector2Ms: o.sectors[1] !== null ? o.sectors[1] * 1000 : null });
+export const officialOf = (option: LapOption): OfficialLap => ({ lapMs: option.time * 1000, sector1Ms: option.sectors[0] !== null ? option.sectors[0] * 1000 : null, sector2Ms: option.sectors[1] !== null ? option.sectors[1] * 1000 : null });
 
 /** A channel's value at distance `d` metres: interpolated for speed and throttle, the last sample for brake and gear. */
-export function valueAt(lap: LapTrace, channel: "speed" | "throttle" | "brake" | "gear", d: number): number {
-  const i = Math.max(0, floorIndex(lap.d, d));
-  const a = lap[channel][i];
-  if (channel === "brake" || channel === "gear" || i >= lap.d.length - 1) return a;
-  const f = (d - lap.d[i]) / (lap.d[i + 1] - lap.d[i] || 1);
-  return a + Math.max(0, Math.min(1, f)) * (lap[channel][i + 1] - a);
+export function valueAt(lap: LapTrace, channel: "speed" | "throttle" | "brake" | "gear", distance: number): number {
+  const index = Math.max(0, floorIndex(lap.d, distance));
+  const before = lap[channel][index];
+  if (channel === "brake" || channel === "gear" || index >= lap.d.length - 1) return before;
+  const fraction = (distance - lap.d[index]) / (lap.d[index + 1] - lap.d[index] || 1);
+  return before + Math.max(0, Math.min(1, fraction)) * (lap[channel][index + 1] - before);
 }
 
 /**
@@ -61,32 +61,32 @@ export function valueAt(lap: LapTrace, channel: "speed" | "throttle" | "brake" |
  * below the ~0.1 s the gap is good to anyway. The ends are left exact (both laps start level and
  * end at their official times).
  */
-export function deltaTrace(a: LapTrace, b: LapTrace, step = 10, smooth = 25): { d: number[]; delta: number[] } {
-  const end = Math.min(a.length, b.length);
-  const d: number[] = [];
+export function deltaTrace(traceA: LapTrace, traceB: LapTrace, step = 10, smooth = 25): { d: number[]; delta: number[] } {
+  const end = Math.min(traceA.length, traceB.length);
+  const distances: number[] = [];
   const raw: number[] = [];
-  for (let x = 0; x <= end; x += step) {
-    d.push(x);
-    raw.push((timeAtDistance(b, x) - timeAtDistance(a, x)) / 1000);
+  for (let index = 0; index <= end; index += step) {
+    distances.push(index);
+    raw.push((timeAtDistance(traceB, index) - timeAtDistance(traceA, index)) / 1000);
   }
-  const k = Math.round(smooth / step);
-  const delta = raw.map((v, i) => {
-    const from = Math.max(0, i - k);
-    const to = Math.min(raw.length - 1, i + k);
-    const n = Math.min(i - from, to - i);
+  const halfWindow = Math.round(smooth / step);
+  const delta = raw.map((value, index) => {
+    const from = Math.max(0, index - halfWindow);
+    const to = Math.min(raw.length - 1, index + halfWindow);
+    const reach = Math.min(index - from, to - index);
     let sum = 0;
-    for (let j = i - n; j <= i + n; j++) sum += raw[j];
-    return sum / (2 * n + 1);
+    for (let inner = index - reach; inner <= index + reach; inner++) sum += raw[inner];
+    return sum / (2 * reach + 1);
   });
-  return { d, delta };
+  return { d: distances, delta };
 }
 
 export function topAndMinSpeed(lap: LapTrace): { top: number; min: number } {
   let top = -Infinity;
   let min = Infinity;
-  for (const v of lap.speed) {
-    top = Math.max(top, v);
-    min = Math.min(min, v);
+  for (const value of lap.speed) {
+    top = Math.max(top, value);
+    min = Math.min(min, value);
   }
   return { top, min };
 }

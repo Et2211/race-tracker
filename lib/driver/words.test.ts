@@ -32,10 +32,10 @@ describe("driver focus in words", () => {
     const lap = { driver: 1, lap: 12, time: 91.824, sectors: [null, null, null] as [null, null, null], start: 0, deleted: true, note: "out" as const };
     expect(lapOptionLabel(lap)).toBe("L12 · 1:31.824 · deleted · out-lap");
     expect(lapOptionLabel({ ...lap, deleted: false, note: null })).toBe("L12 · 1:31.824");
-    const s = (n: number) => `${n.toFixed(3)} s`;
-    expect(difference(91.2, 91.5, s)).toBe("−0.300 s");
-    expect(difference(91.5, 91.2, s)).toBe("+0.300 s");
-    expect(difference(90, 90, s)).toBe("0.000 s");
-    expect(difference(null, 90, s)).toBe("–");
+    const formatSeconds = (seconds: number) => `${seconds.toFixed(3)} s`;
+    expect(difference(91.2, 91.5, formatSeconds)).toBe("−0.300 s");
+    expect(difference(91.5, 91.2, formatSeconds)).toBe("+0.300 s");
+    expect(difference(90, 90, formatSeconds)).toBe("0.000 s");
+    expect(difference(null, 90, formatSeconds)).toBe("–");
   });
 });

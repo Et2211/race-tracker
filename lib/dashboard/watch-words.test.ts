@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Battle } from "@/lib/timing/battles";
 import { battleDetail, strategyNote, tyreText } from "./watch-words";
 
-const battle = (b: Partial<Battle>): Battle => ({ ahead: 30, behind: 63, position: 8, gap: 0.8, rate: null, lap: 35, kind: "fight", lapsToFight: null, tyres: { ahead: null, behind: null }, strategy: null, ...b });
+const battle = (overrides: Partial<Battle>): Battle => ({ ahead: 30, behind: 63, position: 8, gap: 0.8, rate: null, lap: 35, kind: "fight", lapsToFight: null, tyres: { ahead: null, behind: null }, strategy: null, ...overrides });
 
 describe("worth watching in words", () => {
   it("describes the gap", () => {
@@ -22,7 +22,7 @@ describe("worth watching in words", () => {
   });
 
   it("explains a strategy pair", () => {
-    const name = (n: number) => `#${n}`;
+    const name = (driver: number) => `#${driver}`;
     expect(strategyNote(battle({}), name)).toBeNull();
     expect(strategyNote(battle({ strategy: { fresher: "behind", ageGap: -28, stopsAhead: 0, stopsBehind: 1 } }), name)).toBe("Not a straight fight: #63 is on tyres 28 laps fresher; #30 has not stopped yet.");
   });

@@ -29,9 +29,9 @@ async function calendarRows(fromIso: string, toIso: string): Promise<CalendarRow
 export async function fillStandings(year: number): Promise<number> {
   const rows = await calendarRows(`${year}-01-01T00:00:00Z`, new Date(Date.now() - SETTLE_MS).toISOString());
   let filled = 0;
-  for (const r of rows) {
-    if ((r.session_name !== "Race" && r.session_name !== "Sprint") || (await cachedStandings(r.session_key))) continue;
-    if (await standingsAfter(r.session_key, r.date_end).catch(() => null)) filled++;
+  for (const row of rows) {
+    if ((row.session_name !== "Race" && row.session_name !== "Sprint") || (await cachedStandings(row.session_key))) continue;
+    if (await standingsAfter(row.session_key, row.date_end).catch(() => null)) filled++;
   }
   return filled;
 }
@@ -53,26 +53,26 @@ export async function retryMultiViewer(): Promise<number[]> {
   const rows = await calendarRows(new Date(Date.now() - 14 * 86_400_000).toISOString(), new Date().toISOString());
   const stored = await sessionIndex().complete();
   const updated: number[] = [];
-  for (const r of rows) {
-    if (!stored.has(r.session_key)) continue;
-    const meta = await storedSessionMeta(r.session_key);
+  for (const row of rows) {
+    if (!stored.has(row.session_key)) continue;
+    const meta = await storedSessionMeta(row.session_key);
     if (!meta || meta.marshal.source === "multiviewer" || !meta.meeting.circuit_info_url) continue;
     const mv = await multiviewerCircuit(meta.meeting).catch(() => null);
     if (!mv) continue;
     await withDownloadLock(
       downloadLocks(),
-      `meta:${r.session_key}`,
+      `meta:${row.session_key}`,
       async () => null, // always (re)write; the lock only keeps a download from running at the same time
       async () => {
-        const before = (await getStore().getRaw(metaKey(r.session_key)))?.length ?? 0;
-        const patched = { ...meta, rotation: mv.rotation, marshal: marshalSectors(meta.outline, mv, await learnedSectors(meta.session.circuit_key), r.session_key) };
-        const after = await writeJson(metaKey(r.session_key), patched);
-        await sessionIndex().added(r.session_key, after - before, false);
+        const before = (await getStore().getRaw(metaKey(row.session_key)))?.length ?? 0;
+        const patched = { ...meta, rotation: mv.rotation, marshal: marshalSectors(meta.outline, mv, await learnedSectors(meta.session.circuit_key), row.session_key) };
+        const after = await writeJson(metaKey(row.session_key), patched);
+        await sessionIndex().added(row.session_key, after - before, false);
         return patched;
       },
       { ttlSeconds: 60, waitMs: 30_000 },
     );
-    updated.push(r.session_key);
+    updated.push(row.session_key);
   }
   return updated;
 }

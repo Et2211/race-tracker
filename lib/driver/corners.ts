@@ -20,12 +20,12 @@ const MAX_OFFSET_M = 30;
 
 export function cornersFromMultiViewer(outline: Outline, corners: { number: number; x: number; y: number }[]): Corner[] | null {
   if (corners.length < 3) return null;
-  const placed = [...corners].sort((a, b) => a.number - b.number).map((c) => ({ c, ...project(outline, c) }));
-  if (placed.some((p) => p.offset / 10 > MAX_OFFSET_M)) return null;
+  const placed = [...corners].sort((first, second) => first.number - second.number).map((corner) => ({ c: corner, ...project(outline, corner) }));
+  if (placed.some((corner) => corner.offset / 10 > MAX_OFFSET_M)) return null;
   let wraps = 0;
-  for (let i = 1; i < placed.length; i++) if (placed[i].s < placed[i - 1].s) wraps++;
+  for (let index = 1; index < placed.length; index++) if (placed[index].s < placed[index - 1].s) wraps++;
   if (wraps > 1) return null;
-  return placed.map((p) => ({ label: `T${p.c.number}`, d: p.s / 10 })).sort((a, b) => a.d - b.d);
+  return placed.map((corner) => ({ label: `T${corner.c.number}`, d: corner.s / 10 })).sort((first, second) => first.d - second.d);
 }
 
 /** Slowing by this much, and speeding up by as much again, makes a corner. */
@@ -33,28 +33,28 @@ const MIN_DIP_KMH = 25;
 
 export function cornersFromSpeed(lap: LapTrace): Corner[] {
   const out: number[] = [];
-  const v = lap.speed;
-  let peak = v[0];
+  const speeds = lap.speed;
+  let peak = speeds[0];
   let low = Infinity;
   let lowAt = -1;
-  for (let i = 0; i < v.length; i++) {
+  for (let index = 0; index < speeds.length; index++) {
     if (lowAt < 0) {
       // Looking for a drop from the last peak.
-      peak = Math.max(peak, v[i]);
-      if (peak - v[i] >= MIN_DIP_KMH) {
-        low = v[i];
-        lowAt = i;
+      peak = Math.max(peak, speeds[index]);
+      if (peak - speeds[index] >= MIN_DIP_KMH) {
+        low = speeds[index];
+        lowAt = index;
       }
-    } else if (v[i] < low) {
-      low = v[i];
-      lowAt = i;
-    } else if (v[i] - low >= MIN_DIP_KMH) {
+    } else if (speeds[index] < low) {
+      low = speeds[index];
+      lowAt = index;
+    } else if (speeds[index] - low >= MIN_DIP_KMH) {
       out.push(lap.d[lowAt]);
-      peak = v[i];
+      peak = speeds[index];
       lowAt = -1;
     }
   }
-  return out.map((d, i) => ({ label: `C${i + 1}`, d }));
+  return out.map((distance, index) => ({ label: `C${index + 1}`, d: distance }));
 }
 
 /** How one lap took one corner. Distances are metres; null where the lap didn't do it (no braking). */
@@ -70,37 +70,37 @@ export type CornerLap = {
 
 /** The stretch belonging to each corner: up to 250 m before and 150 m after, stopping halfway to its neighbours. */
 export function cornerZones(corners: Corner[], length: number): { from: number; to: number }[] {
-  return corners.map((c, i) => {
-    const prev = i > 0 ? corners[i - 1].d : -Infinity;
-    const next = i < corners.length - 1 ? corners[i + 1].d : Infinity;
-    return { from: Math.max(0, c.d - 250, (prev + c.d) / 2), to: Math.min(length, c.d + 150, (c.d + next) / 2) };
+  return corners.map((corner, index) => {
+    const prev = index > 0 ? corners[index - 1].d : -Infinity;
+    const next = index < corners.length - 1 ? corners[index + 1].d : Infinity;
+    return { from: Math.max(0, corner.d - 250, (prev + corner.d) / 2), to: Math.min(length, corner.d + 150, (corner.d + next) / 2) };
   });
 }
 
-function speedAt(lap: LapTrace, d: number): number {
-  let i = 0;
-  while (i < lap.d.length - 1 && lap.d[i + 1] <= d) i++;
-  if (i >= lap.d.length - 1) return lap.speed[lap.d.length - 1];
-  const f = (d - lap.d[i]) / (lap.d[i + 1] - lap.d[i] || 1);
-  return lap.speed[i] + Math.max(0, Math.min(1, f)) * (lap.speed[i + 1] - lap.speed[i]);
+function speedAt(lap: LapTrace, distance: number): number {
+  let index = 0;
+  while (index < lap.d.length - 1 && lap.d[index + 1] <= distance) index++;
+  if (index >= lap.d.length - 1) return lap.speed[lap.d.length - 1];
+  const fraction = (distance - lap.d[index]) / (lap.d[index + 1] - lap.d[index] || 1);
+  return lap.speed[index] + Math.max(0, Math.min(1, fraction)) * (lap.speed[index + 1] - lap.speed[index]);
 }
 
 export function cornerLap(lap: LapTrace, corner: Corner, zone: { from: number; to: number }): CornerLap {
   let brakeAt: number | null = null;
   let slowest = Infinity;
   let slowestAt = corner.d;
-  for (let i = 0; i < lap.d.length; i++) {
-    const d = lap.d[i];
-    if (d < zone.from || d > zone.to) continue;
-    if (brakeAt === null && lap.brake[i] && d <= corner.d + 30) brakeAt = d;
-    if (lap.speed[i] < slowest) {
-      slowest = lap.speed[i];
-      slowestAt = d;
+  for (let index = 0; index < lap.d.length; index++) {
+    const distance = lap.d[index];
+    if (distance < zone.from || distance > zone.to) continue;
+    if (brakeAt === null && lap.brake[index] && distance <= corner.d + 30) brakeAt = distance;
+    if (lap.speed[index] < slowest) {
+      slowest = lap.speed[index];
+      slowestAt = distance;
     }
   }
   const exitAt = Math.min(lap.length, slowestAt + 100);
   let brakingAgain = false;
-  for (let i = 0; i < lap.d.length; i++) if (lap.d[i] > slowestAt && lap.d[i] <= exitAt && lap.brake[i]) brakingAgain = true;
+  for (let index = 0; index < lap.d.length; index++) if (lap.d[index] > slowestAt && lap.d[index] <= exitAt && lap.brake[index]) brakingAgain = true;
   return {
     brakeBefore: brakeAt === null ? null : Math.max(0, corner.d - brakeAt),
     slowest: Math.round(slowest),
@@ -111,11 +111,11 @@ export function cornerLap(lap: LapTrace, corner: Corner, zone: { from: number; t
 
 export type CornerRow = { corner: Corner; a: CornerLap; b: CornerLap | null; /** Seconds lap A gained on B here (negative: lost). */ gain: number | null };
 
-export function compareCorners(corners: Corner[], a: LapTrace, b: LapTrace | null): CornerRow[] {
-  const zones = cornerZones(corners, Math.min(a.length, b?.length ?? Infinity));
-  return corners.map((corner, i) => {
-    const ca = cornerLap(a, corner, zones[i]);
-    const cb = b ? cornerLap(b, corner, zones[i]) : null;
+export function compareCorners(corners: Corner[], lapA: LapTrace, lapB: LapTrace | null): CornerRow[] {
+  const zones = cornerZones(corners, Math.min(lapA.length, lapB?.length ?? Infinity));
+  return corners.map((corner, index) => {
+    const ca = cornerLap(lapA, corner, zones[index]);
+    const cb = lapB ? cornerLap(lapB, corner, zones[index]) : null;
     return { corner, a: ca, b: cb, gain: cb ? (cb.time - ca.time) / 1000 : null };
   });
 }

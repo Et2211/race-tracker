@@ -13,7 +13,7 @@ function placesBy(made: Pass[], lost: Pass[], kind: Pass["kind"]): { gained: num
 /** Places gained and lost, by cause, and the latest passes. */
 export function PlacesCard({ summary: driverSummary, driver, laps, code }: { summary: DriverSummary; driver: number; laps: Lap[]; code: (n: number) => string }) {
   const rows: [string, Pass["kind"]][] = [["Passes on track", "track"], ["Around pit stops", "pit"], ["Cars retiring", "retirement"]];
-  const recent = [...driverSummary.passes.made.map((pass) => ({ p: pass, gained: true })), ...driverSummary.passes.lost.map((pass) => ({ p: pass, gained: false }))].sort((first, second) => second.p.t - first.p.t).slice(0, 8);
+  const recent = [...driverSummary.passes.made.map((pass) => ({ pass, gained: true })), ...driverSummary.passes.lost.map((pass) => ({ pass, gained: false }))].sort((first, second) => second.pass.t - first.pass.t).slice(0, 8);
   return (
     <InsetCard title="Places gained and lost">
       <MiniTable caption="Places gained and lost by cause">
@@ -33,10 +33,10 @@ export function PlacesCard({ summary: driverSummary, driver, laps, code }: { sum
       </MiniTable>
       {recent.length > 0 && (
         <EventList>
-          {recent.map(({ p, gained }) => (
-            <EventItem key={`${p.t}-${p.by}-${p.of}`} when={<>L{lapAt(laps, driver, p.t) ?? "?"}</>}>
-              {gained ? `Passed ${code(p.of)}` : `Passed by ${code(p.by)}`}
-              {p.kind === "pit" ? " around a pit stop" : p.kind === "retirement" ? " (retiring)" : ""}
+          {recent.map(({ pass, gained }) => (
+            <EventItem key={`${pass.t}-${pass.by}-${pass.of}`} when={<>L{lapAt(laps, driver, pass.t) ?? "?"}</>}>
+              {gained ? `Passed ${code(pass.of)}` : `Passed by ${code(pass.by)}`}
+              {pass.kind === "pit" ? " around a pit stop" : pass.kind === "retirement" ? " (retiring)" : ""}
             </EventItem>
           ))}
         </EventList>

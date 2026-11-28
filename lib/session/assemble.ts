@@ -5,7 +5,7 @@ import { sessionKind, type QualifyingTiming, type SessionMeta } from "./types";
 
 export const WINDOW_MS = 15 * 60_000;
 
-const byDate = <T extends { date: string }>(rows: T[]) => [...rows].sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+const byDate = <T extends { date: string }>(rows: T[]) => [...rows].sort((first, second) => Date.parse(first.date) - Date.parse(second.date));
 
 /** Learned marshal-sector observations kept in data/marshal-sectors/<circuit_key>.json. */
 export type LearnedSectors = { count: number | null; observations: Record<string, { arc: number; session_key: number }[]> };
@@ -15,10 +15,10 @@ export type LearnedSectors = { count: number | null; observations: Record<string
  * overrun by half an hour, so the span comes from the running itself.
  */
 export function runningSpan(kind: SessionMeta["kind"], laps: Lap[], raceControl: RaceControl[], session: Session): { start: number; end: number } {
-  const starts = raceControl.filter((r) => r.message === "SESSION STARTED").map((r) => Date.parse(r.date));
-  const lapStarts = laps.filter((l) => l.date_start).map((l) => Date.parse(l.date_start!));
-  const lapEnds = laps.filter((l) => l.date_start && l.lap_duration !== null).map((l) => Date.parse(l.date_start!) + l.lap_duration! * 1000);
-  const finishes = raceControl.filter((r) => r.message === "SESSION FINISHED" || r.flag === "CHEQUERED").map((r) => Date.parse(r.date));
+  const starts = raceControl.filter((message) => message.message === "SESSION STARTED").map((message) => Date.parse(message.date));
+  const lapStarts = laps.filter((lap) => lap.date_start).map((lap) => Date.parse(lap.date_start!));
+  const lapEnds = laps.filter((lap) => lap.date_start && lap.lap_duration !== null).map((lap) => Date.parse(lap.date_start!) + lap.lap_duration! * 1000);
+  const finishes = raceControl.filter((message) => message.message === "SESSION FINISHED" || message.flag === "CHEQUERED").map((message) => Date.parse(message.date));
   const first = starts.length || lapStarts.length ? Math.min(...starts, ...lapStarts) : Date.parse(session.date_start);
   // Races include the formation lap; other sessions start a minute before the first green.
   const start = first - (kind === "race" ? 5 : 1) * 60_000;
@@ -29,7 +29,7 @@ export function runningSpan(kind: SessionMeta["kind"], laps: Lap[], raceControl:
 
 export function windowsFor(span: { start: number; end: number }) {
   const out: SessionMeta["windows"] = [];
-  for (let from = span.start, i = 0; from < span.end; from += WINDOW_MS, i++) out.push({ index: i, from, to: Math.min(span.end, from + WINDOW_MS) });
+  for (let from = span.start, index = 0; from < span.end; from += WINDOW_MS, index++) out.push({ index: index, from, to: Math.min(span.end, from + WINDOW_MS) });
   return out;
 }
 
@@ -37,17 +37,17 @@ export function windowsFor(span: { start: number; end: number }) {
 export function outlineLap(laps: Lap[]): Lap | null {
   return (
     laps
-      .filter((l) => l.date_start && l.lap_duration !== null && l.duration_sector_1 !== null && l.duration_sector_2 !== null && l.duration_sector_3 !== null && !l.is_pit_out_lap)
-      .sort((a, b) => a.lap_duration! - b.lap_duration!)[0] ?? null
+      .filter((lap) => lap.date_start && lap.lap_duration !== null && lap.duration_sector_1 !== null && lap.duration_sector_2 !== null && lap.duration_sector_3 !== null && !lap.is_pit_out_lap)
+      .sort((first, second) => first.lap_duration! - second.lap_duration!)[0] ?? null
   );
 }
 
 /** Build the outline from location rows for `lap`. Null if the rows do not cover the lap. */
 export function outlineFrom(lap: Lap, rows: LocationRow[]): Outline | null {
   const trace: TimedPoint[] = rows
-    .filter((r) => r.driver_number === lap.driver_number && !(r.x === 0 && r.y === 0))
-    .map((r) => ({ t: Date.parse(r.date), x: r.x, y: r.y }))
-    .sort((a, b) => a.t - b.t);
+    .filter((row) => row.driver_number === lap.driver_number && !(row.x === 0 && row.y === 0))
+    .map((row) => ({ t: Date.parse(row.date), x: row.x, y: row.y }))
+    .sort((first, second) => first.t - second.t);
   try {
     return buildOutline(trace, Date.parse(lap.date_start!), lap.duration_sector_1!, lap.duration_sector_2!, lap.lap_duration!);
   } catch {
@@ -68,7 +68,7 @@ export function marshalSectors(outline: Outline | null, multiviewer: MultiViewer
     return {
       source: "learned",
       count: learned.count,
-      observations: Object.fromEntries(Object.entries(learned.observations).map(([k, v]) => [Number(k), v.filter((o) => o.session_key !== forSession).map((o) => o.arc)])),
+      observations: Object.fromEntries(Object.entries(learned.observations).map(([key, observations]) => [Number(key), observations.filter((observation) => observation.session_key !== forSession).map((observation) => observation.arc)])),
     };
   }
   return { source: "none" };
@@ -100,7 +100,7 @@ export type RawSession = {
  */
 export function ownRaceControl(rows: RaceControl[], session: Session): RaceControl[] {
   const from = Date.parse(session.date_start) - 2 * 60 * 60_000;
-  return byDate(rows.filter((r) => Date.parse(r.date) >= from));
+  return byDate(rows.filter((row) => Date.parse(row.date) >= from));
 }
 
 export function assembleMeta(raw: RawSession): SessionMeta {
@@ -134,5 +134,5 @@ export function assembleMeta(raw: RawSession): SessionMeta {
 /** The qualifying session that set the grid for a race or sprint. */
 export function qualifyingFor(session: Session, meetingSessions: Session[]): Session | null {
   const name = session.session_name === "Sprint" ? "Sprint Qualifying" : session.session_name === "Race" ? "Qualifying" : null;
-  return (name && meetingSessions.find((s) => s.session_name === name)) || null;
+  return (name && meetingSessions.find((meetingSession) => meetingSession.session_name === name)) || null;
 }

@@ -30,8 +30,8 @@ export function phaseStarts(raceControl: RaceControl[]): Partial<Record<Phase, n
   for (const row of raceControl) {
     const phase = row.qualifying_phase;
     if (row.message !== "SESSION STARTED" || (phase !== 1 && phase !== 2 && phase !== 3)) continue;
-    const t = Date.parse(row.date);
-    if (starts[phase] === undefined || t < starts[phase]!) starts[phase] = t;
+    const time = Date.parse(row.date);
+    if (starts[phase] === undefined || time < starts[phase]!) starts[phase] = time;
   }
   return starts;
 }
@@ -60,19 +60,19 @@ export function deletedLaps(raceControl: RaceControl[]): DeletedLap[] {
     const back = REINSTATED.exec(row.message);
     if (back) {
       const time = Number(back[2]) * 60 + Number(back[3]);
-      const i = out.findIndex((d) => d.driver === Number(back[1]) && d.time !== null && Math.abs(d.time - time) < 0.0005);
-      if (i >= 0) out.splice(i, 1);
+      const index = out.findIndex((deletedLap) => deletedLap.driver === Number(back[1]) && deletedLap.time !== null && Math.abs(deletedLap.time - time) < 0.0005);
+      if (index >= 0) out.splice(index, 1);
     }
   }
   return out;
 }
 
 export function isDeleted(lap: Lap, deleted: DeletedLap[]): boolean {
-  return deleted.some((d) => {
-    if (d.driver !== lap.driver_number) return false;
+  return deleted.some((deletedLap) => {
+    if (deletedLap.driver !== lap.driver_number) return false;
     // A quoted time identifies the lap exactly; otherwise fall back to the lap number.
-    if (d.time !== null) return lap.lap_duration !== null && Math.abs(lap.lap_duration - d.time) < 0.0005;
-    return d.lapNumber === lap.lap_number;
+    if (deletedLap.time !== null) return lap.lap_duration !== null && Math.abs(lap.lap_duration - deletedLap.time) < 0.0005;
+    return deletedLap.lapNumber === lap.lap_number;
   });
 }
 
@@ -85,9 +85,9 @@ const isTimed = (lap: Lap): lap is TimedLap =>
   lap.duration_sector_2 !== null &&
   lap.duration_sector_3 !== null;
 
-function phaseOf(t: number, starts: Partial<Record<Phase, number>>): Phase | null {
+function phaseOf(time: number, starts: Partial<Record<Phase, number>>): Phase | null {
   let phase: Phase | null = null;
-  for (const p of [1, 2, 3] as const) if (starts[p] !== undefined && t >= starts[p]!) phase = p;
+  for (const candidate of [1, 2, 3] as const) if (starts[candidate] !== undefined && time >= starts[candidate]!) phase = candidate;
   return phase;
 }
 
@@ -104,11 +104,11 @@ export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singl
   const personal = new Map<number, [number, number, number]>();
   const overall: { time: number; driver: number }[] = [1, 2, 3].map(() => ({ time: Infinity, driver: 0 }));
   for (const lap of valid) {
-    const s = [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3];
+    const sectors = [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3];
     const pb = personal.get(lap.driver_number) ?? [Infinity, Infinity, Infinity];
-    s.forEach((time, i) => {
-      if (time < pb[i]) pb[i] = time;
-      if (time < overall[i].time) overall[i] = { time, driver: lap.driver_number };
+    sectors.forEach((time, index) => {
+      if (time < pb[index]) pb[index] = time;
+      if (time < overall[index].time) overall[index] = { time, driver: lap.driver_number };
     });
     personal.set(lap.driver_number, pb);
   }
@@ -130,26 +130,26 @@ export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singl
         const current = best.get(lap.driver_number);
         if (!current || lap.lap_duration < current.lap_duration) best.set(lap.driver_number, lap);
       }
-      const ordered = [...best.values()].sort((a, b) => a.lap_duration - b.lap_duration);
-      const fastest = [1, 2, 3].map((n) =>
-        Math.min(...ordered.map((lap) => [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3][n - 1])),
+      const ordered = [...best.values()].sort((first, second) => first.lap_duration - second.lap_duration);
+      const fastest = [1, 2, 3].map((sector) =>
+        Math.min(...ordered.map((lap) => [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3][sector - 1])),
       );
-      const rows = ordered.map((lap, i): QualifyingRow => {
+      const rows = ordered.map((lap, index): QualifyingRow => {
         const sectors: [number, number, number] = [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3];
         const pb = personal.get(lap.driver_number)!;
-        const marks = sectors.map((time, n): Mark => (time === fastest[n] ? "purple" : time === pb[n] ? "green" : null)) as [Mark, Mark, Mark];
-        return { driver: lap.driver_number, position: i + 1, lap: lap.lap_duration, sectors, marks, gap: lap.lap_duration - ordered[0].lap_duration };
+        const marks = sectors.map((time, index): Mark => (time === fastest[index] ? "purple" : time === pb[index] ? "green" : null)) as [Mark, Mark, Mark];
+        return { driver: lap.driver_number, position: index + 1, lap: lap.lap_duration, sectors, marks, gap: lap.lap_duration - ordered[0].lap_duration };
       });
       const next = phase === 3 ? null : participants[(phase + 1) as Phase];
       const advancing = next && next.size > 0 ? next.size : null;
       return {
         phase,
         rows,
-        noTime: [...participants[phase]].filter((d) => !best.has(d)).sort((a, b) => a - b),
+        noTime: [...participants[phase]].filter((driver) => !best.has(driver)).sort((first, second) => first - second),
         cutAfter: advancing !== null && advancing < participants[phase].size ? advancing : null,
       };
     });
 
-  const ideal = overall.every((s) => Number.isFinite(s.time)) ? { total: overall.reduce((sum, s) => sum + s.time, 0), sectors: overall } : null;
+  const ideal = overall.every((sector) => Number.isFinite(sector.time)) ? { total: overall.reduce((sum, sector) => sum + sector.time, 0), sectors: overall } : null;
   return { phases, ideal };
 }

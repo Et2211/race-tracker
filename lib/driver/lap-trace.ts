@@ -64,35 +64,35 @@ const MAX_LENGTH_MISMATCH = 0.1;
 export type OfficialLap = { lapMs: number; sector1Ms: number | null; sector2Ms: number | null };
 
 /** Nearest outline position to (x, y), looking only within `SEARCH_DM` of `near` when given. */
-function projectNear(outline: Outline, x: number, y: number, near: number | null): { s: number; offset: number } {
+function projectNear(outline: Outline, pointX: number, pointY: number, near: number | null): { s: number; offset: number } {
   const pts = outline.points;
-  const L = outline.length;
+  const trackLength = outline.length;
   let best = { s: 0, offset: Infinity };
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1];
-    const b = pts[i];
+  for (let index = 1; index < pts.length; index++) {
+    const start = pts[index - 1];
+    const end = pts[index];
     if (near !== null) {
-      const mid = (a.s + b.s) / 2;
+      const mid = (start.s + end.s) / 2;
       let dist = Math.abs(mid - near);
-      dist = Math.min(dist, L - dist);
+      dist = Math.min(dist, trackLength - dist);
       if (dist > SEARCH_DM) continue;
     }
-    const vx = b.x - a.x;
-    const vy = b.y - a.y;
+    const vx = end.x - start.x;
+    const vy = end.y - start.y;
     const len2 = vx * vx + vy * vy || 1;
-    const f = Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / len2));
-    const offset = Math.hypot(x - (a.x + f * vx), y - (a.y + f * vy));
-    if (offset < best.offset) best = { s: a.s + f * (b.s - a.s), offset };
+    const fraction = Math.max(0, Math.min(1, ((pointX - start.x) * vx + (pointY - start.y) * vy) / len2));
+    const offset = Math.hypot(pointX - (start.x + fraction * vx), pointY - (start.y + fraction * vy));
+    if (offset < best.offset) best = { s: start.s + fraction * (end.s - start.s), offset };
   }
   return best;
 }
 
 /** Time at which an increasing series `u` (sampled at `t`) passes `target`, by interpolation; null if it never does. */
-function crossing(t: number[], u: number[], target: number): number | null {
-  for (let i = 1; i < u.length; i++) {
-    if (u[i - 1] < target && u[i] >= target) {
-      if (t[i] - t[i - 1] > MAX_GAP_MS) return null;
-      return t[i - 1] + ((target - u[i - 1]) / (u[i] - u[i - 1] || 1)) * (t[i] - t[i - 1]);
+function crossing(time: number[], arcs: number[], target: number): number | null {
+  for (let index = 1; index < arcs.length; index++) {
+    if (arcs[index - 1] < target && arcs[index] >= target) {
+      if (time[index] - time[index - 1] > MAX_GAP_MS) return null;
+      return time[index - 1] + ((target - arcs[index - 1]) / (arcs[index] - arcs[index - 1] || 1)) * (time[index] - time[index - 1]);
     }
   }
   return null;
@@ -114,86 +114,86 @@ export function lapTrace(
   const lapMs = official.lapMs;
   const from = lapStart - MARGIN_MS;
   const to = lapStart + lapMs + MARGIN_MS;
-  const L = outline.length;
+  const trackLength = outline.length;
 
   // Location samples around the lap, as unwrapped distance along the outline.
   const tl: number[] = [];
-  const u: number[] = [];
+  const arcs: number[] = [];
   let prevS: number | null = null;
   let turns = 0;
-  for (let i = Math.max(0, floorIndex(trace.t, from)); i < trace.t.length && trace.t[i] <= to; i++) {
-    if (trace.t[i] < from) continue;
-    const p = projectNear(outline, trace.x[i], trace.y[i], prevS);
-    if (p.offset > MAX_OFFSET_DM) {
+  for (let index = Math.max(0, floorIndex(trace.t, from)); index < trace.t.length && trace.t[index] <= to; index++) {
+    if (trace.t[index] < from) continue;
+    const projected = projectNear(outline, trace.x[index], trace.y[index], prevS);
+    if (projected.offset > MAX_OFFSET_DM) {
       // Off the outline (pit lane, run-off): measuring across it would be guesswork.
-      if (tl.length && trace.t[i] > lapStart && trace.t[i] < lapStart + lapMs) return { error: "The car left the racing line during this lap." };
+      if (tl.length && trace.t[index] > lapStart && trace.t[index] < lapStart + lapMs) return { error: "The car left the racing line during this lap." };
       continue;
     }
-    if (prevS !== null && p.s < prevS - L / 2) turns++;
-    else if (prevS !== null && p.s > prevS + L / 2) turns--;
-    prevS = p.s;
-    tl.push(trace.t[i]);
-    u.push(p.s + turns * L);
+    if (prevS !== null && projected.s < prevS - trackLength / 2) turns++;
+    else if (prevS !== null && projected.s > prevS + trackLength / 2) turns--;
+    prevS = projected.s;
+    tl.push(trace.t[index]);
+    arcs.push(projected.s + turns * trackLength);
   }
   if (tl.length < 10) return { error: "No position data for this lap." };
-  for (let i = 1; i < tl.length; i++) {
-    if (tl[i] - tl[i - 1] > MAX_GAP_MS && tl[i] > lapStart && tl[i - 1] < lapStart + lapMs) return { error: "Position data has a gap during this lap." };
+  for (let index = 1; index < tl.length; index++) {
+    if (tl[index] - tl[index - 1] > MAX_GAP_MS && tl[index] > lapStart && tl[index - 1] < lapStart + lapMs) return { error: "Position data has a gap during this lap." };
   }
 
   // The line crossings nearest the lap's start and end.
   const near = (time: number) => {
-    const i = Math.max(0, Math.min(tl.length - 1, floorIndex(Float64Array.from(tl), time)));
-    return u[i];
+    const index = Math.max(0, Math.min(tl.length - 1, floorIndex(Float64Array.from(tl), time)));
+    return arcs[index];
   };
-  const k0 = Math.round(near(lapStart) / L);
-  const start = crossing(tl, u, k0 * L);
-  const end = crossing(tl, u, (k0 + 1) * L);
+  const k0 = Math.round(near(lapStart) / trackLength);
+  const start = crossing(tl, arcs, k0 * trackLength);
+  const end = crossing(tl, arcs, (k0 + 1) * trackLength);
   if (start === null || end === null) return { error: "The lap's start or end is outside the loaded data." };
 
   // Car-data samples within the lap, placed by distance.
   const out = { d: [] as number[], t: [] as number[], speed: [] as number[], throttle: [] as number[], brake: [] as number[], gear: [] as number[] };
-  let j = 0;
-  for (let i = Math.max(0, floorIndex(car.t, start)); i < car.t.length && car.t[i] <= end; i++) {
-    const ct = car.t[i];
+  let sample = 0;
+  for (let index = Math.max(0, floorIndex(car.t, start)); index < car.t.length && car.t[index] <= end; index++) {
+    const ct = car.t[index];
     if (ct < start) continue;
-    while (j < tl.length - 2 && tl[j + 1] < ct) j++;
-    const f = (ct - tl[j]) / (tl[j + 1] - tl[j] || 1);
-    const dist = (u[j] + f * (u[j + 1] - u[j]) - k0 * L) / 10;
+    while (sample < tl.length - 2 && tl[sample + 1] < ct) sample++;
+    const fraction = (ct - tl[sample]) / (tl[sample + 1] - tl[sample] || 1);
+    const dist = (arcs[sample] + fraction * (arcs[sample + 1] - arcs[sample]) - k0 * trackLength) / 10;
     out.d.push(Math.max(0, dist));
     out.t.push(ct - start);
-    out.speed.push(car.speed[i]);
-    out.throttle.push(car.throttle[i]);
-    out.brake.push(car.brake[i] > 0 ? 1 : 0);
-    out.gear.push(car.gear[i]);
+    out.speed.push(car.speed[index]);
+    out.throttle.push(car.throttle[index]);
+    out.brake.push(car.brake[index] > 0 ? 1 : 0);
+    out.gear.push(car.gear[index]);
   }
   if (out.d.length < 10) return { error: "No car data for this lap." };
   let driven = 0;
-  for (let i = Math.max(0, floorIndex(car.t, start)); i < car.t.length - 1 && car.t[i] < end; i++) driven += (car.speed[i] / 3.6) * ((Math.min(car.t[i + 1], end) - Math.max(car.t[i], start)) / 1000);
-  if (Math.abs(driven / (L / 10) - 1) > MAX_LENGTH_MISMATCH) {
-    return { error: `The track outline doesn't match this lap: the car drove ${(driven / 1000).toFixed(2)} km, the outline is ${(L / 10000).toFixed(2)} km.` };
+  for (let index = Math.max(0, floorIndex(car.t, start)); index < car.t.length - 1 && car.t[index] < end; index++) driven += (car.speed[index] / 3.6) * ((Math.min(car.t[index + 1], end) - Math.max(car.t[index], start)) / 1000);
+  if (Math.abs(driven / (trackLength / 10) - 1) > MAX_LENGTH_MISMATCH) {
+    return { error: `The track outline doesn't match this lap: the car drove ${(driven / 1000).toFixed(2)} km, the outline is ${(trackLength / 10000).toFixed(2)} km.` };
   }
   if (Math.abs(end - start - lapMs) > MAX_TIMING_MISMATCH_MS) return { error: "Position data doesn't line up with this lap's timing." };
   // Interpolation can put neighbouring samples a hair out of order; keep distance non-decreasing.
-  for (let i = 1; i < out.d.length; i++) if (out.d[i] < out.d[i - 1]) out.d[i] = out.d[i - 1];
+  for (let index = 1; index < out.d.length; index++) if (out.d[index] < out.d[index - 1]) out.d[index] = out.d[index - 1];
 
   // Pin to the official times at the line and the sector boundaries.
-  const length = L / 10;
+  const length = trackLength / 10;
   const raw: LapTrace = { driver, lap, start, duration: end - start, length, d: Float64Array.from(out.d), t: Float64Array.from(out.t), speed: new Float64Array(), throttle: new Float64Array(), brake: new Float64Array(), gear: new Float64Array() };
   const anchors: [number, number][] = [[0, 0]];
   if (official.sector1Ms !== null) anchors.push([outline.s1 / 10, official.sector1Ms]);
   if (official.sector1Ms !== null && official.sector2Ms !== null) anchors.push([outline.s2 / 10, official.sector1Ms + official.sector2Ms]);
   anchors.push([length, lapMs]);
-  const corr = anchors.map(([d, ms]) => ({ d, c: ms - (d >= length ? raw.duration : timeAtDistance(raw, d)) }));
-  const t = Float64Array.from(out.t, (time, i) => {
-    const d = out.d[i];
-    let k = 1;
-    while (k < corr.length - 1 && corr[k].d < d) k++;
-    const a = corr[k - 1];
-    const b = corr[k];
-    const f = Math.max(0, Math.min(1, (d - a.d) / (b.d - a.d || 1)));
-    return time + a.c + f * (b.c - a.c);
+  const corr = anchors.map(([distance, ms]) => ({ d: distance, c: ms - (distance >= length ? raw.duration : timeAtDistance(raw, distance)) }));
+  const times = Float64Array.from(out.t, (time, index) => {
+    const distance = out.d[index];
+    let anchor = 1;
+    while (anchor < corr.length - 1 && corr[anchor].d < distance) anchor++;
+    const previous = corr[anchor - 1];
+    const next = corr[anchor];
+    const fraction = Math.max(0, Math.min(1, (distance - previous.d) / (next.d - previous.d || 1)));
+    return time + previous.c + fraction * (next.c - previous.c);
   });
-  for (let i = 1; i < t.length; i++) if (t[i] < t[i - 1]) t[i] = t[i - 1];
+  for (let index = 1; index < times.length; index++) if (times[index] < times[index - 1]) times[index] = times[index - 1];
   return {
     driver,
     lap,
@@ -201,7 +201,7 @@ export function lapTrace(
     duration: lapMs,
     length,
     d: Float64Array.from(out.d),
-    t,
+    t: times,
     speed: Float64Array.from(out.speed),
     throttle: Float64Array.from(out.throttle),
     brake: Float64Array.from(out.brake),
@@ -210,17 +210,17 @@ export function lapTrace(
 }
 
 /** Time into the lap (ms) when the trace reached distance `d` metres, interpolated. */
-export function timeAtDistance(lap: LapTrace, d: number): number {
-  const n = lap.d.length;
-  if (d <= lap.d[0]) return lap.t[0] * (d / (lap.d[0] || 1));
-  if (d >= lap.d[n - 1]) return lap.t[n - 1] + ((d - lap.d[n - 1]) / Math.max(1, lap.length - lap.d[n - 1])) * (lap.duration - lap.t[n - 1]);
-  const i = floorIndex(lap.d, d);
-  const f = (d - lap.d[i]) / (lap.d[i + 1] - lap.d[i] || 1);
-  return lap.t[i] + f * (lap.t[i + 1] - lap.t[i]);
+export function timeAtDistance(lap: LapTrace, distance: number): number {
+  const sampleCount = lap.d.length;
+  if (distance <= lap.d[0]) return lap.t[0] * (distance / (lap.d[0] || 1));
+  if (distance >= lap.d[sampleCount - 1]) return lap.t[sampleCount - 1] + ((distance - lap.d[sampleCount - 1]) / Math.max(1, lap.length - lap.d[sampleCount - 1])) * (lap.duration - lap.t[sampleCount - 1]);
+  const index = floorIndex(lap.d, distance);
+  const fraction = (distance - lap.d[index]) / (lap.d[index + 1] - lap.d[index] || 1);
+  return lap.t[index] + fraction * (lap.t[index + 1] - lap.t[index]);
 }
 
 /** A lap's trace as the page holds it: ready, still downloading, or not possible (with why). */
 export type TraceState = LapTrace | { error: string } | "loading";
 
 /** Whether a trace is ready to draw. */
-export const isTrace = (s: TraceState | null): s is LapTrace => !!s && s !== "loading" && !("error" in s);
+export const isTrace = (state: TraceState | null): state is LapTrace => !!state && state !== "loading" && !("error" in state);

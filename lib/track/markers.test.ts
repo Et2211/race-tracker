@@ -5,15 +5,15 @@ import { fixture } from "@/test/fixtures";
 import { pointAt } from "./geometry";
 import { placeMarshalSector, sectorsFromMultiViewer } from "./markers";
 
-const lap = fixture<Lap[]>("2026-madrid-race", "laps").find((l) => l.driver_number === 63 && l.lap_number === 49)!;
+const lap = fixture<Lap[]>("2026-madrid-race", "laps").find((lap) => lap.driver_number === 63 && lap.lap_number === 49)!;
 const outline = outlineFrom(lap, fixture<LocationRow[]>("2026-madrid-race", "location.outline-lap-63-49"))!;
 
 /** Markers placed on the outline at the given distances (metres), as a MultiViewer file would. */
 const markersAt = (metres: number[]) => ({
   year: 2026,
-  marshalSectors: metres.map((m, i) => {
-    const p = pointAt(outline, m * 10);
-    return { number: i + 1, trackPosition: { x: p.x, y: p.y } };
+  marshalSectors: metres.map((metre, index) => {
+    const point = pointAt(outline, metre * 10);
+    return { number: index + 1, trackPosition: { x: point.x, y: point.y } };
   }),
 });
 
@@ -58,7 +58,7 @@ describe("replay span", () => {
     const rc = fixture<RaceControl[]>("2026-sao-paulo-qualifying", "race_control");
     const laps = fixture<Lap[]>("2026-sao-paulo-qualifying", "laps");
     const span = runningSpan("qualifying", laps, rc, session);
-    const lastFinish = Math.max(...rc.filter((r) => r.message === "SESSION FINISHED").map((r) => Date.parse(r.date)));
+    const lastFinish = Math.max(...rc.filter((message) => message.message === "SESSION FINISHED").map((message) => Date.parse(message.date)));
     expect(span.end).toBeGreaterThan(lastFinish);
     expect(span.end).toBeGreaterThan(Date.parse(session.date_end));
     expect(span.start).toBeLessThanOrEqual(Date.parse("2026-11-07T18:00:00.145Z"));

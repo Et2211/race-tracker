@@ -11,13 +11,13 @@ const DURATION_MS = 450;
  * was, let React move it, then animate it from the old place to the new one). Rows need a
  * `data-key`. Animates only for small forward steps of the replay and never with reduced motion.
  */
-export function useRowFlip(body: RefObject<HTMLTableSectionElement | null>, order: string, t: number) {
+export function useRowFlip(body: RefObject<HTMLTableSectionElement | null>, order: string, time: number) {
   const tops = useRef(new Map<string, number>());
   const lastT = useRef<number | null>(null);
 
   useLayoutEffect(() => {
     const rows = body.current ? Array.from(body.current.querySelectorAll<HTMLTableRowElement>("tr[data-key]")) : [];
-    const step = lastT.current === null ? Infinity : t - lastT.current;
+    const step = lastT.current === null ? Infinity : time - lastT.current;
     const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const animate = step > 0 && step <= MAX_STEP_MS && !reduced;
     const next = new Map<string, number>();
@@ -34,7 +34,7 @@ export function useRowFlip(body: RefObject<HTMLTableSectionElement | null>, orde
       }
     }
     tops.current = next;
-    lastT.current = t;
+    lastT.current = time;
     // Only a change of order matters; `t` is read for the step size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [order]);

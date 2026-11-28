@@ -18,13 +18,13 @@ export type Standings = {
 
 export type Person = { number: number; code: string; fullName: string; lastName: string; team: string; colour: string };
 
-const person = (d: Driver): Person => ({
-  number: d.driver_number,
-  code: d.name_acronym,
-  fullName: d.full_name,
-  lastName: d.last_name ?? d.full_name,
-  team: d.team_name ?? "",
-  colour: d.team_colour ? `#${d.team_colour}` : "#9AA3B2",
+const person = (driver: Driver): Person => ({
+  number: driver.driver_number,
+  code: driver.name_acronym,
+  fullName: driver.full_name,
+  lastName: driver.last_name ?? driver.full_name,
+  team: driver.team_name ?? "",
+  colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
 });
 
 type DriverRow = { driver_number: number; position_current: number | null; points_current: number | null };
@@ -61,13 +61,13 @@ export async function standingsAfter(sessionKey: number, dateEnd: string): Promi
   const standings: Standings = {
     sessionKey,
     drivers: drivers
-      .filter((d) => d.position_current !== null)
-      .map((d) => ({ driver: d.driver_number, position: d.position_current!, points: d.points_current ?? 0 }))
-      .sort((a, b) => a.position - b.position),
+      .filter((driver) => driver.position_current !== null)
+      .map((driver) => ({ driver: driver.driver_number, position: driver.position_current!, points: driver.points_current ?? 0 }))
+      .sort((first, second) => first.position - second.position),
     teams: teams
-      .filter((t) => t.position_current !== null)
-      .map((t) => ({ team: t.team_name, position: t.position_current!, points: t.points_current ?? 0 }))
-      .sort((a, b) => a.position - b.position),
+      .filter((team) => team.position_current !== null)
+      .map((team) => ({ team: team.team_name, position: team.position_current!, points: team.points_current ?? 0 }))
+      .sort((first, second) => first.position - second.position),
     people: people.map(person),
   };
   // Points can still change for a few hours (penalties, results being finalised).

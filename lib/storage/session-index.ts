@@ -18,7 +18,7 @@ export type SessionInfo = { sessionKey: number; year: number; meetingName: strin
 const CAP_BYTES = Number(process.env.STORE_CAP_MB ?? 900) * 1024 * 1024;
 /** Typical stored size: ~0.45 MB of metadata plus ~0.65 MB per 15-minute window. */
 export const estimateBytes = (windows: number) => 500_000 + windows * 700_000;
-const mb = (n: number) => Math.round(n / 1024 / 1024);
+const mb = (bytes: number) => Math.round(bytes / 1024 / 1024);
 
 const full = (used: number) =>
   new StorageFullError(`Session storage is nearly full (${mb(used)} MB of ${mb(CAP_BYTES)} MB used), so new sessions cannot be downloaded. Sessions already downloaded still open.`);
@@ -53,7 +53,7 @@ class SupabaseIndex implements SessionIndex {
     const { data: rows, error: e2 } = await db.from("stored_sessions").select("bytes, windows, windows_stored");
     if (e2) throw e2;
     // Sessions still downloading count at their estimated final size.
-    const used = rows.reduce((sum, r) => sum + Math.max(Number(r.bytes), r.windows_stored < r.windows ? estimateBytes(r.windows) : 0), 0);
+    const used = rows.reduce((sum, row) => sum + Math.max(Number(row.bytes), row.windows_stored < row.windows ? estimateBytes(row.windows) : 0), 0);
     if (used + estimateBytes(info.windows) > CAP_BYTES) throw full(used);
     const { error } = await db.from("stored_sessions").upsert(
       { session_key: info.sessionKey, year: info.year, meeting_name: info.meetingName, session_name: info.sessionName, circuit_key: info.circuitKey, windows: info.windows },
@@ -72,7 +72,7 @@ class SupabaseIndex implements SessionIndex {
   async complete() {
     const { data, error } = await supabase().from("stored_sessions").select("session_key, windows, windows_stored");
     if (error) throw error;
-    return new Set(data.filter((r) => r.windows_stored >= r.windows).map((r) => r.session_key as number));
+    return new Set(data.filter((row) => row.windows_stored >= row.windows).map((row) => row.session_key as number));
   }
   async usage() {
     return (await this.overview()).usage;
@@ -80,8 +80,8 @@ class SupabaseIndex implements SessionIndex {
   async overview() {
     const { data, error } = await supabase().from("stored_sessions").select("session_key, bytes, windows, windows_stored");
     if (error) throw error;
-    const complete = new Set(data.filter((r) => r.windows_stored >= r.windows).map((r) => r.session_key as number));
-    return { complete, usage: { bytes: data.reduce((s, r) => s + Number(r.bytes), 0), capBytes: CAP_BYTES, sessions: complete.size } };
+    const complete = new Set(data.filter((row) => row.windows_stored >= row.windows).map((row) => row.session_key as number));
+    return { complete, usage: { bytes: data.reduce((total, row) => total + Number(row.bytes), 0), capBytes: CAP_BYTES, sessions: complete.size } };
   }
   async reconcile(sessionKey: number, counts: { windows: number; windowsStored: number; bytes: number }) {
     const { error } = await supabase()
@@ -93,7 +93,7 @@ class SupabaseIndex implements SessionIndex {
   async atCircuit(circuitKey: number) {
     const { data, error } = await supabase().from("stored_sessions").select("session_key").eq("circuit_key", circuitKey).order("year", { ascending: false }).order("session_key", { ascending: false }).limit(6);
     if (error) throw error;
-    return data.map((r) => r.session_key as number);
+    return data.map((row) => row.session_key as number);
   }
 }
 
@@ -111,61 +111,61 @@ class DiskIndex implements SessionIndex {
       const meta = await readJson<{ windows: unknown[] }>(`sessions/${name}/meta.json`);
       if (!meta) continue;
       const files = await readdir(path.join(dir, name));
-      const chunks = files.filter((f) => /^chunk-\d+\.json\.gz$/.test(f)).length;
+      const chunks = files.filter((file) => /^chunk-\d+\.json\.gz$/.test(file)).length;
       manifest.sessions[name] = { windows: meta.windows.length, windowsStored: chunks, bytes: estimateBytes(chunks) };
       changed = true;
     }
     if (changed) await writeJson(this.key, { sessions: manifest.sessions });
     return { sessions: manifest.sessions };
   }
-  private used(m: Manifest) {
-    return Object.values(m.sessions).reduce((sum, s) => sum + Math.max(s.bytes, s.windowsStored < s.windows ? estimateBytes(s.windows) : 0), 0);
+  private used(manifest: Manifest) {
+    return Object.values(manifest.sessions).reduce((sum, entry) => sum + Math.max(entry.bytes, entry.windowsStored < entry.windows ? estimateBytes(entry.windows) : 0), 0);
   }
   async reserve(info: SessionInfo) {
-    const m = await this.load();
-    if (m.sessions[info.sessionKey]) return;
-    const used = this.used(m);
+    const manifest = await this.load();
+    if (manifest.sessions[info.sessionKey]) return;
+    const used = this.used(manifest);
     if (used + estimateBytes(info.windows) > CAP_BYTES) throw full(used);
-    m.sessions[info.sessionKey] = { windows: info.windows, windowsStored: 0, bytes: 0 };
-    await writeJson(this.key, m);
+    manifest.sessions[info.sessionKey] = { windows: info.windows, windowsStored: 0, bytes: 0 };
+    await writeJson(this.key, manifest);
   }
   async setWindows(sessionKey: number, windows: number) {
-    const m = await this.load();
-    if (m.sessions[sessionKey]) m.sessions[sessionKey].windows = windows;
-    await writeJson(this.key, m);
+    const manifest = await this.load();
+    if (manifest.sessions[sessionKey]) manifest.sessions[sessionKey].windows = windows;
+    await writeJson(this.key, manifest);
   }
   async added(sessionKey: number, bytes: number, window: boolean) {
-    const m = await this.load();
-    const s = (m.sessions[sessionKey] ??= { windows: 0, windowsStored: 0, bytes: 0 });
-    s.bytes += bytes;
-    if (window) s.windowsStored++;
-    await writeJson(this.key, m);
+    const manifest = await this.load();
+    const entry = (manifest.sessions[sessionKey] ??= { windows: 0, windowsStored: 0, bytes: 0 });
+    entry.bytes += bytes;
+    if (window) entry.windowsStored++;
+    await writeJson(this.key, manifest);
   }
   async complete() {
-    const m = await this.load();
-    return new Set(Object.entries(m.sessions).filter(([, s]) => s.windows > 0 && s.windowsStored >= s.windows).map(([k]) => Number(k)));
+    const manifest = await this.load();
+    return new Set(Object.entries(manifest.sessions).filter(([, entry]) => entry.windows > 0 && entry.windowsStored >= entry.windows).map(([key]) => Number(key)));
   }
   async overview() {
     return { complete: await this.complete(), usage: await this.usage() };
   }
   async usage() {
-    const m = await this.load();
-    const all = Object.values(m.sessions);
-    return { bytes: all.reduce((s, x) => s + x.bytes, 0), capBytes: CAP_BYTES, sessions: all.filter((s) => s.windows > 0 && s.windowsStored >= s.windows).length };
+    const manifest = await this.load();
+    const all = Object.values(manifest.sessions);
+    return { bytes: all.reduce((total, entry) => total + entry.bytes, 0), capBytes: CAP_BYTES, sessions: all.filter((entry) => entry.windows > 0 && entry.windowsStored >= entry.windows).length };
   }
   async reconcile(sessionKey: number, counts: { windows: number; windowsStored: number; bytes: number }) {
-    const m = await this.load();
-    m.sessions[sessionKey] = { windows: counts.windows, windowsStored: counts.windowsStored, bytes: counts.bytes };
-    await writeJson(this.key, m);
+    const manifest = await this.load();
+    manifest.sessions[sessionKey] = { windows: counts.windows, windowsStored: counts.windowsStored, bytes: counts.bytes };
+    await writeJson(this.key, manifest);
   }
   async atCircuit(circuitKey: number) {
-    const m = await this.load();
+    const manifest = await this.load();
     const found: { key: number; year: number }[] = [];
-    for (const key of Object.keys(m.sessions)) {
+    for (const key of Object.keys(manifest.sessions)) {
       const meta = await readJson<{ session: { circuit_key: number; year: number } }>(`sessions/${key}/meta.json`);
       if (meta?.session.circuit_key === circuitKey) found.push({ key: Number(key), year: meta.session.year });
     }
-    return found.sort((a, b) => b.year - a.year || b.key - a.key).map((f) => f.key);
+    return found.sort((first, second) => second.year - first.year || second.key - first.key).map((found) => found.key);
   }
 }
 

@@ -10,12 +10,12 @@ import { carsNamed, driverSummary, type SummaryInput } from "./summary";
 // 2026 Spanish GP race: full position, pit, stint and result feeds.
 const slug = "2026-madrid-race";
 const rc = raceControl(slug);
-const positions = fixture<PositionRow[]>(slug, "position").sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+const positions = fixture<PositionRow[]>(slug, "position").sort((first, second) => Date.parse(first.date) - Date.parse(second.date));
 const laps = fixture<Lap[]>(slug, "laps");
 const pits = fixture<PitRow[]>(slug, "pit");
 const results = fixture<SessionResult[]>(slug, "session_result");
 const stints = fixture<Stint[]>(slug, "stints");
-const start = Date.parse(rc.find((r) => r.message === "SESSION STARTED")!.date);
+const start = Date.parse(rc.find((message) => message.message === "SESSION STARTED")!.date);
 const all = passes(positions, pits, start);
 const input: SummaryInput = { kind: "race", laps, raceControl: rc, positions, pits, stints, passes: all, start, live: false };
 const at = (hms: string) => Date.parse(`2026-09-13T${hms}Z`);
@@ -23,16 +23,16 @@ const at = (hms: string) => Date.parse(`2026-09-13T${hms}Z`);
 describe("passes", () => {
   it("matches OpenF1's own overtakes list", () => {
     const official = fixture<{ date: string; overtaking_driver_number: number; overtaken_driver_number: number }[]>(slug, "overtakes");
-    const found = official.filter((o) => all.some((p) => p.by === o.overtaking_driver_number && p.of === o.overtaken_driver_number && Math.abs(p.t - Date.parse(o.date)) <= 3000));
+    const found = official.filter((overtake) => all.some((pass) => pass.by === overtake.overtaking_driver_number && pass.of === overtake.overtaken_driver_number && Math.abs(pass.t - Date.parse(overtake.date)) <= 3000));
     // 120 of 123; the other three are in the lap-1 scramble, where rows for one change arrive split.
     expect(found.length).toBeGreaterThanOrEqual(120);
     expect(all.length).toBeLessThanOrEqual(official.length);
   });
 
   it("labels places lost by pitting as pit stops, not passes on track", () => {
-    for (const p of all.filter((x) => x.kind === "pit")) {
-      const stop = pits.find((s) => (s.driver_number === p.by || s.driver_number === p.of) && Math.abs(p.t - Date.parse(s.date)) <= 100_000);
-      expect(stop, `${p.by} passing ${p.of}`).toBeDefined();
+    for (const pass of all.filter((pass) => pass.kind === "pit")) {
+      const stop = pits.find((pit) => (pit.driver_number === pass.by || pit.driver_number === pass.of) && Math.abs(pass.t - Date.parse(pit.date)) <= 100_000);
+      expect(stop, `${pass.by} passing ${pass.of}`).toBeDefined();
     }
   });
 
@@ -41,51 +41,51 @@ describe("passes", () => {
     // still from about 13:27:00.
     const telemetry = telemetryFor(slug, [{ name: "lap14-vsc-double-yellow-s5", from: "2026-09-13T13:26:30Z", to: "2026-09-13T13:29:40Z" }]);
     const finalLaps = retirements(results, laps);
-    const label = (t: number) =>
-      labelRetirements(all, t, {
-        finalLapStart: (d) => finalLaps.get(d),
-        stoppedBy: (d, at) => !!telemetry.traces.get(d) && isRetiredAt(telemetry.traces.get(d)!, finalLaps.get(d)!, at),
-        speedAt: (d, at) => {
-          const car = telemetry.cars.get(d);
-          const i = car ? floorIndex(car.t, at) : -1;
-          return car && i >= 0 && at - car.t[i] < 2000 ? car.speed[i] : null;
+    const label = (time: number) =>
+      labelRetirements(all, time, {
+        finalLapStart: (driver) => finalLaps.get(driver),
+        stoppedBy: (driver, at) => !!telemetry.traces.get(driver) && isRetiredAt(telemetry.traces.get(driver)!, finalLaps.get(driver)!, at),
+        speedAt: (driver, at) => {
+          const car = telemetry.cars.get(driver);
+          const index = car ? floorIndex(car.t, at) : -1;
+          return car && index >= 0 && at - car.t[index] < 2000 ? car.speed[index] : null;
         },
-      }).find((p) => p.by === 77 && p.of === 18)!.kind;
+      }).find((pass) => pass.by === 77 && pass.of === 18)!.kind;
     expect(label(at("13:26:45"))).toBe("track");
     expect(label(at("13:27:30"))).toBe("retirement");
     // Before any results (live) or without car data, it stays a pass on track.
-    expect(all.find((p) => p.by === 77 && p.of === 18)!.kind).toBe("track");
+    expect(all.find((pass) => pass.by === 77 && pass.of === 18)!.kind).toBe("track");
   });
 });
 
 describe("driver summary", () => {
   it("has the grid at lights out and the order at the end", () => {
     const grid = fixture<{ driver_number: number; position: number }[]>("2026-madrid-qualifying", "starting_grid");
-    for (const g of grid) expect(driverSummary(input, g.driver_number, start + 1000).grid, `#${g.driver_number}`).toBe(g.position);
-    for (const r of results.filter((x) => x.position !== null)) expect(driverSummary(input, r.driver_number, at("15:00:00")).position, `#${r.driver_number}`).toBe(r.position);
+    for (const gridSlot of grid) expect(driverSummary(input, gridSlot.driver_number, start + 1000).grid, `#${gridSlot.driver_number}`).toBe(gridSlot.position);
+    for (const sessionResult of results.filter((result) => result.position !== null)) expect(driverSummary(input, sessionResult.driver_number, at("15:00:00")).position, `#${sessionResult.driver_number}`).toBe(sessionResult.position);
   });
 
   it("uses nothing from after the replay time", () => {
-    const t = at("13:45:00");
-    for (const d of [1, 12, 44, 63]) {
-      const s = driverSummary(input, d, t);
-      expect(s.pitStops.every((p) => p.t <= t)).toBe(true);
-      expect(s.messages.every((m) => m.t <= t)).toBe(true);
-      expect([...s.passes.made, ...s.passes.lost].every((p) => p.t <= t)).toBe(true);
-      if (s.bestLap) {
-        const lap = laps.find((l) => l.driver_number === d && l.lap_number === s.bestLap!.lap)!;
-        expect(Date.parse(lap.date_start!) + lap.lap_duration! * 1000).toBeLessThanOrEqual(t);
+    const time = at("13:45:00");
+    for (const driver of [1, 12, 44, 63]) {
+      const summary = driverSummary(input, driver, time);
+      expect(summary.pitStops.every((pitStop) => pitStop.t <= time)).toBe(true);
+      expect(summary.messages.every((message) => message.t <= time)).toBe(true);
+      expect([...summary.passes.made, ...summary.passes.lost].every((pass) => pass.t <= time)).toBe(true);
+      if (summary.bestLap) {
+        const lap = laps.find((lap) => lap.driver_number === driver && lap.lap_number === summary.bestLap!.lap)!;
+        expect(Date.parse(lap.date_start!) + lap.lap_duration! * 1000).toBeLessThanOrEqual(time);
       }
     }
   });
 
   it("leaves deleted laps out of the best lap and keeps the stop details", () => {
     // #12 on lap 25: one stop on lap 14 (medium to hard, 3.0 s stationary), two laps deleted for track limits.
-    const s = driverSummary(input, 12, at("13:45:00"));
-    expect(s.pitStops).toMatchObject([{ lap: 14, stationary: 3, from: "MEDIUM", to: "HARD" }]);
-    expect(s.deletedLaps).toBe(2);
-    expect(s.tyre).toMatchObject({ compound: "HARD", stops: 1 });
-    expect(s.messages.map((m) => m.kind)).toEqual(["deleted", "deleted"]);
+    const summary = driverSummary(input, 12, at("13:45:00"));
+    expect(summary.pitStops).toMatchObject([{ lap: 14, stationary: 3, from: "MEDIUM", to: "HARD" }]);
+    expect(summary.deletedLaps).toBe(2);
+    expect(summary.tyre).toMatchObject({ compound: "HARD", stops: 1 });
+    expect(summary.messages.map((message) => message.kind)).toEqual(["deleted", "deleted"]);
   });
 });
 

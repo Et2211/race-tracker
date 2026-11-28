@@ -32,7 +32,7 @@ async function learnedFor(circuitKey: number): Promise<Record<string, Observatio
     const { data, error } = await db.from("marshal_observations").select("sector, arc_dm, session_key, driver_number, stopped_at").eq("circuit_key", circuitKey);
     if (error) throw error;
     const out: Record<string, Observation[]> = {};
-    for (const r of data) (out[r.sector] ??= []).push({ arc: r.arc_dm, session_key: r.session_key, date: r.stopped_at, driver_number: r.driver_number });
+    for (const row of data) (out[row.sector] ??= []).push({ arc: row.arc_dm, session_key: row.session_key, date: row.stopped_at, driver_number: row.driver_number });
     return out;
   }
   try {
@@ -86,8 +86,8 @@ async function load() {
     }
     const telemetry = new TelemetryIndex();
     let complete = true;
-    for (const w of meta.windows) {
-      const chunk = read<TelemetryChunk>(`sessions/${key}/chunks-${w.index}.json`) ?? read<TelemetryChunk>(`sessions/${key}/chunk-${w.index}.json`);
+    for (const chunkWindow of meta.windows) {
+      const chunk = read<TelemetryChunk>(`sessions/${key}/chunks-${chunkWindow.index}.json`) ?? read<TelemetryChunk>(`sessions/${key}/chunk-${chunkWindow.index}.json`);
       if (chunk) telemetry.add(chunk);
       else complete = false;
     }
@@ -103,18 +103,18 @@ function flagGroups(meta: SessionMeta): FlagGroup[] {
   const seen = new Map<number, FlagGroup>();
   for (const row of meta.raceControl) {
     if (row.scope !== "Sector" || (row.flag !== "YELLOW" && row.flag !== "DOUBLE YELLOW")) continue;
-    for (const g of flagStateAt(meta.raceControl, Date.parse(row.date)).groups) seen.set(g.since, g);
+    for (const group of flagStateAt(meta.raceControl, Date.parse(row.date)).groups) seen.set(group.since, group);
   }
-  return [...seen.values()].sort((a, b) => a.since - b.since);
+  return [...seen.values()].sort((first, second) => first.since - second.since);
 }
 
 function condition(meta: SessionMeta, at: number): string {
-  const s = flagStateAt(meta.raceControl, at);
-  if (s.red) return "red flag";
-  if (s.safetyCar) return s.safetyCar.kind;
-  const started = meta.raceControl.find((r) => r.message === "SESSION STARTED");
+  const state = flagStateAt(meta.raceControl, at);
+  if (state.red) return "red flag";
+  if (state.safetyCar) return state.safetyCar.kind;
+  const started = meta.raceControl.find((message) => message.message === "SESSION STARTED");
   if (started && at < Date.parse(started.date)) return "before start";
-  const finish = meta.raceControl.filter((r) => r.flag === "CHEQUERED").map((r) => Date.parse(r.date));
+  const finish = meta.raceControl.filter((message) => message.flag === "CHEQUERED").map((message) => Date.parse(message.date));
   if (meta.kind === "race" && finish.length && at > Math.max(...finish)) return "after finish";
   return "green";
 }
@@ -123,39 +123,39 @@ function run(sessions: Awaited<ReturnType<typeof load>>, params: typeof DETECTOR
   const cases: Case[] = [];
   for (const { meta, telemetry } of sessions) {
     const incidents = namedIncidents(meta.raceControl, meta.meeting.gmt_offset ?? "00:00:00");
-    const started = meta.raceControl.find((r) => r.message === "SESSION STARTED");
+    const started = meta.raceControl.find((message) => message.message === "SESSION STARTED");
     const notBefore = (started ? Date.parse(started.date) : meta.span.start) + 20_000;
-    for (const g of flagGroups(meta)) {
-      if (!telemetry.covers(g.since) || !telemetry.hasPositionsNear(g.since)) continue;
-      const r = findStoppedCars({ flagAt: g.since, now: g.since + evalAfterMs, notBefore, outline: meta.outline!, cars: telemetry.cars, traces: telemetry.traces, pits: meta.pits, params });
-      const named = [...new Set(incidentsNear(incidents, g.since).flatMap((i) => i.drivers))];
+    for (const flagGroup of flagGroups(meta)) {
+      if (!telemetry.covers(flagGroup.since) || !telemetry.hasPositionsNear(flagGroup.since)) continue;
+      const inference = findStoppedCars({ flagAt: flagGroup.since, now: flagGroup.since + evalAfterMs, notBefore, outline: meta.outline!, cars: telemetry.cars, traces: telemetry.traces, pits: meta.pits, params });
+      const named = [...new Set(incidentsNear(incidents, flagGroup.since).flatMap((incident) => incident.drivers))];
       // Score what the dashboard shows: with known sector limits, only cars stopped in the flagged stretch.
-      const stretch = process.env.BACKTEST_NO_STRETCH ? null : flaggedStretch(meta, g.sector, g.sectors);
-      const { here, elsewhere } = splitByStretch(meta, stretch, r.cars);
-      const detected = here.map((c) => c.driver);
-      const retired = here.filter((c) => c.resumedAt === null && meta.results.some((x) => x.driver_number === c.driver && x.dnf)).map((c) => c.driver);
+      const stretch = process.env.BACKTEST_NO_STRETCH ? null : flaggedStretch(meta, flagGroup.sector, flagGroup.sectors);
+      const { here, elsewhere } = splitByStretch(meta, stretch, inference.cars);
+      const detected = here.map((stoppedCar) => stoppedCar.driver);
+      const retired = here.filter((stoppedCar) => stoppedCar.resumedAt === null && meta.results.some((result) => result.driver_number === stoppedCar.driver && result.dnf)).map((stoppedCar) => stoppedCar.driver);
       const truth = new Set([...named, ...retired]);
       const outcome: Outcome = detected.length
-        ? detected.some((d) => truth.has(d)) ? "right" : truth.size ? "wrong" : "unconfirmed"
+        ? detected.some((driver) => truth.has(driver)) ? "right" : truth.size ? "wrong" : "unconfirmed"
         : truth.size ? "missed" : "empty";
       cases.push({
         session: `${meta.session.year} ${meta.meeting.meeting_name} ${meta.session.session_name}`,
         kind: meta.kind,
-        at: new Date(g.since).toISOString().slice(11, 19),
-        flag: g.flag,
-        sector: g.sector,
+        at: new Date(flagGroup.since).toISOString().slice(11, 19),
+        flag: flagGroup.flag,
+        sector: flagGroup.sector,
         detected,
-        contacts: r.contacts.map((c) => c.driver),
+        contacts: inference.contacts.map((contact) => contact.driver),
         named,
         outcome,
-        inSector: r.cars[0] ? (stretch ? here.includes(r.cars[0]) : null) : null,
-        elsewhere: elsewhere.map((c) => c.driver),
-        condition: condition(meta, g.since),
+        inSector: inference.cars[0] ? (stretch ? here.includes(inference.cars[0]) : null) : null,
+        elsewhere: elsewhere.map((stoppedCar) => stoppedCar.driver),
+        condition: condition(meta, flagGroup.since),
         circuitKey: meta.session.circuit_key,
         sessionKey: meta.session.session_key,
-        arc: r.cars[0]?.arc ?? null,
-        stopToFlagS: r.cars[0] ? r.cars[0].secondsBeforeFlag : null,
-        stoppedAt: r.cars[0] ? new Date(r.cars[0].stoppedAt).toISOString() : null,
+        arc: inference.cars[0]?.arc ?? null,
+        stopToFlagS: inference.cars[0] ? inference.cars[0].secondsBeforeFlag : null,
+        stoppedAt: inference.cars[0] ? new Date(inference.cars[0].stoppedAt).toISOString() : null,
         multiviewer: meta.marshal.source === "multiviewer",
       });
     }
@@ -163,10 +163,10 @@ function run(sessions: Awaited<ReturnType<typeof load>>, params: typeof DETECTOR
   return cases;
 }
 
-const count = (cases: Case[], o: Outcome) => cases.filter((c) => c.outcome === o).length;
+const count = (cases: Case[], outcome: Outcome) => cases.filter((testCase) => testCase.outcome === outcome).length;
 function summary(cases: Case[]) {
-  const withCar = cases.filter((c) => c.detected.length);
-  const located = withCar.filter((c) => c.inSector !== null);
+  const withCar = cases.filter((testCase) => testCase.detected.length);
+  const located = withCar.filter((testCase) => testCase.inSector !== null);
   return {
     flags: cases.length,
     right: count(cases, "right"),
@@ -174,26 +174,26 @@ function summary(cases: Case[]) {
     unconfirmed: count(cases, "unconfirmed"),
     missed: count(cases, "missed"),
     empty: count(cases, "empty"),
-    inSector: `${located.filter((c) => c.inSector).length}/${located.length}`,
+    inSector: `${located.filter((testCase) => testCase.inSector).length}/${located.length}`,
   };
 }
 
 const sessions = await load();
 const all = run(sessions, DETECTOR);
-const green = all.filter((c) => c.condition === "green");
+const green = all.filter((testCase) => testCase.condition === "green");
 const lines: string[] = [];
 const table = (rows: Record<string, unknown>[]) => {
   const keys = Object.keys(rows[0] ?? {});
-  return [`| ${keys.join(" | ")} |`, `| ${keys.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${keys.map((k) => String(r[k])).join(" | ")} |`)].join("\n");
+  return [`| ${keys.join(" | ")} |`, `| ${keys.map(() => "---").join(" | ")} |`, ...rows.map((row) => `| ${keys.map((key) => String(row[key])).join(" | ")} |`)].join("\n");
 };
 
 lines.push("# M6 backtest: stopped-car inference", "", `Generated by \`npm run backtest\` on ${new Date().toISOString().slice(0, 10)} from ${sessions.length} ingested sessions.`, "");
 lines.push("Each yellow or double-yellow flag incident (a group of neighbouring sectors raised together) is evaluated one minute after it was raised, with the thresholds in `lib/incident/stopped.ts`.", "");
 lines.push("Ground truth comes from data the detector does not use: race-control messages naming cars in an incident whose bracketed time is within 90 s before to 30 s after the flag, and cars that stopped for good and are classified as not finishing.", "");
 lines.push("- **right**: a detected car is named by race control or retired there", "- **wrong**: race control named other cars, none detected", "- **unconfirmed**: a car was detected but nothing names it (a spin without a stewards' note is common)", "- **missed**: race control named cars but nothing was detected", "- **empty**: nothing detected and nothing named (debris, marshals, a car off line)", "- **in sector**: for circuits with MultiViewer markers, whether the first car to stop was inside the flagged stretch (cars stopped elsewhere are listed apart in the dashboard and not scored)", "");
-lines.push("## Sessions", "", sessions.map((s) => `- ${s.meta.session.year} ${s.meta.meeting.meeting_name} ${s.meta.session.session_name} (${s.meta.session.session_key}, marshal sectors: ${s.meta.marshal.source})`).join("\n"), "");
-lines.push("## Results", "", table([{ set: "all flags", ...summary(all) }, { set: "green-flag running only", ...summary(green) }, ...["VSC", "SC", "red flag", "before start", "after finish"].map((c) => ({ set: c, ...summary(all.filter((x) => x.condition === c)) })).filter((r) => r.flags > 0)]), "");
-lines.push("## Every flag", "", table(all.map((c) => ({ session: c.session, time: c.at, flag: c.flag, sector: c.sector, during: c.condition, detected: c.detected.join(" ") || "–", elsewhere: c.elsewhere.join(" ") || "–", contact: c.contacts.join(" ") || "–", named: c.named.join(" ") || "–", outcome: c.outcome, "in sector": c.inSector === null ? "n/a" : c.inSector ? "yes" : "NO" }))), "");
+lines.push("## Sessions", "", sessions.map((session) => `- ${session.meta.session.year} ${session.meta.meeting.meeting_name} ${session.meta.session.session_name} (${session.meta.session.session_key}, marshal sectors: ${session.meta.marshal.source})`).join("\n"), "");
+lines.push("## Results", "", table([{ set: "all flags", ...summary(all) }, { set: "green-flag running only", ...summary(green) }, ...["VSC", "SC", "red flag", "before start", "after finish"].map((column) => ({ set: column, ...summary(all.filter((testCase) => testCase.condition === column)) })).filter((result) => result.flags > 0)]), "");
+lines.push("## Every flag", "", table(all.map((testCase) => ({ session: testCase.session, time: testCase.at, flag: testCase.flag, sector: testCase.sector, during: testCase.condition, detected: testCase.detected.join(" ") || "–", elsewhere: testCase.elsewhere.join(" ") || "–", contact: testCase.contacts.join(" ") || "–", named: testCase.named.join(" ") || "–", outcome: testCase.outcome, "in sector": testCase.inSector === null ? "n/a" : testCase.inSector ? "yes" : "NO" }))), "");
 
 if (process.argv.includes("--ablate")) {
   const variants: [string, typeof DETECTOR][] = [
@@ -202,7 +202,7 @@ if (process.argv.includes("--ablate")) {
     ["30 km/h, 60 s", { ...DETECTOR, lookBackMs: 60_000 }],
     ["20 km/h, 30 s", { ...DETECTOR, stopSpeed: 20 }],
   ];
-  lines.push("## Variants (green-flag running)", "", table(variants.map(([name, p]) => ({ variant: name, ...summary(run(sessions, p).filter((c) => c.condition === "green")) }))), "");
+  lines.push("## Variants (green-flag running)", "", table(variants.map(([name, params]) => ({ variant: name, ...summary(run(sessions, params).filter((testCase) => testCase.condition === "green")) }))), "");
 }
 
 if (process.argv.includes("--sweep")) {
@@ -210,32 +210,32 @@ if (process.argv.includes("--sweep")) {
   for (const stopSpeed of [10, 20, 30])
     for (const lookBackMs of [30_000, 60_000, 90_000])
       for (const afterFlagMs of [3000, 5000, 10_000]) {
-        const s = summary(run(sessions, { ...DETECTOR, stopSpeed, lookBackMs, afterFlagMs }).filter((c) => c.condition === "green"));
-        rows.push({ stopSpeed, lookBackS: lookBackMs / 1000, afterFlagS: afterFlagMs / 1000, ...s });
+        const result = summary(run(sessions, { ...DETECTOR, stopSpeed, lookBackMs, afterFlagMs }).filter((testCase) => testCase.condition === "green"));
+        rows.push({ stopSpeed, lookBackS: lookBackMs / 1000, afterFlagS: afterFlagMs / 1000, ...result });
       }
   lines.push("## Threshold sweep (green-flag running)", "", table(rows), "");
 }
 
 if (process.argv.includes("--learn")) {
   // Clean observations only: green running, exactly one car, stopped within 15 s of the flag.
-  const clean = all.filter((c) => c.condition === "green" && c.detected.length === 1 && c.arc !== null && Math.abs(c.stopToFlagS ?? 99) <= 15);
+  const clean = all.filter((testCase) => testCase.condition === "green" && testCase.detected.length === 1 && testCase.arc !== null && Math.abs(testCase.stopToFlagS ?? 99) <= 15);
   // How good is this on circuits that do have markers?
-  const check = clean.filter((c) => c.inSector !== null);
-  lines.push("## Learned marshal-sector positions", "", `Clean observations (green running, one car, stopped within 15 s of the flag): ${clean.length}. On circuits with MultiViewer markers, ${check.filter((c) => c.inSector).length} of ${check.length} fall inside the flagged stretch.`, "");
-  for (const ck of new Set(clean.filter((c) => !c.multiviewer).map((c) => c.circuitKey))) {
+  const check = clean.filter((testCase) => testCase.inSector !== null);
+  lines.push("## Learned marshal-sector positions", "", `Clean observations (green running, one car, stopped within 15 s of the flag): ${clean.length}. On circuits with MultiViewer markers, ${check.filter((testCase) => testCase.inSector).length} of ${check.length} fall inside the flagged stretch.`, "");
+  for (const ck of new Set(clean.filter((testCase) => !testCase.multiviewer).map((testCase) => testCase.circuitKey))) {
     const observations = await learnedFor(ck);
     const fresh: (Observation & { sector: number })[] = [];
-    for (const c of clean.filter((x) => x.circuitKey === ck)) {
-      const list = (observations[c.sector] ??= []);
+    for (const testCase of clean.filter((testCase) => testCase.circuitKey === ck)) {
+      const list = (observations[testCase.sector] ??= []);
       // One observation per car per session: a parked car re-flagged several times is one incident.
-      if (list.some((o) => o.session_key === c.sessionKey && o.driver_number === c.detected[0])) continue;
-      const o = { arc: Math.round(c.arc!), session_key: c.sessionKey, date: c.stoppedAt!, driver_number: c.detected[0] };
-      list.push(o);
-      fresh.push({ ...o, sector: c.sector });
+      if (list.some((observation) => observation.session_key === testCase.sessionKey && observation.driver_number === testCase.detected[0])) continue;
+      const observation = { arc: Math.round(testCase.arc!), session_key: testCase.sessionKey, date: testCase.stoppedAt!, driver_number: testCase.detected[0] };
+      list.push(observation);
+      fresh.push({ ...observation, sector: testCase.sector });
     }
     if (db && fresh.length) {
       const { error } = await db.from("marshal_observations").upsert(
-        fresh.map((o) => ({ circuit_key: ck, sector: o.sector, arc_dm: o.arc, session_key: o.session_key, driver_number: o.driver_number, stopped_at: o.date })),
+        fresh.map((observation) => ({ circuit_key: ck, sector: observation.sector, arc_dm: observation.arc, session_key: observation.session_key, driver_number: observation.driver_number, stopped_at: observation.date })),
         { onConflict: "circuit_key,sector,session_key,driver_number", ignoreDuplicates: true },
       );
       if (error) throw error;
@@ -247,7 +247,7 @@ if (process.argv.includes("--learn")) {
       } catch {}
       writeFileSync(file, JSON.stringify({ circuit_key: ck, ...existing, observations }, null, 2) + "\n");
     }
-    lines.push(`- circuit ${ck}: ${Object.entries(observations).map(([s, o]) => `sector ${s} × ${o.length}`).join(", ")}${db ? " (Supabase)" : ""}`);
+    lines.push(`- circuit ${ck}: ${Object.entries(observations).map(([sector, observations]) => `sector ${sector} × ${observations.length}`).join(", ")}${db ? " (Supabase)" : ""}`);
   }
   lines.push("");
 }

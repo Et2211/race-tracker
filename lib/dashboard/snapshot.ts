@@ -17,15 +17,15 @@ import type { DriverInfo, FlagView, LogEntry, QualifyingView, Snapshot, TrackMap
 
 export function driverInfo(drivers: Driver[]): Record<number, DriverInfo> {
   return Object.fromEntries(
-    drivers.map((d) => [
-      d.driver_number,
+    drivers.map((driver) => [
+      driver.driver_number,
       {
-        number: d.driver_number,
-        code: d.name_acronym,
-        name: d.last_name ?? d.full_name,
-        team: d.team_name ?? "",
+        number: driver.driver_number,
+        code: driver.name_acronym,
+        name: driver.last_name ?? driver.full_name,
+        team: driver.team_name ?? "",
         // A missing colour is shown as neutral grey rather than guessed.
-        colour: d.team_colour ? `#${d.team_colour}` : "#9AA3B2",
+        colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
       },
     ]),
   );
@@ -36,19 +36,19 @@ export type StaticView = { drivers: Record<number, DriverInfo>; map: TrackMapMod
 /** The parts of the view that do not change with time. Only these fields are read, so callers can memo on them. */
 export function buildStatic(meta: Pick<SessionMeta, "drivers" | "kind" | "laps" | "outline" | "rotation">): StaticView {
   const drivers = driverInfo(meta.drivers);
-  const totalLaps = meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((l) => l.lap_number)) : null;
+  const totalLaps = meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((lap) => lap.lap_number)) : null;
   const outline = meta.outline;
   if (!outline) return { drivers, map: null, transform: null, totalLaps };
   const transform = fitOutline(outline, meta.rotation);
   const bounds = [0, outline.s1, outline.s2, outline.length];
-  const sectorPaths = [0, 1, 2].map((i) => stretchPath(outline, transform, bounds[i], bounds[i + 1])) as TrackMapModel["sectorPaths"];
-  const ticks = [0, outline.s1, outline.s2].map((s, i) => {
-    const p = mapPointAt(outline, transform, s);
-    return { x1: p.x - p.nx * 12, y1: p.y - p.ny * 12, x2: p.x + p.nx * 12, y2: p.y + p.ny * 12, start: i === 0 };
+  const sectorPaths = [0, 1, 2].map((index) => stretchPath(outline, transform, bounds[index], bounds[index + 1])) as TrackMapModel["sectorPaths"];
+  const ticks = [0, outline.s1, outline.s2].map((arc, index) => {
+    const point = mapPointAt(outline, transform, arc);
+    return { x1: point.x - point.nx * 12, y1: point.y - point.ny * 12, x2: point.x + point.nx * 12, y2: point.y + point.ny * 12, start: index === 0 };
   });
-  const labels: TrackMapModel["labels"] = [0, 1, 2].map((i) => {
-    const p = mapPointAt(outline, transform, (bounds[i] + bounds[i + 1]) / 2);
-    return { x: p.x + p.nx * 26, y: p.y + p.ny * 26 + 6, text: `S${i + 1}`, sector: (i + 1) as 1 | 2 | 3 };
+  const labels: TrackMapModel["labels"] = [0, 1, 2].map((index) => {
+    const point = mapPointAt(outline, transform, (bounds[index] + bounds[index + 1]) / 2);
+    return { x: point.x + point.nx * 26, y: point.y + point.ny * 26 + 6, text: `S${index + 1}`, sector: (index + 1) as 1 | 2 | 3 };
   });
   const start = mapPointAt(outline, transform, 0);
   labels.push({ x: start.x + start.nx * 30, y: start.y + start.ny * 30 + 4, text: "START / FINISH", sector: 0 });
@@ -58,7 +58,7 @@ export function buildStatic(meta: Pick<SessionMeta, "drivers" | "kind" | "laps" 
 const lapEnd = (lap: Lap) => (lap.date_start && lap.lap_duration !== null ? Date.parse(lap.date_start) + lap.lap_duration * 1000 : Infinity);
 
 function runningStart(meta: SessionMeta): number {
-  const started = meta.raceControl.find((r) => r.message === "SESSION STARTED");
+  const started = meta.raceControl.find((message) => message.message === "SESSION STARTED");
   return started ? Date.parse(started.date) : meta.span.start;
 }
 
@@ -67,13 +67,13 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
   const transform = view.transform;
   let placement: FlagView["placement"] = { known: false, reason: "There is no track outline for this session." };
   if (outline && transform) {
-    const p = placeMarshalSector(meta.marshal, outline, group.sector);
-    if (p.kind === "stretch") {
-      const mid = p.from <= p.to ? (p.from + p.to) / 2 : ((p.from + p.to + outline.length) / 2) % outline.length;
+    const sectorPlacement = placeMarshalSector(meta.marshal, outline, group.sector);
+    if (sectorPlacement.kind === "stretch") {
+      const mid = sectorPlacement.from <= sectorPlacement.to ? (sectorPlacement.from + sectorPlacement.to) / 2 : ((sectorPlacement.from + sectorPlacement.to + outline.length) / 2) % outline.length;
       const flag = mapPointAt(outline, transform, mid);
-      placement = { known: true, path: stretchPath(outline, transform, p.from, p.to), flagX: flag.x + flag.nx * 34, flagY: flag.y + flag.ny * 34, basis: p.basis };
+      placement = { known: true, path: stretchPath(outline, transform, sectorPlacement.from, sectorPlacement.to), flagX: flag.x + flag.nx * 34, flagY: flag.y + flag.ny * 34, basis: sectorPlacement.basis };
     } else {
-      placement = { known: false, reason: p.reason };
+      placement = { known: false, reason: sectorPlacement.reason };
     }
   }
 
@@ -81,7 +81,7 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
   const base = {
     flag: group.flag,
     sector: group.sector,
-    alsoSectors: group.sectors.filter((s) => s !== group.sector),
+    alsoSectors: group.sectors.filter((sector) => sector !== group.sector),
     raisedAt: formatClock(group.since),
     // Flags before lights out are stamped lap 1 by OpenF1; they are not part of lap 1.
     lap: meta.kind === "race" && group.since >= runningStart(meta) ? group.lap : null,
@@ -97,7 +97,7 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
     return { ...base, stopped: [], confidence: "none", inferred: false, confidenceNote: outline ? "Car data around this flag is not loaded yet." : "There is no track outline for this session, so stopped cars cannot be looked for." };
   }
   const state = flagStateAt(meta.raceControl, group.since);
-  const chequered = meta.raceControl.find((r) => r.flag === "CHEQUERED" && meta.kind === "race");
+  const chequered = meta.raceControl.find((message) => message.flag === "CHEQUERED" && meta.kind === "race");
   if (state.red || (chequered && group.since > Date.parse(chequered.date))) {
     return {
       ...base,
@@ -121,14 +121,14 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
     pits: meta.pits,
   });
   // Race control usually names the cars a few minutes later; only messages posted by `now` count.
-  const named = incidentsNear(incidents.filter((i) => i.postedAt <= now), group.since);
-  const namedDriver = (d: number) => named.find((i) => i.drivers.includes(d));
+  const named = incidentsNear(incidents.filter((incident) => incident.postedAt <= now), group.since);
+  const namedDriver = (driver: number) => named.find((incident) => incident.drivers.includes(driver));
   // With known sector limits, a car that stopped elsewhere on the lap is listed apart and does not
   // count towards the confidence.
   const span = flaggedStretch(meta, group.sector, group.sectors);
   const { here, elsewhere } = splitByStretch(meta, span, inference.cars);
-  const inside = (arc: number) => here.some((c) => c.arc === arc);
-  const stopped: FlagView["stopped"] = [...here, ...elsewhere].map((car, i) => {
+  const inside = (arc: number) => here.some((stoppedCar) => stoppedCar.arc === arc);
+  const stopped: FlagView["stopped"] = [...here, ...elsewhere].map((car, index) => {
     const before = Math.round(car.secondsBeforeFlag);
     const timing = before > 0 ? `${before} s before the flag` : before < 0 ? `${-before} s after the flag` : "as the flag was shown";
     const at = mapPointAt(outline, transform!, car.arc);
@@ -136,7 +136,7 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
     const away = !inside(car.arc);
     return {
       driver: car.driver,
-      role: away ? "elsewhere" : i === 0 ? "first" : "stopped",
+      role: away ? "elsewhere" : index === 0 ? "first" : "stopped",
       x: at.x,
       y: at.y,
       evidence: [
@@ -148,25 +148,25 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
       ],
     };
   });
-  for (const c of inference.contacts) {
+  for (const contact of inference.contacts) {
     stopped.push({
-      driver: c.driver,
+      driver: contact.driver,
       role: "contact",
       x: null,
       y: null,
       evidence: [
-        `Within ${Math.round(c.distance / 10)} m of #${c.withDriver} at ${formatClock(c.at)}`,
-        `Speed fell ${Math.round(c.speedDrop)} km/h in under a second${c.resumedAt ? `, back up to speed at ${formatClock(c.resumedAt)}` : ""}`,
+        `Within ${Math.round(contact.distance / 10)} m of #${contact.withDriver} at ${formatClock(contact.at)}`,
+        `Speed fell ${Math.round(contact.speedDrop)} km/h in under a second${contact.resumedAt ? `, back up to speed at ${formatClock(contact.resumedAt)}` : ""}`,
       ],
     });
   }
   for (const incident of named) {
-    for (const d of incident.drivers) {
-      if (stopped.some((s) => s.driver === d)) continue;
-      stopped.push({ driver: d, role: "named", x: null, y: null, evidence: [`Race control: ${incident.message}`, "Not seen stopping on the racing line"] });
+    for (const driver of incident.drivers) {
+      if (stopped.some((car) => car.driver === driver)) continue;
+      stopped.push({ driver: driver, role: "named", x: null, y: null, evidence: [`Race control: ${incident.message}`, "Not seen stopping on the racing line"] });
     }
   }
-  const confirmed = here.some((c) => namedDriver(c.driver));
+  const confirmed = here.some((stoppedCar) => namedDriver(stoppedCar.driver));
   const confidence = confirmed ? "high" : here.length ? "medium" : "none";
   return {
     ...base,
@@ -186,20 +186,20 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
   };
 }
 
-function qualifyingView(meta: SessionMeta, t: number): QualifyingView | null {
+function qualifyingView(meta: SessionMeta, time: number): QualifyingView | null {
   if (meta.kind === "qualifying" || meta.kind === "practice") {
-    const laps = meta.laps.filter((l) => lapEnd(l) <= t);
-    const rc = meta.raceControl.filter((r) => Date.parse(r.date) <= t);
+    const laps = meta.laps.filter((lap) => lapEnd(lap) <= time);
+    const rc = meta.raceControl.filter((message) => Date.parse(message.date) <= time);
     // Practice: one table of best laps over the whole session.
     const { phases, ideal } = buildQualifying(laps, rc, meta.kind === "practice" ? { singlePhaseFrom: runningStart(meta) } : {});
     return { sessionName: meta.session.session_name, phases, ideal, current: phases.at(-1)?.phase ?? null, final: false };
   }
   if (meta.qualifying) {
     // The qualifying that set a race's grid is over: work it out once.
-    const q = meta.qualifying;
-    return once(qualifyingCache, q, () => {
-      const { phases, ideal } = buildQualifying(q.laps, q.raceControl);
-      return { sessionName: q.sessionName, phases, ideal, current: null, final: true };
+    const timing = meta.qualifying;
+    return once(qualifyingCache, timing, () => {
+      const { phases, ideal } = buildQualifying(timing.laps, timing.raceControl);
+      return { sessionName: timing.sessionName, phases, ideal, current: null, final: true };
     });
   }
   return null;
@@ -219,12 +219,12 @@ function logId(row: RaceControl): string {
 
 /** Work that depends only on one array or object of the session, done once per instance of it. */
 function once<K extends object, V>(cache: WeakMap<K, V>, key: K, make: () => V): V {
-  let v = cache.get(key);
-  if (v === undefined) {
-    v = make();
-    cache.set(key, v);
+  let cached = cache.get(key);
+  if (cached === undefined) {
+    cached = make();
+    cache.set(key, cached);
   }
-  return v;
+  return cached;
 }
 const retirementCache = new WeakMap<object, Map<number, number>>();
 const incidentCache = new WeakMap<object, NamedIncident[]>();
@@ -233,33 +233,33 @@ const NO_RETIREMENTS = new Map<number, number>();
 
 /** Race-control rows as log entries (blue flags left out), built once per session and cut at t. */
 const logCache = new WeakMap<object, { times: Float64Array; entries: LogEntry[] }>();
-function logUpTo(meta: SessionMeta, isRace: boolean, start: number, t: number): LogEntry[] {
+function logUpTo(meta: SessionMeta, isRace: boolean, start: number, time: number): LogEntry[] {
   const all = once(logCache, meta.raceControl, () => {
     const rows = meta.raceControl.filter((row) => row.flag !== "BLUE");
-    const times = Float64Array.from(rows, (r) => Date.parse(r.date));
-    const entries = rows.map((row, i): LogEntry => ({
+    const times = Float64Array.from(rows, (message) => Date.parse(message.date));
+    const entries = rows.map((row, index): LogEntry => ({
       id: logId(row),
-      lap: isRace && times[i] >= start ? row.lap_number : null,
-      pre: isRace && times[i] < start,
-      time: formatClock(times[i]),
-      iso: new Date(times[i]).toISOString(),
+      lap: isRace && times[index] >= start ? row.lap_number : null,
+      pre: isRace && times[index] < start,
+      time: formatClock(times[index]),
+      iso: new Date(times[index]).toISOString(),
       text: row.message,
       tone: logTone(row),
     }));
     return { times, entries };
   });
-  return all.entries.slice(0, countUpTo(all.times, t)).reverse();
+  return all.entries.slice(0, countUpTo(all.times, time)).reverse();
 }
 
-export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex, t: number): Snapshot {
-  const state = flagStateAt(meta.raceControl, t);
+export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex, time: number): Snapshot {
+  const state = flagStateAt(meta.raceControl, time);
   const incidents = once(incidentCache, meta.raceControl, () => namedIncidents(meta.raceControl, meta.meeting.gmt_offset ?? meta.session.gmt_offset ?? "00:00:00"));
-  const lap = leaderLap(meta.laps, t);
+  const lap = leaderLap(meta.laps, time);
   const isRace = meta.kind === "race";
-  const finish = meta.raceControl.find((r) => r.flag === "CHEQUERED");
-  const finished = isRace && finish !== undefined && t >= Date.parse(finish.date);
+  const finish = meta.raceControl.find((message) => message.flag === "CHEQUERED");
+  const finished = isRace && finish !== undefined && time >= Date.parse(finish.date);
   // Gaps go stale after 15 s while racing; after the flag the last gaps are the final ones.
-  const race = isRace ? buildRaceTable(meta.laps, meta.positions, meta.intervals, t, finished ? Infinity : undefined) : null;
+  const race = isRace ? buildRaceTable(meta.laps, meta.positions, meta.intervals, time, finished ? Infinity : undefined) : null;
 
   // Cars that retired from a race leave the map once they have stopped for good (the dashboard
   // draws the cars itself, every frame, leaving these out).
@@ -267,47 +267,47 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
   const retired: number[] = [];
   for (const [driver, finalLap] of finalLaps) {
     const trace = telemetry.traces.get(driver);
-    if (finalLap === -Infinity || (trace && isRetiredAt(trace, finalLap, t))) retired.push(driver);
+    if (finalLap === -Infinity || (trace && isRetiredAt(trace, finalLap, time))) retired.push(driver);
   }
 
   let trend: Snapshot["trend"] = null;
   if (race) {
     const fromLap = Math.max(1, lap - 10);
     const toLap = Math.max(fromLap, lap - 1);
-    const chase = race.filter((r) => r.position >= 2 && r.position <= 4).map((r) => r.driver);
+    const chase = race.filter((raceRow) => raceRow.position >= 2 && raceRow.position <= 4).map((raceRow) => raceRow.driver);
     trend = { fromLap, toLap, series: gapTrend(meta.laps, chase, fromLap, toLap) };
   }
 
   const start = runningStart(meta);
   let watch: Snapshot["watch"] = null;
-  if (race && t >= start && !finished) {
+  if (race && time >= start && !finished) {
     const note = state.red
       ? "Red flag: the race is stopped."
       : state.safetyCar
         ? `${state.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}: gaps are frozen or bunched up until the restart.`
         : null;
-    watch = { battles: note ? [] : battlesAt(meta.laps, race.map((r) => r.driver), t, { stints: meta.stints ?? null }), note };
+    watch = { battles: note ? [] : battlesAt(meta.laps, race.map((raceRow) => raceRow.driver), time, { stints: meta.stints ?? null }), note };
   }
   return {
-    t,
-    time: formatClock(t),
+    t: time,
+    time: formatClock(time),
     lap,
-    beforeStart: isRace && t < start,
+    beforeStart: isRace && time < start,
     totalLaps: view.totalLaps,
-    flags: [...state.groups].sort((a, b) => b.since - a.since).map((g) => flagView(meta, view, telemetry, g, t, incidents)),
+    flags: [...state.groups].sort((first, second) => second.since - first.since).map((flagGroup) => flagView(meta, view, telemetry, flagGroup, time, incidents)),
     safetyCar: state.safetyCar ? { kind: state.safetyCar.kind, ending: state.safetyCar.ending } : null,
     red: state.red,
     retired,
-    telemetryLoaded: telemetry.covers(t),
-    positionsAvailable: telemetry.covers(t) && telemetry.hasPositionsNear(t),
+    telemetryLoaded: telemetry.covers(time),
+    positionsAvailable: telemetry.covers(time) && telemetry.hasPositionsNear(time),
     race,
-    hasGaps: race?.some((r) => r.gap !== null) ?? false,
+    hasGaps: race?.some((raceRow) => raceRow.gap !== null) ?? false,
     classification: finished && race && meta.results.length ? classificationDifferences(race, meta.results) : null,
     leader: race?.[0]?.driver ?? null,
     trend,
     watch,
-    qualifying: qualifyingView(meta, t),
+    qualifying: qualifyingView(meta, time),
     // Every message so far, newest first; the panel scrolls.
-    log: logUpTo(meta, isRace, start, t),
+    log: logUpTo(meta, isRace, start, time),
   };
 }

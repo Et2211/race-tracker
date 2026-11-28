@@ -51,11 +51,11 @@ export const DETECTOR = {
 /** Largest speed drop within one second in [from, to], and when it ended. */
 function sharpestDrop(series: CarSeries, from: number, to: number): { drop: number; at: number } {
   let best = { drop: 0, at: from };
-  let i = Math.max(0, floorIndex(series.t, from));
-  for (; i < series.t.length && series.t[i] <= to; i++) {
-    for (let k = i + 1; k < series.t.length && series.t[k] - series.t[i] <= 1000; k++) {
-      const drop = series.speed[i] - series.speed[k];
-      if (drop > best.drop) best = { drop, at: series.t[k] };
+  let sample = Math.max(0, floorIndex(series.t, from));
+  for (; sample < series.t.length && series.t[sample] <= to; sample++) {
+    for (let index = sample + 1; index < series.t.length && series.t[index] - series.t[sample] <= 1000; index++) {
+      const drop = series.speed[sample] - series.speed[index];
+      if (drop > best.drop) best = { drop, at: series.t[index] };
     }
   }
   return best;
@@ -73,61 +73,61 @@ export function findStoppedCars(input: {
   params?: typeof DETECTOR;
 }): IncidentInference {
   const { flagAt, now, notBefore, outline, cars, traces, pits } = input;
-  const p = input.params ?? DETECTOR;
+  const params = input.params ?? DETECTOR;
   const found: StoppedCar[] = [];
-  const windowStart = Math.max(notBefore, flagAt - p.lookBackMs);
-  const windowEnd = Math.min(now, flagAt + p.afterFlagMs);
+  const windowStart = Math.max(notBefore, flagAt - params.lookBackMs);
+  const windowEnd = Math.min(now, flagAt + params.afterFlagMs);
 
   for (const [driver, series] of cars) {
     const { t: times, speed } = series;
-    let i = Math.max(0, floorIndex(times, windowStart - p.racingWindowMs));
-    while (i < times.length && times[i] <= now) {
-      if (speed[i] >= p.stopSpeed) {
-        if (times[i] > windowEnd) break; // moving past the window: nothing more to find
-        i++;
+    let index = Math.max(0, floorIndex(times, windowStart - params.racingWindowMs));
+    while (index < times.length && times[index] <= now) {
+      if (speed[index] >= params.stopSpeed) {
+        if (times[index] > windowEnd) break; // moving past the window: nothing more to find
+        index++;
         continue;
       }
-      const start = i;
-      while (i < times.length && times[i] <= now && speed[i] < p.stopSpeed) i++;
+      const start = index;
+      while (index < times.length && times[index] <= now && speed[index] < params.stopSpeed) index++;
       const stoppedAt = times[start];
       if (stoppedAt > windowEnd) break;
-      const resumed = i < times.length && times[i] <= now;
-      const until = resumed ? times[i] : Math.min(now, times[i - 1]);
-      if (until - stoppedAt < p.minStopMs || stoppedAt < windowStart) continue;
+      const resumed = index < times.length && times[index] <= now;
+      const until = resumed ? times[index] : Math.min(now, times[index - 1]);
+      if (until - stoppedAt < params.minStopMs || stoppedAt < windowStart) continue;
 
       let wasRacing = false;
-      for (let k = start - 1; k >= 0 && times[k] > stoppedAt - p.racingWindowMs; k--) {
-        if (speed[k] > p.racingSpeed) {
+      for (let index = start - 1; index >= 0 && times[index] > stoppedAt - params.racingWindowMs; index--) {
+        if (speed[index] > params.racingSpeed) {
           wasRacing = true;
           break;
         }
       }
       if (!wasRacing) continue;
-      if (found.some((f) => f.driver === driver)) continue; // one entry per car: its first stop
+      if (found.some((stoppedCar) => stoppedCar.driver === driver)) continue; // one entry per car: its first stop
       const inPits = pits.some((pit) => {
         const at = Date.parse(pit.date);
         const lane = (pit.lane_duration ?? 30) * 1000;
-        return pit.driver_number === driver && stoppedAt > at - lane - p.pitMarginMs && stoppedAt < at + lane + p.pitMarginMs;
+        return pit.driver_number === driver && stoppedAt > at - lane - params.pitMarginMs && stoppedAt < at + lane + params.pitMarginMs;
       });
       if (inPits) continue;
       const trace = traces.get(driver);
       const where = trace ? traceAt(trace, stoppedAt) : null;
       if (!where) continue;
-      const { s, offset } = project(outline, where);
-      if (offset > p.onLine) continue;
+      const { s: arc, offset } = project(outline, where);
+      if (offset > params.onLine) continue;
 
       found.push({
         driver,
         stoppedAt,
         secondsBeforeFlag: (flagAt - stoppedAt) / 1000,
         stationaryFor: (until - stoppedAt) / 1000,
-        arc: s,
-        resumedAt: resumed ? times[i] : null,
+        arc,
+        resumedAt: resumed ? times[index] : null,
       });
     }
   }
 
-  found.sort((a, b) => a.stoppedAt - b.stoppedAt);
+  found.sort((first, second) => first.stoppedAt - second.stoppedAt);
 
   // Possible contact: another car within a few metres of a stopping car when its speed fell sharply.
   const contacts: PossibleContact[] = [];
@@ -135,19 +135,19 @@ export function findStoppedCars(input: {
     const here = traces.get(car.driver);
     if (!here) continue;
     for (const [other, series] of cars) {
-      if (other === car.driver || found.some((f) => f.driver === other) || contacts.some((c) => c.driver === other)) continue;
-      const drop = sharpestDrop(series, car.stoppedAt - p.contactWindowMs, car.stoppedAt + 1000);
-      if (drop.drop < p.contactSpeedDrop) continue;
-      const a = traceAt(here, drop.at);
+      if (other === car.driver || found.some((stoppedCar) => stoppedCar.driver === other) || contacts.some((contact) => contact.driver === other)) continue;
+      const drop = sharpestDrop(series, car.stoppedAt - params.contactWindowMs, car.stoppedAt + 1000);
+      if (drop.drop < params.contactSpeedDrop) continue;
+      const ownPoint = traceAt(here, drop.at);
       const otherTrace = traces.get(other);
-      const b = otherTrace ? traceAt(otherTrace, drop.at) : null;
-      if (!a || !b) continue;
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (distance > p.contactDistance) continue;
+      const otherPoint = otherTrace ? traceAt(otherTrace, drop.at) : null;
+      if (!ownPoint || !otherPoint) continue;
+      const distance = Math.hypot(ownPoint.x - otherPoint.x, ownPoint.y - otherPoint.y);
+      if (distance > params.contactDistance) continue;
       let resumedAt: number | null = null;
-      for (let k = floorIndex(series.t, drop.at); k >= 0 && k < series.t.length && series.t[k] <= now; k++) {
-        if (series.speed[k] > p.racingSpeed) {
-          resumedAt = series.t[k];
+      for (let index = floorIndex(series.t, drop.at); index >= 0 && index < series.t.length && series.t[index] <= now; index++) {
+        if (series.speed[index] > params.racingSpeed) {
+          resumedAt = series.t[index];
           break;
         }
       }

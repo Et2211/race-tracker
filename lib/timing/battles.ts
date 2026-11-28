@@ -45,12 +45,12 @@ export const STRATEGY_AGE_GAP = 10;
 /** Tyres a driver is on during `lap`, and how many stops they have made by then. */
 export function tyreState(stints: Stint[], driver: number, lap: number): TyreState | null {
   const started = stints
-    .filter((s) => s.driver_number === driver && s.lap_start !== null && s.lap_start <= lap)
-    .sort((a, b) => a.stint_number - b.stint_number);
+    .filter((stint) => stint.driver_number === driver && stint.lap_start !== null && stint.lap_start <= lap)
+    .sort((first, second) => first.stint_number - second.stint_number);
   const current = started.at(-1);
   if (!current) return null;
   const age = current.tyre_age_at_start === null ? null : current.tyre_age_at_start + (lap - current.lap_start!);
-  const wet = started.some((s) => s.compound === "INTERMEDIATE" || s.compound === "WET");
+  const wet = started.some((stint) => stint.compound === "INTERMEDIATE" || stint.compound === "WET");
   return { compound: current.compound, age, stops: started.length - 1, wet };
 }
 
@@ -77,14 +77,14 @@ const CATCH_RATE = -0.2;
 const CATCH_HORIZON = 8;
 const WINDOW = 4;
 
-export function battlesAt(laps: Lap[], order: number[], t: number, { stints = null, limit = 3 }: { stints?: Stint[] | null; limit?: number } = {}): Battle[] {
+export function battlesAt(laps: Lap[], order: number[], time: number, { stints = null, limit = 3 }: { stints?: Stint[] | null; limit?: number } = {}): Battle[] {
   const starts = new Map<number, Map<number, number>>();
   const pitOut = new Map<number, number[]>();
   const { start } = lapTimes(laps);
   for (let li = 0; li < laps.length; li++) {
     const lap = laps[li];
     const at = start[li];
-    if (Number.isNaN(at) || at > t) continue;
+    if (Number.isNaN(at) || at > time) continue;
     const mine = starts.get(lap.driver_number) ?? new Map<number, number>();
     mine.set(lap.lap_number, at);
     starts.set(lap.driver_number, mine);
@@ -92,22 +92,22 @@ export function battlesAt(laps: Lap[], order: number[], t: number, { stints = nu
   }
 
   const found: { battle: Battle; score: number }[] = [];
-  for (let i = 1; i < order.length; i++) {
-    const ahead = order[i - 1];
-    const behind = order[i];
-    const a = starts.get(ahead);
-    const b = starts.get(behind);
-    if (!a || !b) continue;
+  for (let index = 1; index < order.length; index++) {
+    const ahead = order[index - 1];
+    const behind = order[index];
+    const aheadStarts = starts.get(ahead);
+    const behindStarts = starts.get(behind);
+    if (!aheadStarts || !behindStarts) continue;
     // The latest lap both cars have started.
     let last = 0;
-    for (const lap of b.keys()) if (a.has(lap) && lap > last) last = lap;
+    for (const lap of behindStarts.keys()) if (aheadStarts.has(lap) && lap > last) last = lap;
     // Both crossings must be current: a retired car stays in the order with its last lap long gone.
-    if (last < 2 || Math.max(...a.keys()) > last + 1 || Math.max(...b.keys()) !== last) continue;
+    if (last < 2 || Math.max(...aheadStarts.keys()) > last + 1 || Math.max(...behindStarts.keys()) !== last) continue;
     const lastPit = Math.max(0, ...(pitOut.get(ahead) ?? []), ...(pitOut.get(behind) ?? []));
     const points: { lap: number; gap: number }[] = [];
     for (let lap = Math.max(last - WINDOW + 1, lastPit, 2); lap <= last; lap++) {
-      const ta = a.get(lap);
-      const tb = b.get(lap);
+      const ta = aheadStarts.get(lap);
+      const tb = behindStarts.get(lap);
       if (ta !== undefined && tb !== undefined) points.push({ lap, gap: (tb - ta) / 1000 });
     }
     const now = points.at(-1);
@@ -126,8 +126,8 @@ export function battlesAt(laps: Lap[], order: number[], t: number, { stints = nu
     if (!kind && now.gap <= CLOSE) kind = "close";
     if (!kind) continue;
 
-    const position = i; // the car ahead is order[i - 1], so it runs in position i
-    const tyres = stints ? { ahead: tyreState(stints, ahead, Math.max(...a.keys())), behind: tyreState(stints, behind, Math.max(...b.keys())) } : { ahead: null, behind: null };
+    const position = index; // the car ahead is order[i - 1], so it runs in position i
+    const tyres = stints ? { ahead: tyreState(stints, ahead, Math.max(...aheadStarts.keys())), behind: tyreState(stints, behind, Math.max(...behindStarts.keys())) } : { ahead: null, behind: null };
     const strategy = strategyOf(tyres.ahead, tyres.behind);
     const score =
       (strategy ? -2.5 : 0) +
@@ -138,7 +138,7 @@ export function battlesAt(laps: Lap[], order: number[], t: number, { stints = nu
     found.push({ battle: { ahead, behind, position, gap: now.gap, rate, lap: now.lap, kind, lapsToFight, tyres, strategy }, score });
   }
   return found
-    .sort((x, y) => y.score - x.score)
+    .sort((first, second) => second.score - first.score)
     .slice(0, limit)
-    .map((f) => f.battle);
+    .map((scored) => scored.battle);
 }

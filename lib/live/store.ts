@@ -52,11 +52,11 @@ class SupabaseLiveStore implements LiveStore {
   }
   async rowsSince(sessionKey: number, rev: number) {
     const rows = await this.rpc<LiveRowRead[]>("live_rows_since", { p_session_key: sessionKey, p_rev: rev, p_limit: LIVE_PAGE });
-    return rows.map((r) => ({ ...r, rev: Number(r.rev) }));
+    return rows.map((row) => ({ ...row, rev: Number(row.rev) }));
   }
   async bucketsSince(sessionKey: number, rev: number, limit = LIVE_PAGE) {
     const rows = await this.rpc<LiveBucketRead[]>("live_buckets_since", { p_session_key: sessionKey, p_rev: rev, p_limit: limit });
-    return rows.map((r) => ({ second: Number(r.second), data: r.data, rev: Number(r.rev) }));
+    return rows.map((row) => ({ second: Number(row.second), data: row.data, rev: Number(row.rev) }));
   }
   async windowStart(sessionKey: number, seconds: number) {
     const last = await supabase().from("live_buckets").select("second").eq("session_key", sessionKey).order("second", { ascending: false }).limit(1).maybeSingle();
@@ -75,17 +75,17 @@ class SupabaseLiveStore implements LiveStore {
   }
   async bucketsBetween(sessionKey: number, from: number, to: number) {
     const rows = await this.rpc<{ second: number; data: string }[]>("live_buckets_between", { p_session_key: sessionKey, p_from: from, p_to: to });
-    return rows.map((r) => ({ second: Number(r.second), data: r.data }));
+    return rows.map((row) => ({ second: Number(row.second), data: row.data }));
   }
   async status(sessionKey: number): Promise<LiveStatus> {
-    const [s] = await this.rpc<{ first_second: number | null; last_second: number | null; last_rev: number | null; last_bucket_rev: number | null; relays_alive: number; last_seen: string | null }[]>("live_status", { p_session_key: sessionKey });
+    const [status] = await this.rpc<{ first_second: number | null; last_second: number | null; last_rev: number | null; last_bucket_rev: number | null; relays_alive: number; last_seen: string | null }[]>("live_status", { p_session_key: sessionKey });
     return {
-      firstSecond: s?.first_second === null || s?.first_second === undefined ? null : Number(s.first_second),
-      lastSecond: s?.last_second === null || s?.last_second === undefined ? null : Number(s.last_second),
-      lastRev: Number(s?.last_rev ?? 0),
-      lastBucketRev: Number(s?.last_bucket_rev ?? 0),
-      relaysAlive: s?.relays_alive ?? 0,
-      lastSeen: s?.last_seen ?? null,
+      firstSecond: status?.first_second === null || status?.first_second === undefined ? null : Number(status.first_second),
+      lastSecond: status?.last_second === null || status?.last_second === undefined ? null : Number(status.last_second),
+      lastRev: Number(status?.last_rev ?? 0),
+      lastBucketRev: Number(status?.last_bucket_rev ?? 0),
+      relaysAlive: status?.relays_alive ?? 0,
+      lastSeen: status?.last_seen ?? null,
     };
   }
   async heartbeat(beat: Heartbeat) {
@@ -113,7 +113,7 @@ class SupabaseLiveStore implements LiveStore {
 }
 
 /** Values that are set (not null) in a row: a REST row may fill in a version from the feed with fewer. */
-const setFields = (p: Record<string, unknown>) => Object.values(p).filter((v) => v !== null && v !== undefined).length;
+const setFields = (payload: Record<string, unknown>) => Object.values(payload).filter((value) => value !== null && value !== undefined).length;
 
 /** Same rules as the SQL functions (see the live migrations), in this process only. */
 class MemoryLiveStore implements LiveStore {
@@ -124,16 +124,16 @@ class MemoryLiveStore implements LiveStore {
 
   async upsertRows(sessionKey: number, rows: LiveRowWrite[]) {
     let changed = 0;
-    for (const r of newestPerRecord(rows)) {
-      const id = `${sessionKey}|${r.topic}|${r.key}`;
+    for (const row of newestPerRecord(rows)) {
+      const id = `${sessionKey}|${row.topic}|${row.key}`;
       const old = this.rows.get(id);
       const replace =
         !old ||
-        (r.msg_id !== null && (old.msgId === null || r.msg_id > old.msgId)) ||
-        (r.msg_id === null && old.msgId === null && JSON.stringify(old.payload) !== JSON.stringify(r.payload)) ||
-        (r.msg_id === null && old.msgId !== null && setFields(r.payload) > setFields(old.payload));
+        (row.msg_id !== null && (old.msgId === null || row.msg_id > old.msgId)) ||
+        (row.msg_id === null && old.msgId === null && JSON.stringify(old.payload) !== JSON.stringify(row.payload)) ||
+        (row.msg_id === null && old.msgId !== null && setFields(row.payload) > setFields(old.payload));
       if (replace) {
-        this.rows.set(id, { sessionKey, topic: r.topic, key: r.key, msgId: r.msg_id ?? old?.msgId ?? null, payload: r.payload, rev: ++this.rev });
+        this.rows.set(id, { sessionKey, topic: row.topic, key: row.key, msgId: row.msg_id ?? old?.msgId ?? null, payload: row.payload, rev: ++this.rev });
         changed++;
       }
     }
@@ -141,50 +141,50 @@ class MemoryLiveStore implements LiveStore {
   }
   async putBuckets(sessionKey: number, buckets: StoredBucket[]) {
     let added = 0;
-    for (const b of buckets) {
-      const id = `${sessionKey}|${b.second}`;
+    for (const bucket of buckets) {
+      const id = `${sessionKey}|${bucket.second}`;
       const old = this.buckets.get(id);
-      if (old && b.samples <= old.samples) continue;
-      this.buckets.set(id, { sessionKey, second: b.second, samples: b.samples, data: b.data, rev: ++this.rev });
+      if (old && bucket.samples <= old.samples) continue;
+      this.buckets.set(id, { sessionKey, second: bucket.second, samples: bucket.samples, data: bucket.data, rev: ++this.rev });
       added++;
     }
     return added;
   }
   async rowsSince(sessionKey: number, rev: number) {
     return [...this.rows.values()]
-      .filter((r) => r.sessionKey === sessionKey && r.rev > rev)
-      .sort((a, b) => a.rev - b.rev)
+      .filter((row) => row.sessionKey === sessionKey && row.rev > rev)
+      .sort((first, second) => first.rev - second.rev)
       .slice(0, LIVE_PAGE)
-      .map(({ topic, key, payload, rev: r }) => ({ topic, key, payload, rev: r }));
+      .map(({ topic, key, payload, rev: revision }) => ({ topic, key, payload, rev: revision }));
   }
   async bucketsSince(sessionKey: number, rev: number, limit = LIVE_PAGE) {
     return [...this.buckets.values()]
-      .filter((b) => b.sessionKey === sessionKey && b.rev > rev)
-      .sort((a, b) => a.rev - b.rev)
+      .filter((bucket) => bucket.sessionKey === sessionKey && bucket.rev > rev)
+      .sort((first, second) => first.rev - second.rev)
       .slice(0, limit)
-      .map(({ second, data, rev: r }) => ({ second, data, rev: r }));
+      .map(({ second, data, rev: revision }) => ({ second, data, rev: revision }));
   }
   async windowStart(sessionKey: number, seconds: number) {
-    const mine = [...this.buckets.values()].filter((b) => b.sessionKey === sessionKey);
+    const mine = [...this.buckets.values()].filter((bucket) => bucket.sessionKey === sessionKey);
     if (mine.length === 0) return 0;
-    const last = Math.max(...mine.map((b) => b.second));
-    return Math.max(0, Math.min(...mine.filter((b) => b.second > last - seconds).map((b) => b.rev)) - 1);
+    const last = Math.max(...mine.map((bucket) => bucket.second));
+    return Math.max(0, Math.min(...mine.filter((bucket) => bucket.second > last - seconds).map((bucket) => bucket.rev)) - 1);
   }
   async bucketsBetween(sessionKey: number, from: number, to: number) {
-    return [...this.buckets.values()].filter((b) => b.sessionKey === sessionKey && b.second >= from && b.second < to).sort((a, b) => a.second - b.second).map(({ second, data }) => ({ second, data }));
+    return [...this.buckets.values()].filter((bucket) => bucket.sessionKey === sessionKey && bucket.second >= from && bucket.second < to).sort((earlier, later) => earlier.second - later.second).map(({ second, data }) => ({ second, data }));
   }
   async status(sessionKey: number) {
-    const buckets = [...this.buckets.values()].filter((b) => b.sessionKey === sessionKey);
-    const seconds = buckets.map((b) => b.second);
-    const revs = [...this.rows.values()].filter((r) => r.sessionKey === sessionKey).map((r) => r.rev);
-    const relays = [...this.relays.values()].filter((r) => r.sessionKey === sessionKey);
-    const lastSeen = relays.length ? Math.max(...relays.map((r) => r.lastSeen)) : null;
+    const buckets = [...this.buckets.values()].filter((bucket) => bucket.sessionKey === sessionKey);
+    const seconds = buckets.map((bucket) => bucket.second);
+    const revs = [...this.rows.values()].filter((row) => row.sessionKey === sessionKey).map((row) => row.rev);
+    const relays = [...this.relays.values()].filter((relay) => relay.sessionKey === sessionKey);
+    const lastSeen = relays.length ? Math.max(...relays.map((relay) => relay.lastSeen)) : null;
     return {
       firstSecond: seconds.length ? Math.min(...seconds) : null,
       lastSecond: seconds.length ? Math.max(...seconds) : null,
       lastRev: revs.length ? Math.max(...revs) : 0,
-      lastBucketRev: buckets.length ? Math.max(...buckets.map((b) => b.rev)) : 0,
-      relaysAlive: relays.filter((r) => r.lastSeen > Date.now() - 20_000 && !(r.note ?? "").startsWith("ended")).length,
+      lastBucketRev: buckets.length ? Math.max(...buckets.map((bucket) => bucket.rev)) : 0,
+      relaysAlive: relays.filter((relay) => relay.lastSeen > Date.now() - 20_000 && !(relay.note ?? "").startsWith("ended")).length,
       lastSeen: lastSeen === null ? null : new Date(lastSeen).toISOString(),
     };
   }
@@ -198,15 +198,15 @@ class MemoryLiveStore implements LiveStore {
     return null;
   }
   async clear(sessionKey: number) {
-    for (const [id, r] of this.rows) if (r.sessionKey === sessionKey) this.rows.delete(id);
-    for (const [id, b] of this.buckets) if (b.sessionKey === sessionKey) this.buckets.delete(id);
-    for (const [id, r] of this.relays) if (r.sessionKey === sessionKey) this.relays.delete(id);
+    for (const [id, row] of this.rows) if (row.sessionKey === sessionKey) this.rows.delete(id);
+    for (const [id, bucket] of this.buckets) if (bucket.sessionKey === sessionKey) this.buckets.delete(id);
+    for (const [id, relay] of this.relays) if (relay.sessionKey === sessionKey) this.relays.delete(id);
   }
 }
 
-const g = globalThis as { __liveMemoryStore?: MemoryLiveStore };
+const globalScope = globalThis as { __liveMemoryStore?: MemoryLiveStore };
 
 export function liveStore(): LiveStore {
   if (supabaseConfigured() && process.env.LIVE_STORE !== "memory") return new SupabaseLiveStore();
-  return (g.__liveMemoryStore ??= new MemoryLiveStore());
+  return (globalScope.__liveMemoryStore ??= new MemoryLiveStore());
 }

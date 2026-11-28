@@ -29,27 +29,27 @@ export function namedIncidents(raceControl: RaceControl[], gmtOffset: string): N
   const offsetMs = (gmtOffset.startsWith("-") ? -1 : 1) * (oh * 60 + om) * 60_000;
   const out: NamedIncident[] = [];
   for (const row of raceControl) {
-    const m = row.message;
-    if (!/INCIDENT INVOLVING/.test(m) || NOT_ON_TRACK.test(m) || NOT_A_STOP.test(m)) continue;
-    const cars = CARS.exec(m);
+    const message = row.message;
+    if (!/INCIDENT INVOLVING/.test(message) || NOT_ON_TRACK.test(message) || NOT_A_STOP.test(message)) continue;
+    const cars = CARS.exec(message);
     if (!cars) continue;
-    const drivers = [...cars[1].matchAll(/(\d+) \(/g)].map((x) => Number(x[1]));
+    const drivers = [...cars[1].matchAll(/(\d+) \(/g)].map((match) => Number(match[1]));
     const postedAt = Date.parse(row.date);
     let happenedAt: number | null = null;
-    const local = LOCAL_TIME.exec(m);
+    const local = LOCAL_TIME.exec(message);
     if (local) {
       // The local clock time on the day of posting, converted to UTC; pick the instance nearest before posting.
       const day = new Date(postedAt + offsetMs);
       const guess = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), Number(local[1]), Number(local[2]), Number(local[3])) - offsetMs;
       happenedAt = guess > postedAt + 60_000 ? guess - 86_400_000 : guess;
     }
-    const turn = TURN.exec(m);
-    out.push({ postedAt, happenedAt, turn: turn ? Number(turn[1]) : null, drivers, message: m });
+    const turn = TURN.exec(message);
+    out.push({ postedAt, happenedAt, turn: turn ? Number(turn[1]) : null, drivers, message: message });
   }
   return out;
 }
 
 /** Incidents that happened (or, without a time, were posted) close to a flag. */
 export function incidentsNear(incidents: NamedIncident[], flagAt: number, before = 90_000, after = 30_000): NamedIncident[] {
-  return incidents.filter((i) => i.happenedAt !== null && i.happenedAt >= flagAt - before && i.happenedAt <= flagAt + after);
+  return incidents.filter((incident) => incident.happenedAt !== null && incident.happenedAt >= flagAt - before && incident.happenedAt <= flagAt + after);
 }

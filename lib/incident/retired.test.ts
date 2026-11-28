@@ -8,13 +8,13 @@ const SLUG = "2026-madrid-race";
 const at = (iso: string) => Date.parse(iso);
 
 function traceOf(rows: LocationRow[], driver: number): Trace {
-  const mine = rows.filter((r) => r.driver_number === driver).sort((a, b) => a.date.localeCompare(b.date));
-  return { t: Float64Array.from(mine.map((r) => Date.parse(r.date))), x: Float64Array.from(mine.map((r) => r.x)), y: Float64Array.from(mine.map((r) => r.y)) };
+  const mine = rows.filter((row) => row.driver_number === driver).sort((first, second) => first.date.localeCompare(second.date));
+  return { t: Float64Array.from(mine.map((locationRow) => Date.parse(locationRow.date))), x: Float64Array.from(mine.map((locationRow) => locationRow.x)), y: Float64Array.from(mine.map((locationRow) => locationRow.y)) };
 }
 
 /** A trace sampled every `step` ms with x from `x(i)`, the way OpenF1 sends a few samples a second. */
-function every(step: number, count: number, x: (i: number) => number): Trace {
-  return { t: Float64Array.from({ length: count }, (_, i) => i * step), x: Float64Array.from({ length: count }, (_, i) => x(i)), y: new Float64Array(count) };
+function every(step: number, count: number, xForIndex: (i: number) => number): Trace {
+  return { t: Float64Array.from({ length: count }, (_, index) => index * step), x: Float64Array.from({ length: count }, (_, index) => xForIndex(index)), y: new Float64Array(count) };
 }
 
 describe("retired cars", () => {
@@ -22,7 +22,7 @@ describe("retired cars", () => {
   const rows = fixture<LocationRow[]>(SLUG, "location.lap14-vsc-double-yellow-s5");
 
   it("lists the four retirements with the start of the lap each retired on", () => {
-    expect([...retired.keys()].sort((a, b) => a - b)).toEqual([11, 18, 44, 55]);
+    expect([...retired.keys()].sort((first, second) => first - second)).toEqual([11, 18, 44, 55]);
     expect(retired.get(18)).toBe(at("2026-09-13T13:25:06.135Z"));
   });
 
@@ -45,7 +45,7 @@ describe("retired cars", () => {
   });
 
   it("keeps a retired car drawn while it is still moving", () => {
-    const rolling = every(1000, 31, (i) => i * 70); // 7 m a second: pushed or limping
+    const rolling = every(1000, 31, (index) => index * 70); // 7 m a second: pushed or limping
 
     expect(isRetiredAt(rolling, 0, 30_000)).toBe(false);
   });

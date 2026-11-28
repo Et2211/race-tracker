@@ -25,7 +25,7 @@ export type SeasonData = {
 
 export const seasonYears = () => {
   const now = new Date().getUTCFullYear();
-  return Array.from({ length: now - FIRST_YEAR + 1 }, (_, i) => now - i);
+  return Array.from({ length: now - FIRST_YEAR + 1 }, (_, index) => now - index);
 };
 
 const digestKey = (sessionKey: number) => `season/digest/v1/${sessionKey}.json`;
@@ -56,9 +56,9 @@ async function digestFor(sessionKey: number): Promise<QualifyingDigest | null> {
 function roundsOf(catalog: Catalog) {
   let round = 0;
   return catalog.meetings
-    .filter((m) => !m.cancelled)
-    .map((m) => ({ round: ++round, label: m.circuit, started: Date.parse(m.dateStart) < Date.now(), qualifying: m.sessions.find((s) => s.name === "Qualifying" && s.downloaded) ?? null }))
-    .filter((r) => r.started);
+    .filter((meeting) => !meeting.cancelled)
+    .map((meeting) => ({ round: ++round, label: meeting.circuit, started: Date.parse(meeting.dateStart) < Date.now(), qualifying: meeting.sessions.find((session) => session.name === "Qualifying" && session.downloaded) ?? null }))
+    .filter((round) => round.started);
 }
 
 async function buildSeason(catalog: Catalog): Promise<SeasonData> {
@@ -68,13 +68,13 @@ async function buildSeason(catalog: Catalog): Promise<SeasonData> {
 /** The season from its calendar and a way to get each qualifying's digest (exported for checks that must not write). */
 export async function seasonFrom(catalog: Catalog, digestOf: (sessionKey: number) => Promise<QualifyingDigest | null>): Promise<SeasonData> {
   const rounds = roundsOf(catalog);
-  const digests = await Promise.all(rounds.map((r) => (r.qualifying ? digestOf(r.qualifying.sessionKey) : null)));
+  const digests = await Promise.all(rounds.map((round) => (round.qualifying ? digestOf(round.qualifying.sessionKey) : null)));
   return {
     version: 1,
     year: catalog.year,
     builtAt: new Date().toISOString(),
-    pace: carPace(rounds.map((r, i) => ({ round: r.round, label: r.label, digest: digests[i] }))),
-    basis: rounds.flatMap((r) => (r.qualifying ? [r.qualifying.sessionKey] : [])),
+    pace: carPace(rounds.map((round, index) => ({ round: round.round, label: round.label, digest: digests[index] }))),
+    basis: rounds.flatMap((round) => (round.qualifying ? [round.qualifying.sessionKey] : [])),
   };
 }
 
@@ -83,22 +83,22 @@ const building = new Map<number, Promise<SeasonData>>();
 /** The stored season, rebuilt first if a session was stored since, or (current season) it is a few hours old. */
 async function seasonFor(catalog: Catalog): Promise<SeasonData> {
   if (catalog.source === "fixtures") return buildSeason(catalog);
-  const basis = roundsOf(catalog).flatMap((r) => (r.qualifying ? [r.qualifying.sessionKey] : []));
+  const basis = roundsOf(catalog).flatMap((round) => (round.qualifying ? [round.qualifying.sessionKey] : []));
   const stored = await readJson<SeasonData>(seasonKey(catalog.year));
   const current = catalog.year >= new Date().getUTCFullYear();
-  const fresh = stored?.version === 1 && basis.every((k) => stored.basis.includes(k)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
+  const fresh = stored?.version === 1 && basis.every((basi) => stored.basis.includes(basi)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
   if (fresh) return stored;
   // One build per season at a time on this server; others wait for it.
-  let p = building.get(catalog.year);
-  if (!p) {
-    p = buildSeason(catalog).then(async (built) => {
+  let pending = building.get(catalog.year);
+  if (!pending) {
+    pending = buildSeason(catalog).then(async (built) => {
       await writeJson(seasonKey(catalog.year), built).catch(() => undefined);
       return built;
     });
-    building.set(catalog.year, p);
-    p.finally(() => building.delete(catalog.year)).catch(() => undefined);
+    building.set(catalog.year, pending);
+    pending.finally(() => building.delete(catalog.year)).catch(() => undefined);
   }
-  return p;
+  return pending;
 }
 
 export async function getSeasonData(year: number): Promise<SeasonData> {

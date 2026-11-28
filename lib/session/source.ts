@@ -19,8 +19,8 @@ const CURRENT_YEAR_TTL_MS = 6 * 60 * 60_000;
 
 export async function getCatalog(year: number, downloadedSet?: Set<number>): Promise<Catalog> {
   if (dataMode() === "fixtures") {
-    const sessions = (await fixtureSessions()).filter((s) => s.year === year);
-    return withStatus(buildCatalog(year, (await fixtureMeetings()).filter((m) => m.year === year), sessions, "fixtures"), () => true);
+    const sessions = (await fixtureSessions()).filter((session) => session.year === year);
+    return withStatus(buildCatalog(year, (await fixtureMeetings()).filter((meeting) => meeting.year === year), sessions, "fixtures"), () => true);
   }
   const catalog = await cachedCatalog(year);
   // What is downloaded, started or final changes all the time, so it is worked out per request.
@@ -41,10 +41,10 @@ async function cachedCatalog(year: number): Promise<Catalog> {
     const catalog = buildCatalog(year, meetings, sessions, "openf1");
     await writeJson(key, catalog);
     return catalog;
-  } catch (e) {
+  } catch (error) {
     // OpenF1 down or rate-limiting: an older list is better than none (it is refreshed next time).
     if (cached) return cached;
-    throw e;
+    throw error;
   }
 }
 
@@ -70,12 +70,12 @@ let known: { at: number; keys: Promise<Set<number>> } | null = null;
  * if they cannot be read at all, the answer is yes rather than turning real sessions away.
  */
 export async function isKnownSession(sessionKey: number): Promise<boolean> {
-  if (dataMode() === "fixtures") return (await fixtureSessions()).some((s) => s.session_key === sessionKey);
+  if (dataMode() === "fixtures") return (await fixtureSessions()).some((session) => session.session_key === sessionKey);
   if (!known || Date.now() - known.at > KNOWN_MS) {
     const now = new Date();
     const last = now.getUTCFullYear() + (now.getUTCMonth() === 11 ? 1 : 0); // next season's calendar appears in December
-    const years = Array.from({ length: last - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
-    const keys = Promise.all(years.map((y) => cachedCatalog(y))).then((catalogs) => new Set(catalogs.flatMap((c) => c.meetings.flatMap((m) => m.sessions.map((s) => s.sessionKey)))));
+    const years = Array.from({ length: last - FIRST_YEAR + 1 }, (_, index) => FIRST_YEAR + index);
+    const keys = Promise.all(years.map((year) => cachedCatalog(year))).then((catalogs) => new Set(catalogs.flatMap((catalog) => catalog.meetings.flatMap((meeting) => meeting.sessions.map((session) => session.sessionKey)))));
     known = { at: Date.now(), keys };
     keys.catch(() => {
       if (known?.keys === keys) known = null;
@@ -91,10 +91,10 @@ export async function isKnownSession(sessionKey: number): Promise<boolean> {
 async function fixtureExtras(sessionKey: number) {
   // The fixture's MultiViewer file is used only if the store already has it; fixture mode makes no requests.
   const sessions = await fixtureSessions();
-  const s = sessions.find((x) => x.session_key === sessionKey);
-  if (!s) return { multiviewer: null, learned: null };
-  const cached = await readJson<{ file: MultiViewerCircuit | null }>(`multiviewer/${s.circuit_key}-${s.year}.json`);
-  return { multiviewer: cached?.file ?? null, learned: await learnedSectors(s.circuit_key) };
+  const session = sessions.find((session) => session.session_key === sessionKey);
+  if (!session) return { multiviewer: null, learned: null };
+  const cached = await readJson<{ file: MultiViewerCircuit | null }>(`multiviewer/${session.circuit_key}-${session.year}.json`);
+  return { multiviewer: cached?.file ?? null, learned: await learnedSectors(session.circuit_key) };
 }
 
 /** Gzipped JSON of an ingested session's metadata, or null if not ingested yet. */
@@ -165,6 +165,6 @@ export async function circuitCorners(sessionKey: number): Promise<{ corners: Cir
     file = meeting ? await multiviewerCircuit(meeting) : null;
     if (!file && meeting) final = (await readJson(`multiviewer/${meeting.circuit_key}-${meeting.year}.json`)) !== null;
   }
-  const corners = (file?.corners ?? []).map((c) => ({ number: c.number, x: c.trackPosition.x, y: c.trackPosition.y }));
+  const corners = (file?.corners ?? []).map((corner) => ({ number: corner.number, x: corner.trackPosition.x, y: corner.trackPosition.y }));
   return { corners: corners.length ? { source: "multiviewer", year: file?.year ?? null, corners } : { source: "none" }, final };
 }

@@ -8,7 +8,7 @@ const digest = (sessionKey: number, times: Record<string, (number | null)[]>): Q
   sessionKey,
   meetingKey: sessionKey,
   date: "2026-01-01T00:00:00Z",
-  drivers: Object.entries(times).flatMap(([team, ts], t) => ts.map((best, i) => ({ number: t * 10 + i, code: `${team.slice(0, 2)}${i}`, team, colour: "#123456", best }))),
+  drivers: Object.entries(times).flatMap(([team, ts], teamIndex) => ts.map((best, index) => ({ number: teamIndex * 10 + index, code: `${team.slice(0, 2)}${index}`, team, colour: "#123456", best }))),
 });
 
 describe("best qualifying time", () => {
@@ -29,9 +29,9 @@ describe("car pace through a season", () => {
       { round: 2, label: "B", digest: null }, // not stored: a gap, rounds still line up
       { round: 3, label: "C", digest: digest(3, { Fast: [91, null], Slow: [90, 92] }) },
     ]);
-    expect(pace.rounds.map((r) => r.fastest)).toEqual([80, null, 90]);
-    const fast = pace.teams.find((t) => t.team === "Fast")!;
-    const slow = pace.teams.find((t) => t.team === "Slow")!;
+    expect(pace.rounds.map((round) => round.fastest)).toEqual([80, null, 90]);
+    const fast = pace.teams.find((team) => team.team === "Fast")!;
+    const slow = pace.teams.find((team) => team.team === "Slow")!;
     expect(fast.gaps[0]).toBe(0);
     expect(fast.gaps[1]).toBeNull();
     expect(fast.gaps[2]).toBeCloseTo((1 / 90) * 100, 9);
@@ -42,9 +42,9 @@ describe("car pace through a season", () => {
   });
 
   it("uses the median, so one wet session doesn't decide the order", () => {
-    const rounds = [0, 1, 2, 3, 4].map((i) => ({ round: i + 1, label: `R${i}`, digest: digest(i, { A: [100], B: [i === 2 ? 115 : 100.5] }) }));
+    const rounds = [0, 1, 2, 3, 4].map((index) => ({ round: index + 1, label: `R${index}`, digest: digest(index, { A: [100], B: [index === 2 ? 115 : 100.5] }) }));
     const pace = carPace(rounds);
-    expect(pace.teams.map((t) => t.team)).toEqual(["A", "B"]);
+    expect(pace.teams.map((team) => team.team)).toEqual(["A", "B"]);
     expect(pace.teams[1].median).toBeCloseTo(0.5, 9);
     expect(median([3, 1, 2])).toBe(2);
     expect(median([4, 1, 3, 2])).toBe(2.5);
@@ -52,7 +52,7 @@ describe("car pace through a season", () => {
   });
 
   it("chooses a shared scale that a single wet round doesn't stretch", () => {
-    const gaps = [...Array.from({ length: 95 }, (_, i) => (i / 95) * 2), 13, 13.5, 14, 15, 16];
+    const gaps = [...Array.from({ length: 95 }, (_, index) => (index / 95) * 2), 13, 13.5, 14, 15, 16];
     expect(ceilingOf(gaps)).toBe(2);
     expect(ceilingOf([0.1, 0.2])).toBe(1.5);
   });
@@ -60,13 +60,13 @@ describe("car pace through a season", () => {
   it("reads a real session: the 2026 Spanish GP qualifying", () => {
     const slug = "2026-madrid-qualifying";
     const session = fixture<{ session_key: number; meeting_key: number; date_start: string }>(slug, "session");
-    const d = qualifyingDigest(session, fixture<Driver[]>(slug, "drivers"), fixture<SessionResult[]>(slug, "session_result"));
-    const pace = carPace([{ round: 1, label: "Madring", digest: d }]);
+    const digest = qualifyingDigest(session, fixture<Driver[]>(slug, "drivers"), fixture<SessionResult[]>(slug, "session_result"));
+    const pace = carPace([{ round: 1, label: "Madring", digest: digest }]);
     // Pole: #1 with 1:31.824.
     expect(pace.rounds[0].fastest).toBe(91.824);
     expect(pace.teams[0].gaps[0]).toBe(0);
     expect(pace.teams.length).toBe(11);
-    for (const t of pace.teams) expect(t.gaps[0] === null || t.gaps[0] >= 0).toBe(true);
+    for (const team of pace.teams) expect(team.gaps[0] === null || team.gaps[0] >= 0).toBe(true);
   });
 });
 
@@ -91,6 +91,6 @@ describe("car pace in words", () => {
   });
 
   it("breaks a line where a round is missing", () => {
-    expect(lineSegments([1, 2, null, 3], (i) => i * 10, (v) => v)).toEqual(["0.0,1.0 10.0,2.0", "30.0,3.0"]);
+    expect(lineSegments([1, 2, null, 3], (index) => index * 10, (value) => value)).toEqual(["0.0,1.0 10.0,2.0", "30.0,3.0"]);
   });
 });

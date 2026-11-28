@@ -26,10 +26,10 @@ export async function connectFeed(options: mqtt.IClientOptions, timeoutMs = 10_0
   for (const url of urls) {
     try {
       return { client: await mqtt.connectAsync(url, { ...options, connectTimeout: timeoutMs }), url };
-    } catch (e) {
-      last = e;
-      const err = e as { message?: string; code?: string };
-      log(`could not connect to ${url}: ${[err.code, err.message].filter(Boolean).join(" ") || String(e)}`);
+    } catch (error) {
+      last = error;
+      const err = error as { message?: string; code?: string };
+      log(`could not connect to ${url}: ${[err.code, err.message].filter(Boolean).join(" ") || String(error)}`);
     }
   }
   throw last instanceof Error ? last : new Error("Could not connect to the live feed");
@@ -66,10 +66,10 @@ export async function runRelay({ sessionKey, durationMs, store, log = () => {} }
   // Before reconnecting, make sure the password is a current token.
   client.on("offline", () => {
     accessToken(Math.max(60_000, deadline - Date.now() + 60_000))
-      .then((t) => {
-        if (t) client.options.password = t;
+      .then((token) => {
+        if (token) client.options.password = token;
       })
-      .catch((e: unknown) => log(`token renewal failed: ${e instanceof Error ? e.message : e}`));
+      .catch((error: unknown) => log(`token renewal failed: ${error instanceof Error ? error.message : error}`));
   });
   client.on("message", (mqttTopic, buf) => {
     report.messages++;
@@ -91,7 +91,7 @@ export async function runRelay({ sessionKey, durationMs, store, log = () => {} }
       keepNewest(pending, { topic, key, msg_id: msgId, payload: stripFeedFields(row) });
     }
   });
-  client.on("error", (e) => log(`mqtt error: ${e.message}`));
+  client.on("error", (error) => log(`mqtt error: ${error.message}`));
 
   /** Writes what has arrived; a failed write keeps its rows and seconds for the next attempt. */
   const flush = async () => {
@@ -100,9 +100,9 @@ export async function runRelay({ sessionKey, durationMs, store, log = () => {} }
       pending.clear();
       try {
         report.rows += await store.upsertRows(sessionKey, rows);
-      } catch (e) {
-        for (const r of rows) keepNewest(pending, r, true);
-        log(`saving rows failed, will retry: ${e instanceof Error ? e.message : e}`);
+      } catch (error) {
+        for (const row of rows) keepNewest(pending, row, true);
+        log(`saving rows failed, will retry: ${error instanceof Error ? error.message : error}`);
       }
     }
     const buckets = [...unsaved, ...collector.takeClosed().map(encodeBucket)];
@@ -110,15 +110,15 @@ export async function runRelay({ sessionKey, durationMs, store, log = () => {} }
     if (buckets.length) {
       try {
         report.buckets += await store.putBuckets(sessionKey, buckets);
-      } catch (e) {
+      } catch (error) {
         unsaved = buckets;
-        log(`saving car data failed, will retry: ${e instanceof Error ? e.message : e}`);
+        log(`saving car data failed, will retry: ${error instanceof Error ? error.message : error}`);
       }
     }
   };
 
   try {
-    await client.subscribeAsync([...ROW_TOPICS, ...TELEMETRY_TOPICS].map((t) => `v1/${t}`), { qos: 0 });
+    await client.subscribeAsync([...ROW_TOPICS, ...TELEMETRY_TOPICS].map((topic) => `v1/${topic}`), { qos: 0 });
     subscribedAt = new Date().toISOString();
     collector.setSubscribed(Date.now());
     await store.heartbeat({ relayId, sessionKey, subscribedAt, messages: 0, note: "subscribed" }).catch(() => undefined);
@@ -162,8 +162,8 @@ export async function runRelay({ sessionKey, durationMs, store, log = () => {} }
     }
     await flush();
     if (catchUp) await catchUp;
-  } catch (e) {
-    report.error = e instanceof Error ? e.message : String(e);
+  } catch (error) {
+    report.error = error instanceof Error ? error.message : String(error);
     log(`relay failed: ${report.error}`);
   } finally {
     await client.endAsync().catch(() => undefined);
@@ -181,13 +181,13 @@ function keepNewest(pending: Map<string, LiveRowWrite>, row: LiveRowWrite, putBa
   else if (row.msg_id === null || prev.msg_id === null || row.msg_id > prev.msg_id) pending.set(id, row);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function restRange<T>(endpoint: string, sessionKey: number, from: number, to: number, depth = 0): Promise<T[]> {
   try {
     return await openf1Live<T>(endpoint, { session_key: sessionKey, "date>=": new Date(from * 1000).toISOString(), "date<": new Date(to * 1000).toISOString() });
-  } catch (e) {
-    if (!(e instanceof TooMuchDataError) || depth >= 4 || to - from < 2) throw e;
+  } catch (error) {
+    if (!(error instanceof TooMuchDataError) || depth >= 4 || to - from < 2) throw error;
     const mid = Math.floor((from + to) / 2);
     return [...(await restRange<T>(endpoint, sessionKey, from, mid, depth + 1)), ...(await restRange<T>(endpoint, sessionKey, mid, to, depth + 1))];
   }
@@ -202,9 +202,9 @@ async function fillGap(store: LiveStore, sessionKey: number, from: number, to: n
       const location = await restRange<LocationRow>("location", sessionKey, from, to);
       const carData = await restRange<CarDataRow>("car_data", sessionKey, from, to);
       buckets = await store.putBuckets(sessionKey, bucketsFromRows(location, carData).map(encodeBucket));
-    } catch (e) {
+    } catch (error) {
       complete = false;
-      log(`catch-up of car data failed: ${e instanceof Error ? e.message : e}`);
+      log(`catch-up of car data failed: ${error instanceof Error ? error.message : error}`);
     }
   }
   // Records have no _id over REST: they fill rows the feed has not delivered, or fields it has not.
@@ -216,9 +216,9 @@ async function fillGap(store: LiveStore, sessionKey: number, from: number, to: n
         return key ? [{ topic, key, msg_id: null, payload: row }] : [];
       });
       await store.upsertRows(sessionKey, writes);
-    } catch (e) {
+    } catch (error) {
       complete = false;
-      log(`catch-up of ${topic} failed: ${e instanceof Error ? e.message : e}`);
+      log(`catch-up of ${topic} failed: ${error instanceof Error ? error.message : error}`);
     }
   }
   return { buckets, complete };

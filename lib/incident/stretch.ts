@@ -3,10 +3,10 @@ import { placeMarshalSector } from "@/lib/track/markers";
 
 const MARGIN = 300; // decimetres: positions are approximate and the markers hand-drawn
 
-function within(x: number, a: number, b: number, length: number) {
-  const from = ((a % length) + length) % length;
-  const to = ((b % length) + length) % length;
-  return from <= to ? x >= from && x <= to : x >= from || x <= to;
+function within(position: number, start: number, end: number, length: number) {
+  const from = ((start % length) + length) % length;
+  const to = ((end % length) + length) % length;
+  return from <= to ? position >= from && position <= to : position >= from || position <= to;
 }
 
 /**
@@ -26,6 +26,6 @@ export function flaggedStretch(meta: SessionMeta, sector: number, sectors: numbe
 /** Split stops into those inside the flagged stretch and those elsewhere. Without a stretch, all count as inside. */
 export function splitByStretch<T extends { arc: number }>(meta: SessionMeta, stretch: [number, number] | null, cars: T[]) {
   if (!stretch || !meta.outline) return { here: cars, elsewhere: [] as T[] };
-  const L = meta.outline.length;
-  return { here: cars.filter((c) => within(c.arc, stretch[0], stretch[1], L)), elsewhere: cars.filter((c) => !within(c.arc, stretch[0], stretch[1], L)) };
+  const trackLength = meta.outline.length;
+  return { here: cars.filter((car) => within(car.arc, stretch[0], stretch[1], trackLength)), elsewhere: cars.filter((car) => !within(car.arc, stretch[0], stretch[1], trackLength)) };
 }

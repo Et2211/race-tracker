@@ -25,16 +25,16 @@ function indexOf(topic: RowTopic, rows: Record<string, unknown>[]): Map<string, 
   let index = positions.get(rows);
   if (!index) {
     index = new Map();
-    rows.forEach((row, i) => index!.set(rowKey(topic, row) ?? `#${i}`, i));
+    rows.forEach((row, position) => index!.set(rowKey(topic, row) ?? `#${position}`, position));
   }
   return index;
 }
 
 /** Sort order of a topic's rows, or null where order does not matter. */
 const ORDER: Partial<Record<RowTopic, (a: Record<string, unknown>, b: Record<string, unknown>) => number>> = {
-  position: (a, b) => Date.parse(a.date as string) - Date.parse(b.date as string),
-  intervals: (a, b) => Date.parse(a.date as string) - Date.parse(b.date as string),
-  laps: (a, b) => (a.lap_number as number) - (b.lap_number as number) || (a.driver_number as number) - (b.driver_number as number),
+  position: (first, second) => Date.parse(first.date as string) - Date.parse(second.date as string),
+  intervals: (first, second) => Date.parse(first.date as string) - Date.parse(second.date as string),
+  laps: (first, second) => (first.lap_number as number) - (second.lap_number as number) || (first.driver_number as number) - (second.driver_number as number),
 };
 
 /**
@@ -47,15 +47,15 @@ const ORDER: Partial<Record<RowTopic, (a: Record<string, unknown>, b: Record<str
 export function mergeLiveRows(meta: SessionMeta, rows: LiveRow[]): SessionMeta {
   if (rows.length === 0) return meta;
   const groups = new Map<RowTopic, Record<string, unknown>[]>();
-  for (const r of rows) {
-    if (!isRowTopic(r.topic)) continue;
-    const list = groups.get(r.topic) ?? [];
-    list.push(r.payload);
-    groups.set(r.topic, list);
+  for (const row of rows) {
+    if (!isRowTopic(row.topic)) continue;
+    const list = groups.get(row.topic) ?? [];
+    list.push(row.payload);
+    groups.set(row.topic, list);
   }
   if (groups.size === 0) return meta;
   const next: SessionMeta = { ...meta };
-  const session = groups.get("sessions")?.find((s) => s.session_key === meta.session.session_key);
+  const session = groups.get("sessions")?.find((session) => session.session_key === meta.session.session_key);
   if (session) next.session = { ...meta.session, ...(session as Partial<Session>) };
   for (const [topic, payloads] of groups) {
     if (!(topic in FIELD)) continue;
@@ -81,7 +81,7 @@ export function mergeLiveRows(meta: SessionMeta, rows: LiveRow[]): SessionMeta {
     if (order && !sorted) {
       merged.sort(order);
       index.clear();
-      merged.forEach((row, i) => index.set(rowKey(topic, row) ?? `#${i}`, i));
+      merged.forEach((row, position) => index.set(rowKey(topic, row) ?? `#${position}`, position));
     }
     positions.set(merged, index);
     (next as Record<string, unknown>)[field] = merged;

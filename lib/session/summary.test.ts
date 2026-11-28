@@ -7,7 +7,7 @@ import type { LocationRow } from "@/lib/openf1/types";
 
 function metaFor(slug: string, outline?: { file: string; driver: number; lap: number }) {
   const laps = fixture<Lap[]>(slug, "laps");
-  const lap = outline ? laps.find((l) => l.driver_number === outline.driver && l.lap_number === outline.lap)! : null;
+  const lap = outline ? laps.find((lap) => lap.driver_number === outline.driver && lap.lap_number === outline.lap)! : null;
   return assembleMeta({
     session: fixture<Session>(slug, "session"),
     meeting: fixture<Meeting>(slug, "meeting"),
@@ -31,8 +31,8 @@ describe("session summary", () => {
   const race = summarize(metaFor("2026-madrid-race"));
 
   it("lists the official classification in order, with the winner first and no gap", () => {
-    const official = fixture<SessionResult[]>("2026-madrid-race", "session_result").filter((r) => r.position).sort((a, b) => a.position! - b.position!);
-    expect(race.classification.slice(0, 3).map((r) => r.driver)).toEqual(official.slice(0, 3).map((r) => r.driver_number));
+    const official = fixture<SessionResult[]>("2026-madrid-race", "session_result").filter((sessionResult) => sessionResult.position).sort((first, second) => first.position! - second.position!);
+    expect(race.classification.slice(0, 3).map((result) => result.driver)).toEqual(official.slice(0, 3).map((sessionResult) => sessionResult.driver_number));
     expect(race.classification[0].gap).toBeNull();
     expect(race.classification[1].gap).toMatch(/^\+\d+\.\d{3}$/);
   });
@@ -48,10 +48,10 @@ describe("session summary", () => {
   });
 
   it("uses the deciding phase's gap in qualifying", () => {
-    const q = summarize(metaFor("2026-sao-paulo-qualifying"));
-    expect(q.kind).toBe("qualifying");
-    expect(q.classification[0].gap).toBeNull();
-    expect(q.fastestLap).toBeNull();
+    const summary = summarize(metaFor("2026-sao-paulo-qualifying"));
+    expect(summary.kind).toBe("qualifying");
+    expect(summary.classification[0].gap).toBeNull();
+    expect(summary.fastestLap).toBeNull();
   });
 
   it("draws the circuit as a closed path", () => {

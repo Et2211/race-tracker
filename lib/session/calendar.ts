@@ -12,21 +12,21 @@ import { isPractice, PICKER_SESSIONS } from "./catalog";
 /** Copy a season's schedule from OpenF1 into the calendar: two OpenF1 requests per season. */
 export async function refreshCalendar(year: number): Promise<number> {
   const [meetings, sessions] = await Promise.all([openf1<Meeting>("meetings", { year }), openf1<Session>("sessions", { year })]);
-  const meetingFor = new Map(meetings.map((m) => [m.meeting_key, m]));
+  const meetingFor = new Map(meetings.map((meeting) => [meeting.meeting_key, meeting]));
   const rows = sessions
-    .filter((s) => (PICKER_SESSIONS.includes(s.session_name) || isPractice(s)) && !/testing/i.test(meetingFor.get(s.meeting_key)?.meeting_name ?? ""))
-    .map((s) => ({
-      session_key: s.session_key,
-      year: s.year,
-      meeting_key: s.meeting_key,
-      meeting_name: meetingFor.get(s.meeting_key)?.meeting_name ?? s.circuit_short_name,
-      circuit: s.circuit_short_name,
-      session_name: s.session_name,
-      date_start: s.date_start,
-      date_end: s.date_end,
-      is_cancelled: Boolean(s.is_cancelled || meetingFor.get(s.meeting_key)?.is_cancelled),
+    .filter((session) => (PICKER_SESSIONS.includes(session.session_name) || isPractice(session)) && !/testing/i.test(meetingFor.get(session.meeting_key)?.meeting_name ?? ""))
+    .map((session) => ({
+      session_key: session.session_key,
+      year: session.year,
+      meeting_key: session.meeting_key,
+      meeting_name: meetingFor.get(session.meeting_key)?.meeting_name ?? session.circuit_short_name,
+      circuit: session.circuit_short_name,
+      session_name: session.session_name,
+      date_start: session.date_start,
+      date_end: session.date_end,
+      is_cancelled: Boolean(session.is_cancelled || meetingFor.get(session.meeting_key)?.is_cancelled),
       // Practice: relays start for it, downloads never do.
-      live_only: isPractice(s),
+      live_only: isPractice(session),
       updated_at: new Date().toISOString(),
     }));
   if (!rows.length) return 0;

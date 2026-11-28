@@ -33,40 +33,40 @@ const AFTER_PIT_MS = 60_000;
 const BEFORE_PIT_MS = 45_000;
 
 export function passes(positions: PositionRow[], pits: PitRow[], start: number): Pass[] {
-  const inPit = (driver: number, t: number) =>
-    pits.some((p) => {
-      if (p.driver_number !== driver) return false;
-      const at = Date.parse(p.date);
-      return t >= at - BEFORE_PIT_MS && t <= at + (p.lane_duration ?? 30) * 1000 + AFTER_PIT_MS;
+  const inPit = (driver: number, time: number) =>
+    pits.some((pit) => {
+      if (pit.driver_number !== driver) return false;
+      const at = Date.parse(pit.date);
+      return time >= at - BEFORE_PIT_MS && time <= at + (pit.lane_duration ?? 30) * 1000 + AFTER_PIT_MS;
     });
 
   const order = new Map<number, number>();
   const out: Pass[] = [];
-  let i = 0;
-  while (i < positions.length) {
-    const groupStart = Date.parse(positions[i].date);
+  let index = 0;
+  while (index < positions.length) {
+    const groupStart = Date.parse(positions[index].date);
     const before = new Map(order);
-    let j = i;
-    while (j < positions.length && Date.parse(positions[j].date) - groupStart <= GROUP_MS) {
-      order.set(positions[j].driver_number, positions[j].position);
-      j++;
+    let end = index;
+    while (end < positions.length && Date.parse(positions[end].date) - groupStart <= GROUP_MS) {
+      order.set(positions[end].driver_number, positions[end].position);
+      end++;
     }
-    const t = Date.parse(positions[j - 1].date);
-    if (t >= start) {
-      const moved = positions.slice(i, j).map((r) => r.driver_number);
-      for (const a of new Set(moved)) {
-        const a0 = before.get(a);
-        const a1 = order.get(a)!;
+    const time = Date.parse(positions[end - 1].date);
+    if (time >= start) {
+      const moved = positions.slice(index, end).map((position) => position.driver_number);
+      for (const mover of new Set(moved)) {
+        const a0 = before.get(mover);
+        const a1 = order.get(mover)!;
         if (a0 === undefined || a1 >= a0) continue;
-        for (const [b, b1] of order) {
-          const b0 = before.get(b);
-          if (b === a || b0 === undefined || !(a0 > b0 && a1 < b1)) continue;
-          const kind = inPit(a, t) || inPit(b, t) ? "pit" : "track";
-          out.push({ t, by: a, of: b, position: a1, kind });
+        for (const [other, b1] of order) {
+          const b0 = before.get(other);
+          if (other === mover || b0 === undefined || !(a0 > b0 && a1 < b1)) continue;
+          const kind = inPit(mover, time) || inPit(other, time) ? "pit" : "track";
+          out.push({ t: time, by: mover, of: other, position: a1, kind });
         }
       }
     }
-    i = j;
+    index = end;
   }
   return out;
 }
@@ -81,12 +81,12 @@ const CRAWL_KMH = 100;
  * doesn't give a retirement away early; a genuine pass earlier on that lap stays one. Live, with no
  * results yet, nothing is relabelled, just as the map keeps the car drawn.
  */
-export function labelRetirements(all: Pass[], t: number, retired: { finalLapStart: (driver: number) => number | undefined; stoppedBy: (driver: number, t: number) => boolean; speedAt: (driver: number, at: number) => number | null }): Pass[] {
-  return all.map((p) => {
-    if (p.kind !== "track") return p;
-    const from = retired.finalLapStart(p.of);
-    if (from === undefined || p.t < from || !retired.stoppedBy(p.of, t)) return p;
-    const speed = retired.speedAt(p.of, p.t);
-    return speed !== null && speed < CRAWL_KMH ? { ...p, kind: "retirement" } : p;
+export function labelRetirements(all: Pass[], time: number, retired: { finalLapStart: (driver: number) => number | undefined; stoppedBy: (driver: number, t: number) => boolean; speedAt: (driver: number, at: number) => number | null }): Pass[] {
+  return all.map((pass) => {
+    if (pass.kind !== "track") return pass;
+    const from = retired.finalLapStart(pass.of);
+    if (from === undefined || pass.t < from || !retired.stoppedBy(pass.of, time)) return pass;
+    const speed = retired.speedAt(pass.of, pass.t);
+    return speed !== null && speed < CRAWL_KMH ? { ...pass, kind: "retirement" } : pass;
   });
 }

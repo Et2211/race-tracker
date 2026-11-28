@@ -25,33 +25,33 @@ export type GapLap = {
 /** When each car finished each lap: the lap's start plus its time, else the next lap's start. */
 export function lineCrossings(laps: Lap[]): Map<number, { driver: number; t: number }[]> {
   const starts = new Map<string, number>();
-  for (const l of laps) if (l.date_start) starts.set(`${l.driver_number}:${l.lap_number}`, Date.parse(l.date_start));
+  for (const lap of laps) if (lap.date_start) starts.set(`${lap.driver_number}:${lap.lap_number}`, Date.parse(lap.date_start));
   const out = new Map<number, { driver: number; t: number }[]>();
-  for (const l of laps) {
-    const start = starts.get(`${l.driver_number}:${l.lap_number}`);
-    const end = start !== undefined && l.lap_duration !== null ? start + l.lap_duration * 1000 : starts.get(`${l.driver_number}:${l.lap_number + 1}`);
+  for (const lap of laps) {
+    const start = starts.get(`${lap.driver_number}:${lap.lap_number}`);
+    const end = start !== undefined && lap.lap_duration !== null ? start + lap.lap_duration * 1000 : starts.get(`${lap.driver_number}:${lap.lap_number + 1}`);
     if (end === undefined) continue;
-    let list = out.get(l.lap_number);
-    if (!list) out.set(l.lap_number, (list = []));
-    list.push({ driver: l.driver_number, t: end });
+    let list = out.get(lap.lap_number);
+    if (!list) out.set(lap.lap_number, (list = []));
+    list.push({ driver: lap.driver_number, t: end });
   }
-  for (const list of out.values()) list.sort((a, b) => a.t - b.t);
+  for (const list of out.values()) list.sort((first, second) => first.t - second.t);
   return out;
 }
 
-export function gapStory(crossings: Map<number, { driver: number; t: number }[]>, driver: number, t: number): GapLap[] {
+export function gapStory(crossings: Map<number, { driver: number; t: number }[]>, driver: number, time: number): GapLap[] {
   const out: GapLap[] = [];
-  for (const [lap, all] of [...crossings.entries()].sort((a, b) => a[0] - b[0])) {
-    const list = all.filter((c) => c.t <= t);
-    const i = list.findIndex((c) => c.driver === driver);
-    if (i < 0) continue;
-    const me = list[i];
+  for (const [lap, all] of [...crossings.entries()].sort((first, second) => first[0] - second[0])) {
+    const list = all.filter((crossing) => crossing.t <= time);
+    const index = list.findIndex((crossing) => crossing.driver === driver);
+    if (index < 0) continue;
+    const me = list[index];
     out.push({
       lap,
       t: me.t,
-      position: i + 1,
-      ahead: i > 0 ? { driver: list[i - 1].driver, gap: (me.t - list[i - 1].t) / 1000 } : null,
-      behind: i < list.length - 1 ? { driver: list[i + 1].driver, gap: (list[i + 1].t - me.t) / 1000 } : null,
+      position: index + 1,
+      ahead: index > 0 ? { driver: list[index - 1].driver, gap: (me.t - list[index - 1].t) / 1000 } : null,
+      behind: index < list.length - 1 ? { driver: list[index + 1].driver, gap: (list[index + 1].t - me.t) / 1000 } : null,
       toLeader: (me.t - list[0].t) / 1000,
     });
   }

@@ -14,11 +14,11 @@ export const isRowTopic = (topic: string): topic is RowTopic => (ROW_TOPICS as r
 export const isTelemetryTopic = (topic: string): topic is TelemetryTopic => (TELEMETRY_TOPICS as readonly string[]).includes(topic);
 
 type Row = Record<string, unknown>;
-const v = (x: unknown) => (x === null || x === undefined ? "" : String(x));
+const text = (value: unknown) => (value === null || value === undefined ? "" : String(value));
 
 /** The record a row belongs to, or null if it lacks the fields that identify it. */
 export function rowKey(topic: RowTopic, row: Row): string | null {
-  const need = (...fields: string[]) => (fields.every((f) => row[f] !== null && row[f] !== undefined) ? fields.map((f) => v(row[f])).join("|") : null);
+  const need = (...fields: string[]) => (fields.every((field) => row[field] !== null && row[field] !== undefined) ? fields.map((field) => text(row[field])).join("|") : null);
   switch (topic) {
     case "sessions":
       return need("session_key");
@@ -39,7 +39,7 @@ export function rowKey(topic: RowTopic, row: Row): string | null {
       return need("date");
     case "race_control":
       // No id in the feed; a message is its time, category, driver and text.
-      return row.date ? [v(row.date), v(row.category), v(row.driver_number), v(row.message)].join("|") : null;
+      return row.date ? [text(row.date), text(row.category), text(row.driver_number), text(row.message)].join("|") : null;
   }
 }
 
@@ -54,10 +54,10 @@ export function stripFeedFields<T extends Row>(row: T): Omit<T, "_id" | "_key"> 
 /** One write per record: the highest msg_id, else the last one given. */
 export function newestPerRecord<T extends { topic: string; key: string; msg_id: number | null }>(rows: T[]): T[] {
   const out = new Map<string, T>();
-  for (const r of rows) {
-    const id = `${r.topic}|${r.key}`;
+  for (const row of rows) {
+    const id = `${row.topic}|${row.key}`;
     const prev = out.get(id);
-    if (!prev || r.msg_id === null || prev.msg_id === null || r.msg_id >= prev.msg_id) out.set(id, r);
+    if (!prev || row.msg_id === null || prev.msg_id === null || row.msg_id >= prev.msg_id) out.set(id, row);
   }
   return [...out.values()];
 }

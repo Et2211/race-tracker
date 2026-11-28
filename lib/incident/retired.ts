@@ -8,15 +8,15 @@ import { distance } from "@/lib/track/geometry";
  */
 export function retirements(results: SessionResult[], laps: Lap[]): Map<number, number> {
   const out = new Map<number, number>();
-  for (const r of results) {
-    if (r.dns) {
-      out.set(r.driver_number, -Infinity);
+  for (const result of results) {
+    if (result.dns) {
+      out.set(result.driver_number, -Infinity);
       continue;
     }
-    if (!r.dnf) continue;
+    if (!result.dnf) continue;
     let last: Lap | null = null;
-    for (const lap of laps) if (lap.driver_number === r.driver_number && lap.date_start && (!last || lap.lap_number > last.lap_number)) last = lap;
-    out.set(r.driver_number, last?.date_start ? Date.parse(last.date_start) : -Infinity);
+    for (const lap of laps) if (lap.driver_number === result.driver_number && lap.date_start && (!last || lap.lap_number > last.lap_number)) last = lap;
+    out.set(result.driver_number, last?.date_start ? Date.parse(last.date_start) : -Infinity);
   }
   return out;
 }
@@ -30,11 +30,11 @@ export const RETIRED_STILL_DM = 200; // 20 m: location is only good to about ±5
  * the garage or where it broke down. While it is still moving (limping back, being pushed) it is
  * drawn. Where the trace does not reach back far enough to tell, it stays drawn.
  */
-export function isRetiredAt(trace: Trace, finalLapStart: number, t: number): boolean {
+export function isRetiredAt(trace: Trace, finalLapStart: number, time: number): boolean {
   if (finalLapStart === -Infinity) return true;
-  if (t < finalLapStart) return false;
-  const points = [t - RETIRED_STILL_MS, t - RETIRED_STILL_MS / 2, t].map((at) => traceAt(trace, at));
-  if (points.some((p) => p === null)) return false;
-  const [a, b, c] = points as { x: number; y: number }[];
-  return distance(a, b) < RETIRED_STILL_DM && distance(b, c) < RETIRED_STILL_DM && distance(a, c) < RETIRED_STILL_DM;
+  if (time < finalLapStart) return false;
+  const points = [time - RETIRED_STILL_MS, time - RETIRED_STILL_MS / 2, time].map((at) => traceAt(trace, at));
+  if (points.some((point) => point === null)) return false;
+  const [first, second, third] = points as { x: number; y: number }[];
+  return distance(first, second) < RETIRED_STILL_DM && distance(second, third) < RETIRED_STILL_DM && distance(first, third) < RETIRED_STILL_DM;
 }

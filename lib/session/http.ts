@@ -37,13 +37,13 @@ const CACHE = {
 /** Errors are never cached: the next request should try again. */
 const noStore = { "Cache-Control": "no-store" };
 
-export function errorJson(e: unknown): Response {
-  if (e instanceof DownloadBusyError) return Response.json({ error: e.message, code: "busy" }, { status: 503, headers: { ...noStore, "Retry-After": "30" } });
-  if (e instanceof NotReadyError) return Response.json({ error: e.message, code: "not-ready" }, { status: 409, headers: noStore });
-  if (e instanceof StorageFullError) return Response.json({ error: e.message, code: "storage-full" }, { status: 507, headers: noStore });
-  if (e instanceof RateLimitedError) return Response.json({ error: e.message, code: "rate-limited" }, { status: 429, headers: noStore });
-  console.error(e);
-  return Response.json({ error: e instanceof Error ? e.message : "Unexpected error", code: "failed" }, { status: 502, headers: noStore });
+export function errorJson(error: unknown): Response {
+  if (error instanceof DownloadBusyError) return Response.json({ error: error.message, code: "busy" }, { status: 503, headers: { ...noStore, "Retry-After": "30" } });
+  if (error instanceof NotReadyError) return Response.json({ error: error.message, code: "not-ready" }, { status: 409, headers: noStore });
+  if (error instanceof StorageFullError) return Response.json({ error: error.message, code: "storage-full" }, { status: 507, headers: noStore });
+  if (error instanceof RateLimitedError) return Response.json({ error: error.message, code: "rate-limited" }, { status: 429, headers: noStore });
+  console.error(error);
+  return Response.json({ error: error instanceof Error ? error.message : "Unexpected error", code: "failed" }, { status: 502, headers: noStore });
 }
 
 /**

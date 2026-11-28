@@ -30,7 +30,7 @@ function table(): LockBackend & { claims: number } {
   return api;
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const opts = { ttlSeconds: 60, waitMs: 2000, pollMs: 10 };
 
 describe("download lock", () => {
@@ -45,8 +45,8 @@ describe("download lock", () => {
       return stored;
     };
     const read = async () => stored;
-    const [a, b] = await Promise.all([withDownloadLock(locks, "meta:1", read, download, opts), withDownloadLock(locks, "meta:1", read, download, opts)]);
-    expect([a, b]).toEqual(["meta", "meta"]);
+    const [first, second] = await Promise.all([withDownloadLock(locks, "meta:1", read, download, opts), withDownloadLock(locks, "meta:1", read, download, opts)]);
+    expect([first, second]).toEqual(["meta", "meta"]);
     expect(downloads).toBe(1);
   });
 

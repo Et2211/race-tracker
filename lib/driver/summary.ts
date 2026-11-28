@@ -44,7 +44,7 @@ export function carsNamed(row: RaceControl): number[] {
   if (row.flag === "BLUE") return [];
   const out = new Set<number>();
   if (row.driver_number !== null) out.add(row.driver_number);
-  for (const m of row.message.matchAll(CARS)) for (const n of m[1].matchAll(/(\d+) \(/g)) out.add(Number(n[1]));
+  for (const carsMatch of row.message.matchAll(CARS)) for (const match of carsMatch[1].matchAll(/(\d+) \(/g)) out.add(Number(match[1]));
   return [...out];
 }
 
@@ -71,85 +71,85 @@ export type SummaryInput = {
 };
 
 /** The lap `driver` was on at time `t` (the last one started), or null before their first. */
-export function lapAt(laps: Lap[], driver: number, t: number): number | null {
+export function lapAt(laps: Lap[], driver: number, time: number): number | null {
   let out: number | null = null;
-  for (const l of laps) if (l.driver_number === driver && l.date_start && Date.parse(l.date_start) <= t && (out === null || l.lap_number > out)) out = l.lap_number;
+  for (const lap of laps) if (lap.driver_number === driver && lap.date_start && Date.parse(lap.date_start) <= time && (out === null || lap.lap_number > out)) out = lap.lap_number;
   return out;
 }
 
-const lapEnd = (l: Lap) => (l.date_start && l.lap_duration !== null ? Date.parse(l.date_start) + l.lap_duration * 1000 : Infinity);
+const lapEnd = (lap: Lap) => (lap.date_start && lap.lap_duration !== null ? Date.parse(lap.date_start) + lap.lap_duration * 1000 : Infinity);
 
-function positionAt(positions: PositionRow[], driver: number, t: number): number | null {
+function positionAt(positions: PositionRow[], driver: number, time: number): number | null {
   let out: number | null = null;
-  for (const r of positions) {
-    if (Date.parse(r.date) > t) break;
-    if (r.driver_number === driver) out = r.position;
+  for (const position of positions) {
+    if (Date.parse(position.date) > time) break;
+    if (position.driver_number === driver) out = position.position;
   }
   return out;
 }
 
-export function driverSummary(input: SummaryInput, driver: number, t: number): DriverSummary {
+export function driverSummary(input: SummaryInput, driver: number, time: number): DriverSummary {
   const { kind, laps, raceControl, positions, pits, stints } = input;
   const race = kind === "race";
-  const rc = raceControl.filter((r) => Date.parse(r.date) <= t);
+  const rc = raceControl.filter((message) => Date.parse(message.date) <= time);
   const deleted = deletedLaps(rc);
-  const done = laps.filter((l) => lapEnd(l) <= t);
-  const mine = done.filter((l) => l.driver_number === driver);
+  const done = laps.filter((lap) => lapEnd(lap) <= time);
+  const mine = done.filter((lap) => lap.driver_number === driver);
 
   let bestLap: DriverSummary["bestLap"] = null;
   let deletedCount = 0;
-  for (const l of mine) {
-    if (isDeleted(l, deleted)) {
+  for (const lap of mine) {
+    if (isDeleted(lap, deleted)) {
       deletedCount++;
       continue;
     }
     // Lap 1 of a race starts from the grid, and pit laps are not representative, but they still count as laps; only deleted ones don't.
-    if (l.lap_duration !== null && (!bestLap || l.lap_duration < bestLap.time)) bestLap = { time: l.lap_duration, lap: l.lap_number };
+    if (lap.lap_duration !== null && (!bestLap || lap.lap_duration < bestLap.time)) bestLap = { time: lap.lap_duration, lap: lap.lap_number };
   }
 
   // Speed trap: best reading per driver so far.
   const trapBest = new Map<number, { speed: number; lap: number }>();
-  for (const l of done) {
-    if (l.st_speed === null || l.st_speed === undefined) continue;
-    const cur = trapBest.get(l.driver_number);
-    if (!cur || l.st_speed > cur.speed) trapBest.set(l.driver_number, { speed: l.st_speed, lap: l.lap_number });
+  for (const lap of done) {
+    if (lap.st_speed === null || lap.st_speed === undefined) continue;
+    const cur = trapBest.get(lap.driver_number);
+    if (!cur || lap.st_speed > cur.speed) trapBest.set(lap.driver_number, { speed: lap.st_speed, lap: lap.lap_number });
   }
   const myTrap = trapBest.get(driver);
-  const trap = myTrap ? { ...myTrap, rank: 1 + [...trapBest.values()].filter((v) => v.speed > myTrap.speed).length, of: trapBest.size } : null;
+  const trap = myTrap ? { ...myTrap, rank: 1 + [...trapBest.values()].filter((best) => best.speed > myTrap.speed).length, of: trapBest.size } : null;
 
-  const lapsDone = mine.reduce((m, l) => Math.max(m, l.lap_number), 0);
+  const lapsDone = mine.reduce((total, lap) => Math.max(total, lap.lap_number), 0);
   const currentLap = lapsDone + 1;
-  const myStints = stints ? stints.filter((s) => s.driver_number === driver && s.lap_start !== null && s.lap_start <= currentLap) : [];
-  const compoundFor = (lap: number) => myStints.filter((s) => s.lap_start! <= lap).sort((a, b) => b.stint_number - a.stint_number)[0]?.compound ?? null;
+  const myStints = stints ? stints.filter((stint) => stint.driver_number === driver && stint.lap_start !== null && stint.lap_start <= currentLap) : [];
+  const compoundFor = (lap: number) => myStints.filter((stint) => stint.lap_start! <= lap).sort((first, second) => second.stint_number - first.stint_number)[0]?.compound ?? null;
 
   const pitStops: PitStop[] = pits
-    .filter((p) => p.driver_number === driver && Date.parse(p.date) <= t)
-    .map((p) => ({
-      lap: p.lap_number,
-      t: Date.parse(p.date),
-      lane: p.lane_duration,
-      stationary: p.stop_duration ?? null,
-      from: compoundFor(p.lap_number),
+    .filter((pit) => pit.driver_number === driver && Date.parse(pit.date) <= time)
+    .map((pit) => ({
+      lap: pit.lap_number,
+      t: Date.parse(pit.date),
+      lane: pit.lane_duration,
+      stationary: pit.stop_duration ?? null,
+      from: compoundFor(pit.lap_number),
       // The new set's stint starts on the next lap; it is known once that stint has started.
-      to: myStints.some((s) => s.lap_start === p.lap_number + 1) ? compoundFor(p.lap_number + 1) : null,
+      to: myStints.some((stint) => stint.lap_start === pit.lap_number + 1) ? compoundFor(pit.lap_number + 1) : null,
     }));
 
-  const passesSoFar = input.passes.filter((p) => p.t <= t);
+  const passesSoFar = input.passes.filter((pass) => pass.t <= time);
   const messages: DriverMessage[] = rc
-    .filter((r) => carsNamed(r).includes(driver))
-    .map((r) => ({ t: Date.parse(r.date), lap: r.lap_number, text: r.message, kind: messageKind(r.message) }))
+    .filter((message) => carsNamed(message).includes(driver))
+    .map((message) => ({ t: Date.parse(message.date), lap: message.lap_number, text: message.message, kind: messageKind(message.message) }))
     .reverse();
 
   return {
     grid: race ? positionAt(positions, driver, input.start) : null,
-    position: positionAt(positions, driver, t),
+    position: positionAt(positions, driver, time),
     lapsDone,
     bestLap,
     deletedLaps: deletedCount,
     trap,
     pitStops,
-    tyre: stints && t >= input.start ? tyreState(stints, driver, currentLap) : null,
-    passes: race ? { made: passesSoFar.filter((p) => p.by === driver), lost: passesSoFar.filter((p) => p.of === driver) } : { made: [], lost: [] },
+    tyre: stints && time >= input.start ? tyreState(stints, driver, currentLap) : null,
+    passes: race ? { made: passesSoFar.filter((pass) => pass.by === driver), lost: passesSoFar.filter((pass) => pass.of === driver) } : { made: [], lost: [] },
     messages,
   };
 }

@@ -19,7 +19,7 @@ export const SPEED_TRACE: readonly number[] = [
 export function tracePath(width: number, height: number, pad = 0, trace: readonly number[] = SPEED_TRACE): string {
   const lo = Math.min(...trace);
   const hi = Math.max(...trace);
-  const x = (i: number) => (i / (trace.length - 1)) * width;
-  const y = (v: number) => pad + (1 - (v - lo) / (hi - lo)) * (height - 2 * pad);
-  return trace.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const xForIndex = (index: number) => (index / (trace.length - 1)) * width;
+  const yForValue = (value: number) => pad + (1 - (value - lo) / (hi - lo)) * (height - 2 * pad);
+  return trace.map((value, index) => `${index ? "L" : "M"}${xForIndex(index).toFixed(1)} ${yForValue(value).toFixed(1)}`).join(" ");
 }

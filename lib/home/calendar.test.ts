@@ -37,11 +37,11 @@ describe("the season calendar", () => {
   });
 
   it("opens the race once it is available, otherwise the latest available session", () => {
-    const q = session("Qualifying", { available: true });
-    expect(mainSession({ sessions: [q, session("Race")] })).toBe(q);
+    const qualifying = session("Qualifying", { available: true });
+    expect(mainSession({ sessions: [qualifying, session("Race")] })).toBe(qualifying);
     const race = session("Race", { available: true });
-    expect(mainSession({ sessions: [race, q] })).toBe(race);
-    expect(roundAction({ sessions: [q] })).toMatchObject({ kind: "watch", label: "Watch qualifying" });
+    expect(mainSession({ sessions: [race, qualifying] })).toBe(race);
+    expect(roundAction({ sessions: [qualifying] })).toMatchObject({ kind: "watch", label: "Watch qualifying" });
     expect(roundAction({ sessions: [session("Race", { upcoming: true })] })).toEqual({ kind: "off", text: "Not run yet" });
     expect(roundAction({ sessions: [session("Race")] })).toEqual({ kind: "off", text: "Results not final yet" });
   });

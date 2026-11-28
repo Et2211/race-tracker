@@ -17,11 +17,11 @@ const now = Date.parse("2026-12-01T12:00:00Z");
 
 /** Keeps a practice session with `windows` windows as if written `daysAgo` days before `now`. */
 async function keep(session: number, windows: number, daysAgo: number) {
-  const names = [`${session}-meta.json`, ...Array.from({ length: windows }, (_, i) => `${session}-chunk-${i}.json`)];
-  for (const n of names) {
-    await writeJson(`practice/${n}`, { session, filler: "x".repeat(2000) });
-    const t = (now - daysAgo * DAY) / 1000;
-    utimesSync(path.join(root, "practice", `${n}.gz`), t, t);
+  const names = [`${session}-meta.json`, ...Array.from({ length: windows }, (_, index) => `${session}-chunk-${index}.json`)];
+  for (const fileName of names) {
+    await writeJson(`practice/${fileName}`, { session, filler: "x".repeat(2000) });
+    const time = (now - daysAgo * DAY) / 1000;
+    utimesSync(path.join(root, "practice", `${fileName}.gz`), time, time);
   }
 }
 
@@ -32,12 +32,12 @@ describe("practice kept for a while", () => {
     await keep(11003, 3, 2);
     await keep(11004, 3, 0);
     const files = await getStore().list("practice");
-    const perSession = files.filter((f) => f.name.startsWith("11002-")).reduce((s, f) => s + f.bytes, 0);
+    const perSession = files.filter((file) => file.name.startsWith("11002-")).reduce((total, file) => total + file.bytes, 0);
 
     // Room for two sessions: 11001 goes for its age, then 11002 as the oldest left.
-    const r = await prunePractice(now, perSession * 2 + 10);
-    expect(r).toMatchObject({ kept: 2, removed: 2 });
-    const left = new Set((await getStore().list("practice")).map((f) => f.name.split("-")[0]));
+    const practicePrune = await prunePractice(now, perSession * 2 + 10);
+    expect(practicePrune).toMatchObject({ kept: 2, removed: 2 });
+    const left = new Set((await getStore().list("practice")).map((storedFile) => storedFile.name.split("-")[0]));
     expect([...left].sort()).toEqual(["11003", "11004"]);
 
     // Nothing more to do on the next run.

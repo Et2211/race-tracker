@@ -36,8 +36,8 @@ async function readJsonOrThrow<T>(res: Response): Promise<T> {
 async function fetchItem(path: string): Promise<Response> {
   try {
     return await fetch(`${path}?v=${DATA_FORMAT}`);
-  } catch (e) {
-    throw new LoadError(e instanceof Error ? e.message : String(e), false, null); // offline, connection dropped
+  } catch (error) {
+    throw new LoadError(error instanceof Error ? error.message : String(error), false, null); // offline, connection dropped
   }
 }
 
@@ -47,16 +47,16 @@ async function load<T>(path: string): Promise<T> {
 
 /** Waits before each automatic retry; after the last, the error is shown with a Retry button. */
 const RETRY_WAITS_MS = [2_000, 5_000, 15_000];
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** `fn`, tried again after a wait when it fails in a way that may pass (busy, rate limited, offline). */
 async function retrying<T>(fn: () => Promise<T>): Promise<T> {
-  for (let i = 0; ; i++) {
+  for (let index = 0; ; index++) {
     try {
       return await fn();
-    } catch (e) {
-      if (i >= RETRY_WAITS_MS.length || (e instanceof LoadError && e.permanent)) throw e;
-      await sleep(Math.max(RETRY_WAITS_MS[i], e instanceof LoadError ? (e.retryAfterMs ?? 0) : 0));
+    } catch (error) {
+      if (index >= RETRY_WAITS_MS.length || (error instanceof LoadError && error.permanent)) throw error;
+      await sleep(Math.max(RETRY_WAITS_MS[index], error instanceof LoadError ? (error.retryAfterMs ?? 0) : 0));
     }
   }
 }
@@ -86,9 +86,9 @@ function remember(sessionKey: number) {
 }
 
 /** Window order: the one under the playhead, then later ones, then earlier ones. */
-function nextWindow(meta: SessionMeta, statuses: ChunkStatus[], t: number, busy: Set<number>): number | undefined {
-  const score = (w: SessionMeta["windows"][number]) => (t >= w.from && t < w.to ? -Infinity : w.from >= t ? w.from - t : 1e13 + (t - w.from));
-  return [...meta.windows].sort((a, b) => score(a) - score(b)).find((w) => statuses[w.index] === "missing" && !busy.has(w.index))?.index;
+function nextWindow(meta: SessionMeta, statuses: ChunkStatus[], time: number, busy: Set<number>): number | undefined {
+  const score = (chunkWindow: SessionMeta["windows"][number]) => (time >= chunkWindow.from && time < chunkWindow.to ? -Infinity : chunkWindow.from >= time ? chunkWindow.from - time : 1e13 + (time - chunkWindow.from));
+  return [...meta.windows].sort((first, second) => score(first) - score(second)).find((chunkWindow) => statuses[chunkWindow.index] === "missing" && !busy.has(chunkWindow.index))?.index;
 }
 
 /**
@@ -102,7 +102,7 @@ export function useSession(sessionKey: number, playhead: number | null) {
   const [state, setState] = useState<LoadState>(
     entry.meta ? { phase: "ready" } : { phase: "meta", message: "Loading timing, flags and results. The first time can take about 30 seconds" },
   );
-  const [statuses, setStatuses] = useState<ChunkStatus[]>(entry.meta ? entry.meta.windows.map((w) => (entry.telemetry.has(w.index) ? "ready" : "missing")) : []);
+  const [statuses, setStatuses] = useState<ChunkStatus[]>(entry.meta ? entry.meta.windows.map((chunkWindow) => (entry.telemetry.has(chunkWindow.index) ? "ready" : "missing")) : []);
   const [chunkError, setChunkError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -117,28 +117,28 @@ export function useSession(sessionKey: number, playhead: number | null) {
     // Shared, so React running this effect twice in development makes one request.
     entry.loading ??= retrying(() => load<SessionMeta>(`/api/sessions/${sessionKey}/meta`));
     entry.loading
-      .then((m) => {
-        entry.meta = m;
+      .then((meta) => {
+        entry.meta = meta;
         if (cancelled) return;
-        setMeta(m);
-        setStatuses(m.windows.map((w) => (telemetry.has(w.index) ? "ready" : "missing")));
+        setMeta(meta);
+        setStatuses(meta.windows.map((chunkWindow) => (telemetry.has(chunkWindow.index) ? "ready" : "missing")));
         setState({ phase: "ready" });
       })
-      .catch((e: unknown) => {
+      .catch((error: unknown) => {
         entry.loading = null;
-        if (!cancelled) setState({ phase: "error", message: e instanceof Error ? e.message : String(e) });
+        if (!cancelled) setState({ phase: "error", message: error instanceof Error ? error.message : String(error) });
       });
     return () => {
       cancelled = true;
     };
   }, [sessionKey, attempt, telemetry, entry]);
 
-  const t = playhead ?? meta?.span.start ?? 0;
+  const time = playhead ?? meta?.span.start ?? 0;
   // Telemetry parts, nearest the playhead first, a few at a time; runs again as each one lands.
   useEffect(() => {
     if (!meta) return;
     while (inFlight.current.size < parallel.current) {
-      const next = nextWindow(meta, statuses, t, inFlight.current);
+      const next = nextWindow(meta, statuses, time, inFlight.current);
       if (next === undefined) return;
       inFlight.current.add(next);
       retrying(() => loadChunk(meta.session.session_key, next))
@@ -146,24 +146,24 @@ export function useSession(sessionKey: number, playhead: number | null) {
           telemetry.add(chunk);
           inFlight.current.delete(next);
           parallel.current = quick ? PARALLEL_STORED : 1;
-          setStatuses((s) => s.map((x, i) => (i === next ? "ready" : x)));
-          setVersion((v) => v + 1);
+          setStatuses((statuses) => statuses.map((chunkStatus, index) => (index === next ? "ready" : chunkStatus)));
+          setVersion((version) => version + 1);
         })
-        .catch((e: unknown) => {
+        .catch((error: unknown) => {
           inFlight.current.delete(next);
-          setChunkError(e instanceof Error ? e.message : String(e));
-          setStatuses((s) => s.map((x, i) => (i === next ? "failed" : x)));
+          setChunkError(error instanceof Error ? error.message : String(error));
+          setStatuses((statuses) => statuses.map((chunkStatus, index) => (index === next ? "failed" : chunkStatus)));
         });
     }
-  }, [meta, statuses, t, telemetry]);
+  }, [meta, statuses, time, telemetry]);
 
   const retry = useCallback(() => {
     setState({ phase: "meta", message: "Retrying" });
-    setAttempt((a) => a + 1);
+    setAttempt((attempt) => attempt + 1);
   }, []);
   const retryChunks = useCallback(() => {
     setChunkError(null);
-    setStatuses((s) => s.map((x) => (x === "failed" ? "missing" : x)));
+    setStatuses((statuses) => statuses.map((chunkStatus) => (chunkStatus === "failed" ? "missing" : chunkStatus)));
   }, []);
 
   return {
@@ -173,7 +173,7 @@ export function useSession(sessionKey: number, playhead: number | null) {
     telemetry,
     /** Changes whenever more telemetry has loaded. */
     version,
-    progress: { ready: statuses.filter((c) => c === "ready").length, total: statuses.length, failed: statuses.filter((c) => c === "failed").length, error: chunkError },
+    progress: { ready: statuses.filter((status) => status === "ready").length, total: statuses.length, failed: statuses.filter((status) => status === "failed").length, error: chunkError },
     retryChunks,
   };
 }

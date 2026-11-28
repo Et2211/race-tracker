@@ -27,24 +27,24 @@ export type QualifyingDigest = {
  * are listed (OpenF1 doesn't always set `dsq`; the 2026 Miami and Mexico City exclusions have
  * times but no position, and start from the back).
  */
-export function bestTime(r: { duration: number | (number | null)[] | null; dsq: boolean; position: number | null }): number | null {
-  if (r.dsq || r.position === null) return null;
-  const times = (Array.isArray(r.duration) ? r.duration : [r.duration]).filter((t): t is number => typeof t === "number" && t > 0);
+export function bestTime(result: { duration: number | (number | null)[] | null; dsq: boolean; position: number | null }): number | null {
+  if (result.dsq || result.position === null) return null;
+  const times = (Array.isArray(result.duration) ? result.duration : [result.duration]).filter((time): time is number => typeof time === "number" && time > 0);
   return times.length ? Math.min(...times) : null;
 }
 
 export function qualifyingDigest(session: { session_key: number; meeting_key: number; date_start: string }, drivers: Driver[], results: SessionResult[]): QualifyingDigest {
-  const byNumber = new Map(drivers.map((d) => [d.driver_number, d]));
+  const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
   return {
     version: 1,
     sessionKey: session.session_key,
     meetingKey: session.meeting_key,
     date: session.date_start,
     drivers: results
-      .filter((r) => byNumber.get(r.driver_number)?.team_name)
-      .map((r) => {
-        const d = byNumber.get(r.driver_number)!;
-        return { number: r.driver_number, code: d.name_acronym, team: d.team_name!, colour: d.team_colour ? `#${d.team_colour}` : "#9AA3B2", best: bestTime(r) };
+      .filter((result) => byNumber.get(result.driver_number)?.team_name)
+      .map((result) => {
+        const driver = byNumber.get(result.driver_number)!;
+        return { number: result.driver_number, code: driver.name_acronym, team: driver.team_name!, colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2", best: bestTime(result) };
       }),
   };
 }
@@ -74,16 +74,16 @@ export type CarPace = {
 
 export function median(values: number[]): number | null {
   if (!values.length) return null;
-  const s = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  const sorted = [...values].sort((first, second) => first - second);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /** The 95th percentile rounded up to half a percent, at least 1.5 %. */
 export function ceilingOf(gaps: number[]): number {
   if (!gaps.length) return 1.5;
-  const s = [...gaps].sort((a, b) => a - b);
-  return Math.max(1.5, Math.ceil(s[Math.floor(0.95 * (s.length - 1))] * 2) / 2);
+  const sorted = [...gaps].sort((first, second) => first - second);
+  return Math.max(1.5, Math.ceil(sorted[Math.floor(0.95 * (sorted.length - 1))] * 2) / 2);
 }
 
 /**
@@ -94,57 +94,57 @@ export function ceilingOf(gaps: number[]): number {
 export function carPace(rounds: { round: number; label: string; digest: QualifyingDigest | null }[]): CarPace {
   const teams = new Map<string, TeamPace>();
   const out: PaceRound[] = [];
-  rounds.forEach(({ round, label, digest }, i) => {
+  rounds.forEach(({ round, label, digest }, index) => {
     const best = new Map<string, number>();
-    for (const d of digest?.drivers ?? []) {
-      if (d.best === null) continue;
-      best.set(d.team, Math.min(best.get(d.team) ?? Infinity, d.best));
+    for (const driver of digest?.drivers ?? []) {
+      if (driver.best === null) continue;
+      best.set(driver.team, Math.min(best.get(driver.team) ?? Infinity, driver.best));
     }
     const fastest = best.size ? Math.min(...best.values()) : null;
     out.push({ round, label, sessionKey: digest?.sessionKey ?? null, fastest });
-    for (const d of digest?.drivers ?? []) {
-      let t = teams.get(d.team);
-      if (!t) teams.set(d.team, (t = { team: d.team, colour: d.colour, gaps: Array(rounds.length).fill(null), times: Array(rounds.length).fill(null), median: null, fastest: 0 }));
-      t.colour = d.colour;
-      const time = best.get(d.team) ?? null;
-      t.times[i] = time;
-      t.gaps[i] = time !== null && fastest !== null ? ((time - fastest) / fastest) * 100 : null;
+    for (const driver of digest?.drivers ?? []) {
+      let teamPace = teams.get(driver.team);
+      if (!teamPace) teams.set(driver.team, (teamPace = { team: driver.team, colour: driver.colour, gaps: Array(rounds.length).fill(null), times: Array(rounds.length).fill(null), median: null, fastest: 0 }));
+      teamPace.colour = driver.colour;
+      const time = best.get(driver.team) ?? null;
+      teamPace.times[index] = time;
+      teamPace.gaps[index] = time !== null && fastest !== null ? ((time - fastest) / fastest) * 100 : null;
     }
   });
-  for (const t of teams.values()) {
-    t.median = median(t.gaps.filter((g): g is number => g !== null));
-    t.fastest = t.gaps.filter((g) => g === 0).length;
+  for (const teamPace of teams.values()) {
+    teamPace.median = median(teamPace.gaps.filter((gap): gap is number => gap !== null));
+    teamPace.fastest = teamPace.gaps.filter((gap) => gap === 0).length;
   }
-  const all = [...teams.values()].flatMap((t) => t.gaps.filter((g): g is number => g !== null));
-  return { rounds: out, teams: [...teams.values()].sort((a, b) => (a.median ?? Infinity) - (b.median ?? Infinity)), ceiling: ceilingOf(all) };
+  const all = [...teams.values()].flatMap((teamPace) => teamPace.gaps.filter((gap): gap is number => gap !== null));
+  return { rounds: out, teams: [...teams.values()].sort((first, second) => (first.median ?? Infinity) - (second.median ?? Infinity)), ceiling: ceilingOf(all) };
 }
 
 /** Gridlines at round steps (0.25, 0.5 or 1 %), at most about `most` of them, down to the ceiling. */
 export function roundTicks(ceiling: number, most: number): number[] {
-  const step = [0.25, 0.5, 1, 2].find((s) => ceiling / s <= most + 1) ?? 2;
+  const step = [0.25, 0.5, 1, 2].find((step) => ceiling / step <= most + 1) ?? 2;
   const out: number[] = [];
-  for (let t = 0; t <= ceiling + 1e-9; t += step) out.push(Number(t.toFixed(2)));
+  for (let index = 0; index <= ceiling + 1e-9; index += step) out.push(Number(index.toFixed(2)));
   return out;
 }
 
 /** A gap as a %: two decimals under 1 %, one above. */
-export const gapPct = (g: number) => `${g < 0.995 ? g.toFixed(2) : g.toFixed(1)}%`;
+export const gapPct = (gap: number) => `${gap < 0.995 ? gap.toFixed(2) : gap.toFixed(1)}%`;
 
 /** A lap time, m:ss.sss. */
-export const lapTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0")}`;
+export const lapTime = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(3).padStart(6, "0")}`;
 
 /** A team's season in words: "typically fastest", "typically 0.26% back", "no times". */
-export const typicalGap = (t: Pick<TeamPace, "median">) => (t.median === null ? "no times" : t.median === 0 ? "typically fastest" : `typically ${gapPct(t.median)} back`);
+export const typicalGap = (team: Pick<TeamPace, "median">) => (team.median === null ? "no times" : team.median === 0 ? "typically fastest" : `typically ${gapPct(team.median)} back`);
 
 /** Line segments through the values that exist, as SVG points; a missing value breaks the line. */
-export function lineSegments(values: (number | null)[], x: (i: number) => number, y: (v: number) => number): string[] {
+export function lineSegments(values: (number | null)[], xForIndex: (i: number) => number, yForValue: (v: number) => number): string[] {
   const out: string[] = [];
   let run: string[] = [];
-  values.forEach((v, i) => {
-    if (v === null) {
+  values.forEach((value, index) => {
+    if (value === null) {
       if (run.length) out.push(run.join(" "));
       run = [];
-    } else run.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    } else run.push(`${xForIndex(index).toFixed(1)},${yForValue(value).toFixed(1)}`);
   });
   if (run.length) out.push(run.join(" "));
   return out;

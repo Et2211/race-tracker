@@ -22,24 +22,24 @@ const driverCounts = new WeakMap<object, number>();
  * Latest row at or before `t` per driver. Rows must be sorted by date. Finds where `t` falls by
  * binary search and walks back until every driver is seen, instead of scanning from the start.
  */
-function latestPerDriver<T extends { date: string; driver_number: number }>(rows: T[], t: number): Map<number, T> {
+function latestPerDriver<T extends { date: string; driver_number: number }>(rows: T[], time: number): Map<number, T> {
   let drivers = driverCounts.get(rows);
   if (drivers === undefined) {
-    drivers = new Set(rows.map((r) => r.driver_number)).size;
+    drivers = new Set(rows.map((row) => row.driver_number)).size;
     driverCounts.set(rows, drivers);
   }
   const out = new Map<number, T>();
-  for (let i = countUpTo(dateTimes(rows), t) - 1; i >= 0 && out.size < drivers; i--) {
-    if (!out.has(rows[i].driver_number)) out.set(rows[i].driver_number, rows[i]);
+  for (let index = countUpTo(dateTimes(rows), time) - 1; index >= 0 && out.size < drivers; index--) {
+    if (!out.has(rows[index].driver_number)) out.set(rows[index].driver_number, rows[index]);
   }
   return out;
 }
 
 /** The lap the leader is on at `t`: the highest lap number anyone has started. */
-export function leaderLap(laps: Lap[], t: number): number {
+export function leaderLap(laps: Lap[], time: number): number {
   const { sortedStart, maxLapUpTo } = lapTimes(laps);
-  const n = countUpTo(sortedStart, t);
-  return n ? maxLapUpTo[n - 1] : 0;
+  const started = countUpTo(sortedStart, time);
+  return started ? maxLapUpTo[started - 1] : 0;
 }
 
 /**
@@ -51,13 +51,13 @@ export function buildRaceTable(
   laps: Lap[],
   positions: PositionRow[],
   intervals: IntervalRow[],
-  t: number,
+  time: number,
   maxGapAgeMs = 15000,
 ): RaceRow[] {
-  const order = latestPerDriver(positions, t);
-  const gaps = latestPerDriver(intervals, t);
+  const order = latestPerDriver(positions, time);
+  const gaps = latestPerDriver(intervals, time);
   const { end: ends } = lapTimes(laps);
-  const completed = laps.filter((_, i) => ends[i] <= t);
+  const completed = laps.filter((_, index) => ends[index] <= time);
 
   const keys = ["duration_sector_1", "duration_sector_2", "duration_sector_3"] as const;
   const overall = [Infinity, Infinity, Infinity];
@@ -65,11 +65,11 @@ export function buildRaceTable(
   const last = new Map<number, Lap>();
   for (const lap of completed) {
     const pb = personal.get(lap.driver_number) ?? [Infinity, Infinity, Infinity];
-    keys.forEach((k, i) => {
-      const time = lap[k];
+    keys.forEach((key, index) => {
+      const time = lap[key];
       if (time === null) return;
-      if (time < pb[i]) pb[i] = time;
-      if (time < overall[i]) overall[i] = time;
+      if (time < pb[index]) pb[index] = time;
+      if (time < overall[index]) overall[index] = time;
     });
     personal.set(lap.driver_number, pb);
     const current = last.get(lap.driver_number);
@@ -77,19 +77,19 @@ export function buildRaceTable(
   }
 
   return [...order.values()]
-    .sort((a, b) => a.position - b.position)
+    .sort((first, second) => first.position - second.position)
     .map((pos): RaceRow => {
       const lap = last.get(pos.driver_number) ?? null;
       const sectors: RaceRow["sectors"] = lap ? [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3] : [null, null, null];
       const pb = personal.get(pos.driver_number);
-      const marks = sectors.map((time, i): Mark => (time === null ? null : time === overall[i] ? "purple" : pb && time === pb[i] ? "green" : null)) as RaceRow["marks"];
+      const marks = sectors.map((time, index): Mark => (time === null ? null : time === overall[index] ? "purple" : pb && time === pb[index] ? "green" : null)) as RaceRow["marks"];
       const gapRow = gaps.get(pos.driver_number);
-      const fresh = gapRow && t - Date.parse(gapRow.date) <= maxGapAgeMs;
+      const fresh = gapRow && time - Date.parse(gapRow.date) <= maxGapAgeMs;
       // null means "leader" in OpenF1, but the feed also sends null for other cars (seen for P5 at
       // the 2026 São Paulo finish). Only the car first in the position order is treated as leader.
       const asGap = (raw: IntervalRow["gap_to_leader"]) => {
-        const g = parseGap(raw);
-        return g.kind === "leader" && pos.position !== 1 ? null : g;
+        const gap = parseGap(raw);
+        return gap.kind === "leader" && pos.position !== 1 ? null : gap;
       };
       return {
         driver: pos.driver_number,
@@ -113,10 +113,10 @@ export type TrendSeries = { driver: number; points: { lap: number; gap: number }
 export function gapTrend(laps: Lap[], drivers: number[], fromLap: number, toLap: number): TrendSeries[] {
   const starts = new Map<number, Map<number, number>>();
   const { start } = lapTimes(laps);
-  laps.forEach((lap, i) => {
-    if (Number.isNaN(start[i])) return;
+  laps.forEach((lap, index) => {
+    if (Number.isNaN(start[index])) return;
     const byDriver = starts.get(lap.lap_number) ?? new Map<number, number>();
-    byDriver.set(lap.driver_number, start[i]);
+    byDriver.set(lap.driver_number, start[index]);
     starts.set(lap.lap_number, byDriver);
   });
   return drivers.map((driver) => {
@@ -127,7 +127,7 @@ export function gapTrend(laps: Lap[], drivers: number[], fromLap: number, toLap:
       if (!next || mine === undefined) continue;
       const first = Math.min(...next.values());
       // The leader starting lap n+2 before this driver starts n+1 means the driver is lapped.
-      const lapped = [...(starts.get(lap + 2)?.values() ?? [])].some((t) => t < mine);
+      const lapped = [...(starts.get(lap + 2)?.values() ?? [])].some((time) => time < mine);
       if (!lapped) points.push({ lap, gap: (mine - first) / 1000 });
     }
     return { driver, points };
@@ -142,10 +142,10 @@ export type ClassificationDifference = { driver: number; onTrack: number | null;
  */
 export function classificationDifferences(table: RaceRow[], results: SessionResult[]): ClassificationDifference[] {
   const out: ClassificationDifference[] = [];
-  for (const r of results) {
-    const onTrack = table.find((row) => row.driver === r.driver_number)?.position ?? null;
-    const status = r.dsq ? "Disqualified" : r.dns ? "Did not start" : r.dnf ? "Did not finish" : null;
-    if (onTrack !== r.position || status === "Disqualified") out.push({ driver: r.driver_number, onTrack, official: r.position, status });
+  for (const result of results) {
+    const onTrack = table.find((row) => row.driver === result.driver_number)?.position ?? null;
+    const status = result.dsq ? "Disqualified" : result.dns ? "Did not start" : result.dnf ? "Did not finish" : null;
+    if (onTrack !== result.position || status === "Disqualified") out.push({ driver: result.driver_number, onTrack, official: result.position, status });
   }
-  return out.sort((a, b) => (a.official ?? 99) - (b.official ?? 99));
+  return out.sort((first, second) => (first.official ?? 99) - (second.official ?? 99));
 }

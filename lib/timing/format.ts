@@ -2,9 +2,9 @@
 export function formatLapTime(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return "–";
   const ms = Math.round(seconds * 1000);
-  const m = Math.floor(ms / 60000);
-  const s = ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
-  return m > 0 ? `${m}:${s}` : ((ms % 60000) / 1000).toFixed(3);
+  const minutes = Math.floor(ms / 60000);
+  const secondsText = ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
+  return minutes > 0 ? `${minutes}:${secondsText}` : ((ms % 60000) / 1000).toFixed(3);
 }
 
 /** 29.099 -> "29.099". */

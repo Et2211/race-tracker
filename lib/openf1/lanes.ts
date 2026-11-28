@@ -13,7 +13,7 @@ export class BackgroundGate {
   constructor(
     private readonly gapMs: number,
     private readonly now: () => number = () => Date.now(),
-    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   ) {}
 
   /** Runs `work` straight away, or (`throttled`) after the previous one has finished and the gap has passed. */
@@ -21,7 +21,7 @@ export class BackgroundGate {
     if (!throttled) return work();
     const previous = this.tail;
     let release!: () => void;
-    this.tail = new Promise<void>((r) => (release = r));
+    this.tail = new Promise<void>((resolve) => (release = resolve));
     await previous;
     try {
       const wait = this.lastStart + this.gapMs - this.now();

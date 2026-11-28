@@ -22,26 +22,26 @@ export async function downloadSession(sessionKey: number, budgetMs: number): Pro
   const meta = await ingestMeta(sessionKey);
   const present = async () => {
     const files = await getStore().list(`sessions/${sessionKey}`);
-    return { files, chunks: new Set(files.flatMap((f) => (/^chunk-(\d+)\.json$/.exec(f.name) ? [Number(/^chunk-(\d+)/.exec(f.name)![1])] : []))) };
+    return { files, chunks: new Set(files.flatMap((file) => (/^chunk-(\d+)\.json$/.exec(file.name) ? [Number(/^chunk-(\d+)/.exec(file.name)![1])] : []))) };
   };
   const { chunks } = await present();
-  for (const w of meta.windows) {
-    if (chunks.has(w.index)) continue;
+  for (const chunkWindow of meta.windows) {
+    if (chunks.has(chunkWindow.index)) continue;
     if (Date.now() - started > budgetMs - WINDOW_MARGIN_MS) break;
-    await ingestWindow(meta, w.index);
-    chunks.add(w.index);
+    await ingestWindow(meta, chunkWindow.index);
+    chunks.add(chunkWindow.index);
   }
-  const stored = meta.windows.filter((w) => chunks.has(w.index)).length;
+  const stored = meta.windows.filter((chunkWindow) => chunks.has(chunkWindow.index)).length;
   const complete = stored === meta.windows.length;
   if (complete) {
     const listing = await present();
     await sessionIndex().reconcile(sessionKey, {
       windows: meta.windows.length,
-      windowsStored: meta.windows.filter((w) => listing.chunks.has(w.index)).length,
-      bytes: listing.files.reduce((sum, f) => sum + f.bytes, 0),
+      windowsStored: meta.windows.filter((chunkWindow) => listing.chunks.has(chunkWindow.index)).length,
+      bytes: listing.files.reduce((sum, file) => sum + file.bytes, 0),
     });
   }
   // The final data is stored: the copy kept from the live feed is no longer needed.
-  if (complete) await liveStore().clear(sessionKey).catch((e: unknown) => console.warn(`[live ${sessionKey}] could not clear live data`, e));
+  if (complete) await liveStore().clear(sessionKey).catch((error: unknown) => console.warn(`[live ${sessionKey}] could not clear live data`, error));
   return { sessionKey, windows: meta.windows.length, stored, complete, seconds: Math.round((Date.now() - started) / 1000) };
 }
