@@ -118,3 +118,11 @@ export function carPace(rounds: { round: number; label: string; digest: Qualifyi
   const all = [...teams.values()].flatMap((t) => t.gaps.filter((g): g is number => g !== null));
   return { rounds: out, teams: [...teams.values()].sort((a, b) => (a.median ?? Infinity) - (b.median ?? Infinity)), ceiling: ceilingOf(all) };
 }
+
+/** Gridlines at round steps (0.25, 0.5 or 1 %), at most about `most` of them, down to the ceiling. */
+export function roundTicks(ceiling: number, most: number): number[] {
+  const step = [0.25, 0.5, 1, 2].find((s) => ceiling / s <= most + 1) ?? 2;
+  const out: number[] = [];
+  for (let t = 0; t <= ceiling + 1e-9; t += step) out.push(Number(t.toFixed(2)));
+  return out;
+}

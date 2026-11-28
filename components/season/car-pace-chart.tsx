@@ -1,15 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChartPointer } from "@/components/use-chart-pointer";
-import type { CarPace, PaceRound, TeamPace } from "@/lib/season/car-pace";
+import { roundTicks, type CarPace, type PaceRound, type TeamPace } from "@/lib/season/car-pace";
 
-const W = 300;
-const H = 150;
-const LEFT = 36;
-const RIGHT = 292;
-const TOP = 10;
-const BOTTOM = 124;
+/** The chart's frame: the small multiples, and the larger one in the dialog. */
+type Frame = { w: number; h: number; left: number; right: number; top: number; bottom: number; font: number; ticks: number; everyRound: boolean };
+const SMALL: Frame = { w: 300, h: 150, left: 36, right: 292, top: 10, bottom: 124, font: 10, ticks: 2, everyRound: false };
+const LARGE: Frame = { w: 960, h: 400, left: 52, right: 944, top: 14, bottom: 360, font: 12, ticks: 4, everyRound: true };
 
 const pct = (g: number) => `${g < 0.995 ? g.toFixed(2) : g.toFixed(1)}%`;
 const lapTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0")}`;
@@ -39,44 +37,52 @@ function RoundResult({ point }: { point: Point }) {
   return <><span className="num">{pct(point.gap)}</span> behind · {time}</>;
 }
 
-function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
+const typically = (t: TeamPace) => (t.median === null ? "no times" : t.median === 0 ? "typically fastest" : `typically ${pct(t.median)} back`);
+
+/** One team's line over the others', zero (the fastest car) at the top, with the round under the pointer read out below. */
+function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace; frame: Frame }) {
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
   const { rounds, ceiling } = pace;
+  const { w: W, h: H, left: LEFT, right: RIGHT, top: TOP, bottom: BOTTOM } = frame;
   const n = rounds.length;
   const x = (i: number) => (n === 1 ? (LEFT + RIGHT) / 2 : LEFT + (i / (n - 1)) * (RIGHT - LEFT));
-  // Zero (the fastest car) at the top; further behind is further down, cut off at the shared ceiling.
+  // Further behind is further down, cut off at the shared ceiling.
   const y = (g: number) => TOP + (Math.min(g, ceiling) / ceiling) * (BOTTOM - TOP);
-  const ticks = [0, ceiling / 2, ceiling];
+  const ticks = frame.ticks > 2 ? roundTicks(ceiling, frame.ticks) : [0, ceiling / 2, ceiling];
+  const tickLabel = (t: number) => (t === 0 ? "0" : `${Number(t.toFixed(2))}%`);
   const onMove = (e: React.PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const f = (e.clientX - box.left) / box.width;
     setHover(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))));
   };
   const h: Point | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
+  const mark = frame.font / 2.5;
 
   return (
-    <figure className="multiple">
-      <figcaption className="multiple-head">
-        <span className="swatch" style={{ background: team.colour }} aria-hidden="true" />
-        <span className="multiple-name">{team.team}</span>
-        <span className="muted num">{team.median === null ? "no times" : team.median === 0 ? "typically fastest" : `typically ${pct(team.median)} back`}</span>
-      </figcaption>
-      <div className="chart-wrap">
+    <>
+      {/* The large chart can scroll sideways on a phone, so its frame is reachable from the keyboard. */}
+      <div className="chart-wrap" {...(frame === LARGE ? { tabIndex: 0, role: "region", "aria-label": `${team.team} chart` } : {})}>
         <div className="chart-canvas multiple-canvas">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="map"
             role="img"
-            aria-label={`${team.team}: gap to the fastest car in each qualifying of the season, typically ${team.median === null ? "no times" : pct(team.median)}${team.fastest ? `, fastest in ${team.fastest}` : ""}. The table below lists every round.`}
+            aria-label={`${team.team}: gap to the fastest car in each qualifying of the season, ${typically(team)}${team.fastest ? `, fastest in ${team.fastest}` : ""}. The table below lists every round.`}
           >
             <g stroke="#2e3542" strokeWidth={1}>
               {ticks.map((t) => <line key={t} x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} />)}
             </g>
-            <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={10}>
-              {ticks.map((t) => <text key={t} x={LEFT - 6} y={y(t) + 3.5} textAnchor="end">{t === 0 ? "0" : `${t % 1 ? t.toFixed(2) : t}%`}</text>)}
-              {n > 1 && <text x={x(0)} y={H - 10} textAnchor="start">R{rounds[0].round}</text>}
-              <text x={x(n - 1)} y={H - 10} textAnchor="end">R{rounds[n - 1].round}</text>
+            <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={frame.font}>
+              {ticks.map((t) => <text key={t} x={LEFT - 6} y={y(t) + frame.font * 0.35} textAnchor="end">{tickLabel(t)}</text>)}
+              {frame.everyRound
+                ? rounds.map((r, i) => <text key={r.round} x={x(i)} y={H - 16} textAnchor="middle">R{r.round}</text>)
+                : (
+                  <>
+                    {n > 1 && <text x={x(0)} y={H - 10} textAnchor="start">R{rounds[0].round}</text>}
+                    <text x={x(n - 1)} y={H - 10} textAnchor="end">R{rounds[n - 1].round}</text>
+                  </>
+                )}
             </g>
             {/* Every other team, for context. */}
             <g fill="none" stroke="#3b4252" strokeWidth={1} strokeLinejoin="round">
@@ -89,8 +95,8 @@ function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
             {team.gaps.map((g, i) => {
               if (g === null) return null;
               const alone = (i === 0 || team.gaps[i - 1] === null) && (i === n - 1 || team.gaps[i + 1] === null);
-              if (g > ceiling) return <path key={i} d={`M${x(i) - 4} ${BOTTOM - 1} L${x(i) + 4} ${BOTTOM - 1} L${x(i)} ${BOTTOM + 5} Z`} fill="var(--text)" />;
-              return alone ? <circle key={i} cx={x(i)} cy={y(g)} r={2.5} fill="var(--text)" /> : null;
+              if (g > ceiling) return <path key={i} d={`M${x(i) - mark * 1.6} ${BOTTOM - 1} L${x(i) + mark * 1.6} ${BOTTOM - 1} L${x(i)} ${BOTTOM + mark * 2} Z`} fill="var(--text)" />;
+              return alone ? <circle key={i} cx={x(i)} cy={y(g)} r={mark} fill="var(--text)" /> : null;
             })}
             {hover !== null && (
               <>
@@ -102,7 +108,7 @@ function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
           </svg>
         </div>
       </div>
-      {/* The point under the pointer, read out below the chart rather than over it, so nothing covers the line. */}
+      {/* The round under the pointer, read out below the chart rather than over it, so nothing covers the line. */}
       <p className="multiple-readout" role="status">
         {h === null ? (
           <span className="muted">Point at a round for its time</span>
@@ -112,7 +118,66 @@ function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
           </>
         )}
       </p>
+    </>
+  );
+}
+
+function TeamName({ team }: { team: TeamPace }) {
+  return (
+    <>
+      <span className="swatch" style={{ background: team.colour }} aria-hidden="true" />
+      <span className="multiple-name">{team.team}</span>
+    </>
+  );
+}
+
+/** One of the small multiples, with a button to see it larger. */
+function TeamPanel({ team, pace, onExpand }: { team: TeamPace; pace: CarPace; onExpand: () => void }) {
+  return (
+    <figure className="multiple">
+      <figcaption className="multiple-head">
+        <TeamName team={team} />
+        <button type="button" className="icon-button" onClick={onExpand} aria-label={`Show ${team.team} larger`} title="Show larger">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </figcaption>
+      <p className="multiple-sub muted num">{typically(team)}{team.fastest ? ` · fastest ${team.fastest}×` : ""}</p>
+      <PaceChart team={team} pace={pace} frame={SMALL} />
     </figure>
+  );
+}
+
+/** A team's chart near full size, as a modal dialog: Escape, the close button or a click outside closes it. */
+function PaceDialog({ team, pace, onClose }: { team: TeamPace; pace: CarPace; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="chart-dialog"
+      aria-labelledby="pace-dialog-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose(); // the backdrop
+      }}
+    >
+      <div className="chart-dialog-body">
+        <header className="chart-dialog-head">
+          <h3 id="pace-dialog-title" className="multiple-head">
+            <TeamName team={team} />
+          </h3>
+          <span className="muted num">{typically(team)}{team.fastest ? ` · fastest ${team.fastest}×` : ""}</span>
+          <button type="button" className="tab" onClick={onClose}>Close</button>
+        </header>
+        <PaceChart team={team} pace={pace} frame={LARGE} />
+      </div>
+    </dialog>
   );
 }
 
@@ -139,14 +204,17 @@ function Ranking({ pace }: { pace: CarPace }) {
 }
 
 export function CarPaceChart({ pace, year }: { pace: CarPace; year: number }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
   const stored = pace.rounds.filter((r) => r.fastest !== null).length;
+  const open = pace.teams.find((t) => t.team === expanded) ?? null;
   if (stored < 2) return <p className="note">The car pace charts start once two qualifying sessions of {year} are stored.</p>;
   return (
     <>
       <Ranking pace={pace} />
       <div className="multiples">
-        {pace.teams.map((t) => <TeamPanel key={t.team} team={t} pace={pace} />)}
+        {pace.teams.map((t) => <TeamPanel key={t.team} team={t} pace={pace} onExpand={() => setExpanded(t.team)} />)}
       </div>
+      {open && <PaceDialog team={open} pace={pace} onClose={() => setExpanded(null)} />}
       <details className="chart-table">
         <summary>Gap to the fastest car by round, as a table</summary>
         <div className="scroll" tabIndex={0} role="region" aria-label="Gap to the fastest car by round">

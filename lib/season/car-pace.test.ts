@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Driver, SessionResult } from "@/lib/openf1/types";
 import { fixture } from "@/test/fixtures";
-import { bestTime, carPace, ceilingOf, median, qualifyingDigest, type QualifyingDigest } from "./car-pace";
+import { bestTime, carPace, ceilingOf, median, qualifyingDigest, roundTicks, type QualifyingDigest } from "./car-pace";
 
 const digest = (sessionKey: number, times: Record<string, (number | null)[]>): QualifyingDigest => ({
   version: 1,
@@ -67,5 +67,14 @@ describe("car pace through a season", () => {
     expect(pace.teams[0].gaps[0]).toBe(0);
     expect(pace.teams.length).toBe(11);
     for (const t of pace.teams) expect(t.gaps[0] === null || t.gaps[0] >= 0).toBe(true);
+  });
+});
+
+describe("the large chart's scale", () => {
+  it("uses round steps", () => {
+    expect(roundTicks(2.5, 4)).toEqual([0, 0.5, 1, 1.5, 2, 2.5]);
+    expect(roundTicks(4, 4)).toEqual([0, 1, 2, 3, 4]);
+    expect(roundTicks(4.5, 4)).toEqual([0, 1, 2, 3, 4]);
+    expect(roundTicks(1.5, 4)).toEqual([0, 0.5, 1, 1.5]);
   });
 });

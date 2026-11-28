@@ -373,6 +373,19 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
   await expect(page.locator("figure.multiple").first().getByRole("status")).toContainText(/R2 · /);
   expect(await heights()).toEqual(before);
+  // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
+  const first = await page.locator("figure.multiple .multiple-name").first().innerText();
+  await page.getByRole("button", { name: `Show ${first} larger` }).click();
+  const dialog = page.getByRole("dialog", { name: first });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("img")).toBeVisible();
+  const inDialog = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(inDialog.violations.map((v) => `dialog ${v.id}: ${v.nodes.length}`)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: `Show ${first} larger` }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByText("Gap to the fastest car by round, as a table").click();
   await expect(page.getByRole("region", { name: "Gap to the fastest car by round" }).getByRole("row")).toHaveCount(12);
   const results = await new AxeBuilder({ page }).analyze();

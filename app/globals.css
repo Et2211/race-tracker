@@ -221,12 +221,24 @@ a:focus-visible {
 .multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .multiple { margin: 0; background: var(--inset); border-radius: 10px; padding: 10px 10px 4px; min-width: 0; }
 .multiple-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.multiple-head .muted { margin-left: auto; font-size: 12px; }
-.multiple-name { font-weight: 600; }
+.multiple-sub { margin: 2px 0 0; height: 18px; line-height: 18px; font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.multiple-name { font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chart-canvas.multiple-canvas { min-width: 0; }
 /* A fixed line, so pointing at a round never changes the chart's height (or its neighbours'). */
 .multiple-readout { margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .multiple-readout .num { font-size: inherit; line-height: inherit; }
+.multiple-head .icon-button { flex: none; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.icon-button:hover { color: var(--text); border-color: var(--text); }
+.icon-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* A chart near full size, over the page */
+.chart-dialog { margin: auto; width: min(1100px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); }
+.chart-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+.chart-dialog-body { padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 8px; }
+.chart-dialog-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chart-dialog-head h3 { margin: 0; font-size: 20px; }
+.chart-dialog-head .tab { margin-left: auto; }
+.chart-dialog .chart-canvas.multiple-canvas { min-width: 720px; } /* on a phone the large chart scrolls sideways rather than shrinking its text away */
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
 .rank-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
