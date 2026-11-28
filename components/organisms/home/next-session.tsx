@@ -59,7 +59,7 @@ export function NextSession({ next: initial, meetings }: { next: Next; meetings:
       )}
       {live || finished ? <p className="note" style={{ marginTop: 8 }}>The full replay is ready a few hours after the session ends.</p> : <Countdown parts={parts} />}
       <ChipRow>
-        {meeting.sessions.map((s) => <SessionChip key={s.sessionKey} session={s} state="unavailable" long current={s.sessionKey === session.sessionKey} />)}
+        {meeting.sessions.map((candidate) => <SessionChip key={candidate.sessionKey} session={candidate} state="unavailable" long current={candidate.sessionKey === session.sessionKey} />)}
       </ChipRow>
     </Hero>
   );

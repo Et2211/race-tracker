@@ -5,7 +5,7 @@ export function LabelledSelect<T extends string | number>({ label, value, onChan
   return (
     <label className={styles.field}>
       <span className="muted">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>{children}</select>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
     </label>
   );
 }

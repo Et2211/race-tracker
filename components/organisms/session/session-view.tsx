@@ -102,7 +102,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
           {snapshot.race && <RacePanel sessionName={meta.session.session_name} view={view} rows={snapshot.race} snapshot={snapshot} selected={selected} onSelect={select} />}
         </>
       }
-      focus={<DriverPanel meta={meta} view={view} selected={selected} t={slowTime} live={live} telemetry={telemetry} version={version} />}
+      focus={<DriverPanel meta={meta} view={view} selected={selected} time={slowTime} live={live} telemetry={telemetry} version={version} />}
     />
   );
 }

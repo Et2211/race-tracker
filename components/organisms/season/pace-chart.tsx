@@ -17,19 +17,19 @@ export function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
   const { rounds, ceiling } = pace;
-  const { w: W, h: H, left: LEFT, right: RIGHT, top: TOP, bottom: BOTTOM } = frame;
-  const n = rounds.length;
-  const x = (i: number) => (n === 1 ? (LEFT + RIGHT) / 2 : LEFT + (i / (n - 1)) * (RIGHT - LEFT));
+  const { w: WIDTH, h: HEIGHT, left: LEFT, right: RIGHT, top: TOP, bottom: BOTTOM } = frame;
+  const roundCount = rounds.length;
+  const xForRound = (roundIndex: number) => (roundCount === 1 ? (LEFT + RIGHT) / 2 : LEFT + (roundIndex / (roundCount - 1)) * (RIGHT - LEFT));
   // Further behind is further down, cut off at the shared ceiling.
-  const y = (g: number) => TOP + (Math.min(g, ceiling) / ceiling) * (BOTTOM - TOP);
+  const yForGap = (gap: number) => TOP + (Math.min(gap, ceiling) / ceiling) * (BOTTOM - TOP);
   const ticks = frame.ticks > 2 ? roundTicks(ceiling, frame.ticks) : [0, ceiling / 2, ceiling];
-  const tickLabel = (t: number) => (t === 0 ? "0" : `${Number(t.toFixed(2))}%`);
-  const onMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const f = (e.clientX - box.left) / box.width;
-    setHover(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))));
+  const tickLabel = (tick: number) => (tick === 0 ? "0" : `${Number(tick.toFixed(2))}%`);
+  const onMove = (event: React.PointerEvent<SVGRectElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = (event.clientX - box.left) / box.width;
+    setHover(Math.max(0, Math.min(roundCount - 1, Math.round(fraction * (roundCount - 1)))));
   };
-  const h: PacePoint | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
+  const hovered: PacePoint | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
   const mark = frame.font / 2.5;
 
   return (
@@ -37,43 +37,43 @@ export function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace
       {/* The large chart can scroll sideways on a phone, so its frame is reachable from the keyboard. */}
       <ChartFrame label={frame === LARGE ? `${team.team} chart` : undefined} canvasClassName={frame === LARGE ? styles.large : styles.small}>
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="map"
           role="img"
           aria-label={`${team.team}: gap to the fastest car in each qualifying of the season, ${typicalGap(team)}${team.fastest ? `, fastest in ${team.fastest}` : ""}. The table below lists every round.`}
         >
           <g stroke="#2e3542" strokeWidth={1}>
-            {ticks.map((t) => <line key={t} x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} />)}
+            {ticks.map((tick) => <line key={tick} x1={LEFT} x2={RIGHT} y1={yForGap(tick)} y2={yForGap(tick)} />)}
           </g>
           <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={frame.font}>
-            {ticks.map((t) => <text key={t} x={LEFT - 6} y={y(t) + frame.font * 0.35} textAnchor="end">{tickLabel(t)}</text>)}
+            {ticks.map((tick) => <text key={tick} x={LEFT - 6} y={yForGap(tick) + frame.font * 0.35} textAnchor="end">{tickLabel(tick)}</text>)}
             {frame.everyRound
-              ? rounds.map((r, i) => <text key={r.round} x={x(i)} y={H - 16} textAnchor="middle">R{r.round}</text>)
+              ? rounds.map((round, index) => <text key={round.round} x={xForRound(index)} y={HEIGHT - 16} textAnchor="middle">R{round.round}</text>)
               : (
                 <>
-                  {n > 1 && <text x={x(0)} y={H - 10} textAnchor="start">R{rounds[0].round}</text>}
-                  <text x={x(n - 1)} y={H - 10} textAnchor="end">R{rounds[n - 1].round}</text>
+                  {roundCount > 1 && <text x={xForRound(0)} y={HEIGHT - 10} textAnchor="start">R{rounds[0].round}</text>}
+                  <text x={xForRound(roundCount - 1)} y={HEIGHT - 10} textAnchor="end">R{rounds[roundCount - 1].round}</text>
                 </>
               )}
           </g>
           {/* Every other team, for context. */}
           <g fill="none" stroke="#3b4252" strokeWidth={1} strokeLinejoin="round">
-            {pace.teams.filter((t) => t !== team).flatMap((t) => lineSegments(t.gaps, x, y).map((pts, i) => <polyline key={`${t.team}-${i}`} points={pts} />))}
+            {pace.teams.filter((other) => other !== team).flatMap((other) => lineSegments(other.gaps, xForRound, yForGap).map((pts, index) => <polyline key={`${other.team}-${index}`} points={pts} />))}
           </g>
           <g fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round">
-            {lineSegments(team.gaps, x, y).map((pts, i) => (pts.includes(" ") ? <polyline key={i} points={pts} /> : null))}
+            {lineSegments(team.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
           </g>
           {/* Lone points (a round between two gaps), and rounds off the scale, marked where they leave it. */}
-          {team.gaps.map((g, i) => {
-            if (g === null) return null;
-            const alone = (i === 0 || team.gaps[i - 1] === null) && (i === n - 1 || team.gaps[i + 1] === null);
-            if (g > ceiling) return <path key={i} d={`M${x(i) - mark * 1.6} ${BOTTOM - 1} L${x(i) + mark * 1.6} ${BOTTOM - 1} L${x(i)} ${BOTTOM + mark * 2} Z`} fill="var(--text)" />;
-            return alone ? <circle key={i} cx={x(i)} cy={y(g)} r={mark} fill="var(--text)" /> : null;
+          {team.gaps.map((gap, index) => {
+            if (gap === null) return null;
+            const alone = (index === 0 || team.gaps[index - 1] === null) && (index === roundCount - 1 || team.gaps[index + 1] === null);
+            if (gap > ceiling) return <path key={index} d={`M${xForRound(index) - mark * 1.6} ${BOTTOM - 1} L${xForRound(index) + mark * 1.6} ${BOTTOM - 1} L${xForRound(index)} ${BOTTOM + mark * 2} Z`} fill="var(--text)" />;
+            return alone ? <circle key={index} cx={xForRound(index)} cy={yForGap(gap)} r={mark} fill="var(--text)" /> : null;
           })}
           {hover !== null && (
             <>
-              <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />
-              {team.gaps[hover] !== null && <circle cx={x(hover)} cy={y(team.gaps[hover]!)} r={4.5} fill="var(--text)" stroke="var(--panel)" strokeWidth={2} />}
+              <line x1={xForRound(hover)} x2={xForRound(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />
+              {team.gaps[hover] !== null && <circle cx={xForRound(hover)} cy={yForGap(team.gaps[hover]!)} r={4.5} fill="var(--text)" stroke="var(--panel)" strokeWidth={2} />}
             </>
           )}
           <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
@@ -81,11 +81,11 @@ export function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace
       </ChartFrame>
       {/* The round under the pointer, read out below the chart rather than over it, so nothing covers the line. */}
       <p className={styles.readout} role="status">
-        {h === null ? (
+        {hovered === null ? (
           <span className="muted">Point at a round for its time</span>
         ) : (
           <>
-            <span className="muted">R{h.round.round} · {h.round.label}</span> <RoundResult point={h} />
+            <span className="muted">R{hovered.round.round} · {hovered.round.label}</span> <RoundResult point={hovered} />
           </>
         )}
       </p>

@@ -5,7 +5,7 @@ import { ScrollRegion } from "@/components/molecules/scroll-region";
 import styles from "./corner-table.module.css";
 
 /** Each corner: braking point, slowest and exit speed for both laps, and the time gained. */
-export function CornerTable({ rows, a, b, nameA, nameB, code }: { rows: CornerRow[]; a: LapOption; b: LapOption; nameA: string; nameB: string; code: (driver: number) => string }) {
+export function CornerTable({ rows, lapA, lapB, nameA, nameB, code }: { rows: CornerRow[]; lapA: LapOption; lapB: LapOption; nameA: string; nameB: string; code: (driver: number) => string }) {
   return (
     <ScrollRegion label="Corner by corner">
       <table className={`timing ${styles.corners}`}>
@@ -16,23 +16,23 @@ export function CornerTable({ rows, a, b, nameA, nameB, code }: { rows: CornerRo
             <th scope="colgroup" colSpan={2}>Braking before</th>
             <th scope="colgroup" colSpan={2}>Slowest, km/h</th>
             <th scope="colgroup" colSpan={2}>Exit, km/h</th>
-            <th scope="col" rowSpan={2}>{code(a.driver)} gained</th>
+            <th scope="col" rowSpan={2}>{code(lapA.driver)} gained</th>
           </tr>
           <tr>
-            {[0, 1, 2].flatMap((i) => [<th key={`a${i}`} scope="col">{code(a.driver)}</th>, <th key={`b${i}`} scope="col">{code(b.driver)}</th>])}
+            {[0, 1, 2].flatMap((column) => [<th key={`a${column}`} scope="col">{code(lapA.driver)}</th>, <th key={`b${column}`} scope="col">{code(lapB.driver)}</th>])}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.corner.label}>
-              <th scope="row" className="left">{r.corner.label}</th>
-              <td className="num">{brakeDistance(r.a.brakeBefore)}</td>
-              <td className="num">{brakeDistance(r.b?.brakeBefore ?? null)}</td>
-              <td className="num">{speedText(r.a.slowest)}</td>
-              <td className="num">{speedText(r.b?.slowest ?? null)}</td>
-              <td className="num">{speedText(r.a.exit)}</td>
-              <td className="num">{speedText(r.b?.exit ?? null)}</td>
-              <td className={`num ${r.gain !== null && Math.abs(r.gain) >= 0.05 ? "strong" : ""}`}>{r.gain === null ? "–" : signedSeconds(r.gain)}</td>
+          {rows.map((row) => (
+            <tr key={row.corner.label}>
+              <th scope="row" className="left">{row.corner.label}</th>
+              <td className="num">{brakeDistance(row.a.brakeBefore)}</td>
+              <td className="num">{brakeDistance(row.b?.brakeBefore ?? null)}</td>
+              <td className="num">{speedText(row.a.slowest)}</td>
+              <td className="num">{speedText(row.b?.slowest ?? null)}</td>
+              <td className="num">{speedText(row.a.exit)}</td>
+              <td className="num">{speedText(row.b?.exit ?? null)}</td>
+              <td className={`num ${row.gain !== null && Math.abs(row.gain) >= 0.05 ? "strong" : ""}`}>{row.gain === null ? "–" : signedSeconds(row.gain)}</td>
             </tr>
           ))}
         </tbody>

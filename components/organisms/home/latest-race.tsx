@@ -12,21 +12,21 @@ import { formatLapTime } from "@/lib/timing/format";
 import styles from "./latest-race.module.css";
 
 /** "2 red flags", "1 safety car"…: what interrupted a race, for its chips. */
-export function incidentChips(i: SessionSummary["incidents"]): string[] {
+export function incidentChips(incidents: SessionSummary["incidents"]): string[] {
   return [
-    i.red ? `${i.red} red flag${i.red > 1 ? "s" : ""}` : null,
-    i.safetyCar ? `${i.safetyCar} safety car${i.safetyCar > 1 ? "s" : ""}` : null,
-    i.vsc ? `${i.vsc} VSC` : null,
-    i.doubleYellow ? `${i.doubleYellow} double yellow${i.doubleYellow > 1 ? "s" : ""}` : null,
-    i.yellow ? `${i.yellow} yellow${i.yellow > 1 ? "s" : ""}` : null,
-  ].filter((c): c is string => c !== null);
+    incidents.red ? `${incidents.red} red flag${incidents.red > 1 ? "s" : ""}` : null,
+    incidents.safetyCar ? `${incidents.safetyCar} safety car${incidents.safetyCar > 1 ? "s" : ""}` : null,
+    incidents.vsc ? `${incidents.vsc} VSC` : null,
+    incidents.doubleYellow ? `${incidents.doubleYellow} double yellow${incidents.doubleYellow > 1 ? "s" : ""}` : null,
+    incidents.yellow ? `${incidents.yellow} yellow${incidents.yellow > 1 ? "s" : ""}` : null,
+  ].filter((chip): chip is string => chip !== null);
 }
 
 /** The last race: its podium, fastest lap, what interrupted it, and a link to the replay. */
 export function LatestRace({ latest }: { latest: NonNullable<HomeData["latest"]> }) {
   const { meeting, summary } = latest;
-  const who = (n: number) => summary.drivers.find((d) => d.number === n);
-  const podium = summary.classification.filter((r) => r.position !== null).slice(0, 3);
+  const who = (driver: number) => summary.drivers.find((entry) => entry.number === driver);
+  const podium = summary.classification.filter((result) => result.position !== null).slice(0, 3);
   const fastest = summary.fastestLap ? who(summary.fastestLap.driver) : null;
   const chips = incidentChips(summary.incidents);
   return (
@@ -34,15 +34,15 @@ export function LatestRace({ latest }: { latest: NonNullable<HomeData["latest"]>
       <Eyebrow>Last race{meeting.round ? ` · Round ${meeting.round}` : ""}</Eyebrow>
       <h2 id="latest-title" className={cx(smallHeading, styles.title)}>{meeting.name}</h2>
       <ol className={styles.podium}>
-        {podium.map((r) => {
-          const d = who(r.driver);
+        {podium.map((result) => {
+          const info = who(result.driver);
           return (
-            <li key={r.driver}>
-              <span className={styles.position}>P{r.position}</span>
-              <TeamBar colour={d?.colour ?? "transparent"} />
-              <span className="code" style={{ fontSize: 17 }}>{d?.name ?? d?.code}</span>
-              <span className="name num">#{r.driver}</span>
-              <span className={cx("num muted", styles.gap)}>{r.gap ?? "Winner"}</span>
+            <li key={result.driver}>
+              <span className={styles.position}>P{result.position}</span>
+              <TeamBar colour={info?.colour ?? "transparent"} />
+              <span className="code" style={{ fontSize: 17 }}>{info?.name ?? info?.code}</span>
+              <span className="name num">#{result.driver}</span>
+              <span className={cx("num muted", styles.gap)}>{result.gap ?? "Winner"}</span>
             </li>
           );
         })}
@@ -50,7 +50,7 @@ export function LatestRace({ latest }: { latest: NonNullable<HomeData["latest"]>
       {fastest && summary.fastestLap && (
         <p className="note">Fastest lap: <strong style={{ color: "var(--text)" }}>{fastest.code}</strong> {formatLapTime(summary.fastestLap.seconds)} on lap {summary.fastestLap.lap}{summary.laps ? ` of ${summary.laps}` : ""}</p>
       )}
-      <ChipRow>{chips.length ? chips.map((c) => <Chip key={c}>{c}</Chip>) : <Chip>No flags shown in race</Chip>}</ChipRow>
+      <ChipRow>{chips.length ? chips.map((chip) => <Chip key={chip}>{chip}</Chip>) : <Chip>No flags shown in race</Chip>}</ChipRow>
       <Link className={buttonClass("cta")} href={`/session/${summary.sessionKey}`}>Watch the replay →</Link>
     </section>
   );

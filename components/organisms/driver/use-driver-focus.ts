@@ -19,87 +19,87 @@ import type { GapEvent } from "./gaps-tab";
  */
 
 /** Each driver's place at `t`, from the position feed. */
-function orderAt(meta: SessionMeta, t: number): Map<number, number> {
+function orderAt(meta: SessionMeta, time: number): Map<number, number> {
   const out = new Map<number, number>();
-  for (const r of meta.positions) {
-    if (Date.parse(r.date) > t) break;
-    out.set(r.driver_number, r.position);
+  for (const position of meta.positions) {
+    if (Date.parse(position.date) > time) break;
+    out.set(position.driver_number, position.position);
   }
   return out;
 }
 
 /** Lights out for a race, the session start otherwise. */
 const startOf = (meta: SessionMeta) => {
-  const started = meta.raceControl.find((r) => r.message === "SESSION STARTED");
+  const started = meta.raceControl.find((message) => message.message === "SESSION STARTED");
   return started ? Date.parse(started.date) : meta.span.start;
 };
 
 /** Every pass so far (a race only), with a retiring car's labelled once it has visibly stopped. */
-export function usePasses(meta: SessionMeta, t: number, telemetry: TelemetryIndex, version: number): { start: number; allPasses: Pass[] } {
+export function usePasses(meta: SessionMeta, time: number, telemetry: TelemetryIndex, version: number): { start: number; allPasses: Pass[] } {
   const start = startOf(meta);
   const rawPasses = useMemo(() => (meta.kind === "race" ? passes(meta.positions, meta.pits, start) : []), [meta.kind, meta.positions, meta.pits, start]);
   // Passes of a retiring car are labelled once the car has visibly stopped, as the map removes it.
   const finalLaps = useMemo(() => retirements(meta.results, meta.laps), [meta.results, meta.laps]);
   const allPasses = useMemo(
     () =>
-      labelRetirements(rawPasses, t, {
-        finalLapStart: (d) => finalLaps.get(d),
-        stoppedBy: (d, at) => {
-          const trace = telemetry.traces.get(d);
-          return !!trace && isRetiredAt(trace, finalLaps.get(d)!, at);
+      labelRetirements(rawPasses, time, {
+        finalLapStart: (driver) => finalLaps.get(driver),
+        stoppedBy: (driver, at) => {
+          const trace = telemetry.traces.get(driver);
+          return !!trace && isRetiredAt(trace, finalLaps.get(driver)!, at);
         },
-        speedAt: (d, at) => {
-          const car = telemetry.cars.get(d);
-          const i = car ? floorIndex(car.t, at) : -1;
-          return car && i >= 0 && at - car.t[i] < 2000 ? car.speed[i] : null;
+        speedAt: (driver, at) => {
+          const car = telemetry.cars.get(driver);
+          const sample = car ? floorIndex(car.t, at) : -1;
+          return car && sample >= 0 && at - car.t[sample] < 2000 ? car.speed[sample] : null;
         },
       }),
     // `version` changes as telemetry loads into the same index.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rawPasses, t, finalLaps, telemetry, version],
+    [rawPasses, time, finalLaps, telemetry, version],
   );
   return { start, allPasses };
 }
 
 /** Race pace: the selected driver against a rival, by default the car ahead (or behind, for the leader). */
-export function useRacePace(meta: SessionMeta, active: boolean, selected: number | null, t: number, neutral: [number, number][]) {
+export function useRacePace(meta: SessionMeta, active: boolean, selected: number | null, time: number, neutral: [number, number][]) {
   const [rivalChoice, setRival] = useState<number | null>(null);
-  const order = useMemo(() => (active ? orderAt(meta, t) : new Map<number, number>()), [active, meta, t]);
-  const rivals = useMemo(() => [...order.entries()].sort((a, b) => a[1] - b[1]).map(([n]) => n).filter((n) => n !== selected), [order, selected]);
+  const order = useMemo(() => (active ? orderAt(meta, time) : new Map<number, number>()), [active, meta, time]);
+  const rivals = useMemo(() => [...order.entries()].sort((first, second) => first[1] - second[1]).map(([driver]) => driver).filter((driver) => driver !== selected), [order, selected]);
   const mine = selected !== null ? order.get(selected) : undefined;
-  const byPlace = (p: number | undefined) => [...order.entries()].find(([, pos]) => pos === p)?.[0];
+  const byPlace = (place: number | undefined) => [...order.entries()].find(([, pos]) => pos === place)?.[0];
   const rival = rivalChoice !== null && rivalChoice !== selected && order.has(rivalChoice) ? rivalChoice : mine === undefined ? (rivals[0] ?? null) : (byPlace(mine === 1 ? 2 : mine - 1) ?? rivals[0] ?? null);
   const pace = useMemo(() => {
     if (!active || selected === null) return null;
-    const of = (driver: number) => ({ driver, ...driverPace(meta.laps, meta.stints ?? null, meta.raceControl, meta.pits, neutral, driver, t) });
+    const of = (driver: number) => ({ driver, ...driverPace(meta.laps, meta.stints ?? null, meta.raceControl, meta.pits, neutral, driver, time) });
     return { main: of(selected), rival: rival !== null ? of(rival) : null };
-  }, [active, selected, rival, meta, neutral, t]);
+  }, [active, selected, rival, meta, neutral, time]);
   return { pace, rivals, setRival };
 }
 
 /** Gaps at the line, lap by lap, with the driver's stops and passes on track marked. */
-export function useGapStory(meta: SessionMeta, active: boolean, selected: number | null, t: number, allPasses: Pass[], neutral: [number, number][]) {
+export function useGapStory(meta: SessionMeta, active: boolean, selected: number | null, time: number, allPasses: Pass[], neutral: [number, number][]) {
   const crossings = useMemo(() => (meta.kind === "race" ? lineCrossings(meta.laps) : new Map()), [meta.kind, meta.laps]);
   const gaps = useMemo(() => {
     if (!active || selected === null) return null;
-    const story = gapStory(crossings, selected, t);
+    const story = gapStory(crossings, selected, time);
     const events: GapEvent[] = [
-      ...meta.pits.filter((p) => p.driver_number === selected && Date.parse(p.date) <= t).map((p) => ({ lap: p.lap_number, kind: "pit" as const, other: null })),
+      ...meta.pits.filter((pit) => pit.driver_number === selected && Date.parse(pit.date) <= time).map((pit) => ({ lap: pit.lap_number, kind: "pit" as const, other: null })),
       ...allPasses
-        .filter((p) => p.t <= t && p.kind === "track" && (p.by === selected || p.of === selected))
-        .map((p) => ({ lap: lapAt(meta.laps, selected, p.t) ?? 0, kind: p.by === selected ? ("gained" as const) : ("lost" as const), other: p.by === selected ? p.of : p.by })),
+        .filter((pass) => pass.t <= time && pass.kind === "track" && (pass.by === selected || pass.of === selected))
+        .map((pass) => ({ lap: lapAt(meta.laps, selected, pass.t) ?? 0, kind: pass.by === selected ? ("gained" as const) : ("lost" as const), other: pass.by === selected ? pass.of : pass.by })),
     ];
     const neutralLaps = new Set(
       meta.laps
-        .filter((l) => l.driver_number === selected && l.date_start && l.lap_duration !== null)
-        .filter((l) => {
-          const a = Date.parse(l.date_start!);
-          return neutral.some(([from, to]) => a < to && a + l.lap_duration! * 1000 > from);
+        .filter((lap) => lap.driver_number === selected && lap.date_start && lap.lap_duration !== null)
+        .filter((lap) => {
+          const lapStart = Date.parse(lap.date_start!);
+          return neutral.some(([from, to]) => lapStart < to && lapStart + lap.lap_duration! * 1000 > from);
         })
-        .map((l) => l.lap_number),
+        .map((lap) => lap.lap_number),
     );
     return { story, events, neutralLaps };
-  }, [active, selected, crossings, t, meta.pits, meta.laps, allPasses, neutral]);
+  }, [active, selected, crossings, time, meta.pits, meta.laps, allPasses, neutral]);
   return gaps;
 }
 
@@ -108,38 +108,38 @@ export function useGapStory(meta: SessionMeta, active: boolean, selected: number
  * fastest lap so far by anyone else), and each lap's trace once its car data has loaded. Laps finish
  * over time, so the list is rebuilt each second.
  */
-export function useLapComparison(meta: SessionMeta, active: boolean, selected: number | null, t: number, telemetry: TelemetryIndex, version: number) {
+export function useLapComparison(meta: SessionMeta, active: boolean, selected: number | null, time: number, telemetry: TelemetryIndex, version: number) {
   const [lapAChoice, setLapA] = useState<LapOption | null>(null);
   const [lapBChoice, setLapB] = useState<LapOption | null>(null);
-  const second = Math.floor(t / 1000);
+  const second = Math.floor(time / 1000);
   const options = useMemo(() => (active ? lapOptions(meta.laps, meta.raceControl, second * 1000) : []), [active, meta.laps, meta.raceControl, second]);
-  const findOption = (o: LapOption | null) => (o ? (options.find((x) => x.driver === o.driver && x.lap === o.lap) ?? null) : null);
+  const findOption = (wanted: LapOption | null) => (wanted ? (options.find((option) => option.driver === wanted.driver && option.lap === wanted.lap) ?? null) : null);
   // Live, only recent laps have car data loaded, so offer those first.
-  const usable = meta.source === "live" ? options.filter((o) => telemetry.covers(o.start) && telemetry.covers(o.start + o.time * 1000)) : options;
+  const usable = meta.source === "live" ? options.filter((option) => telemetry.covers(option.start) && telemetry.covers(option.start + option.time * 1000)) : options;
   const lapA =
     (lapAChoice?.driver === selected ? findOption(lapAChoice) : null) ??
-    (selected !== null ? (bestOption(usable, selected) ?? usable.filter((o) => o.driver === selected).at(-1) ?? bestOption(options, selected) ?? options.filter((o) => o.driver === selected).at(-1) ?? null) : null);
-  const others = usable.filter((o) => o.driver !== selected);
-  const lapB = findOption(lapBChoice) ?? bestOption(others) ?? others.at(-1) ?? bestOption(options.filter((o) => o.driver !== selected)) ?? null;
+    (selected !== null ? (bestOption(usable, selected) ?? usable.filter((option) => option.driver === selected).at(-1) ?? bestOption(options, selected) ?? options.filter((option) => option.driver === selected).at(-1) ?? null) : null);
+  const others = usable.filter((option) => option.driver !== selected);
+  const lapB = findOption(lapBChoice) ?? bestOption(others) ?? others.at(-1) ?? bestOption(options.filter((option) => option.driver !== selected)) ?? null;
   const traces = useMemo(() => {
-    const trace = (o: LapOption | null): TraceState | null => {
-      if (!o) return null;
+    const trace = (option: LapOption | null): TraceState | null => {
+      if (!option) return null;
       if (!meta.outline) return { error: "There is no track outline for this session, so laps can't be placed along it." };
-      const end = o.start + o.time * 1000;
+      const end = option.start + option.time * 1000;
       if (meta.source === "live") {
         // The live page holds the last two minutes of car data, plus wherever the viewer has
         // scrolled back to. A lap that has only just finished may still be arriving.
-        if (!telemetry.covers(o.start)) return { error: "The live page only holds car data from the last couple of minutes and from where you have scrolled back to, so this lap can't be shown. Laps finished while you watch can be." };
+        if (!telemetry.covers(option.start)) return { error: "The live page only holds car data from the last couple of minutes and from where you have scrolled back to, so this lap can't be shown. Laps finished while you watch can be." };
         if (!telemetry.covers(end)) return "loading";
       } else {
-        const needed = meta.windows.filter((w) => w.from < end && w.to > o.start);
+        const needed = meta.windows.filter((window) => window.from < end && window.to > option.start);
         if (!needed.length) return { error: "No car data was recorded for this lap." };
-        if (needed.some((w) => !telemetry.has(w.index))) return "loading";
+        if (needed.some((window) => !telemetry.has(window.index))) return "loading";
       }
-      const pos = telemetry.traces.get(o.driver);
-      const car = telemetry.cars.get(o.driver);
+      const pos = telemetry.traces.get(option.driver);
+      const car = telemetry.cars.get(option.driver);
       if (!pos || !car) return { error: "No car data for this lap." };
-      return lapTrace(meta.outline, pos, car, o.driver, o.lap, o.start, officialOf(o));
+      return lapTrace(meta.outline, pos, car, option.driver, option.lap, option.start, officialOf(option));
     };
     return active ? { a: trace(lapA), b: trace(lapB) } : { a: null, b: null };
     // `version` changes as telemetry loads into the same index.
@@ -156,7 +156,7 @@ export function useCorners(meta: SessionMeta, active: boolean, showRows: boolean
     if (!active || circuit?.key === sessionKey) return;
     let live = true;
     fetch(`/api/sessions/${sessionKey}/corners`)
-      .then((r) => (r.ok ? (r.json() as Promise<CircuitCorners>) : { source: "none" as const }))
+      .then((response) => (response.ok ? (response.json() as Promise<CircuitCorners>) : { source: "none" as const }))
       .catch(() => ({ source: "none" as const }))
       .then((data) => live && setCircuit({ key: sessionKey, data }));
     return () => {

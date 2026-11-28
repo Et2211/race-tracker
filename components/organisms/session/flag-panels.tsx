@@ -35,9 +35,9 @@ export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: S
           </AlertBox>,
         ]
       ) : (
-        snapshot.flags.map((f, i) => (
-          <AlertBox key={i} alert label={`${f.flag} flag in marshal sector ${f.sector}`}>
-            <FlagCard flag={f} view={view} />
+        snapshot.flags.map((flag, index) => (
+          <AlertBox key={index} alert label={`${flag.flag} flag in marshal sector ${flag.sector}`}>
+            <FlagCard flag={flag} view={view} />
           </AlertBox>
         ))
       )}

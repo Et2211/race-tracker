@@ -8,9 +8,9 @@ import styles from "./session-picker.module.css";
 
 /** "Sat 22 Nov, 04:00 UTC". UTC so the server and every viewer agree. */
 const formatWhen = (iso: string) => {
-  const d = new Date(iso);
-  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  return `${day}, ${d.toISOString().slice(11, 16)} UTC`;
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return `${day}, ${date.toISOString().slice(11, 16)} UTC`;
 };
 
 /** Season, then Grand Prix, then session. Navigates to the chosen session. */
@@ -30,7 +30,7 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
     if (!open || years) return;
     let cancelled = false;
     fetch("/api/catalog")
-      .then((r) => r.json())
+      .then((response) => response.json())
       .then((body: { years: number[] }) => !cancelled && setYears(body.years))
       .catch(() => !cancelled && setYears(current ? [current.year] : [FIRST_YEAR]));
     return () => {
@@ -44,53 +44,53 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
     if (!open || year === null || catalogs[year]) return;
     let cancelled = false;
     fetch(`/api/catalog/${year}`)
-      .then(async (r) => {
-        const body = await r.json();
-        if (!r.ok) throw new Error(body?.error ?? `HTTP ${r.status}`);
-        if (!cancelled) setCatalogs((c) => ({ ...c, [year]: body as Catalog }));
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body?.error ?? `HTTP ${response.status}`);
+        if (!cancelled) setCatalogs((current) => ({ ...current, [year]: body as Catalog }));
       })
-      .catch((e: unknown) => {
-        if (!cancelled) setErrors((x) => ({ ...x, [year]: e instanceof Error ? e.message : String(e) }));
+      .catch((error: unknown) => {
+        if (!cancelled) setErrors((current) => ({ ...current, [year]: error instanceof Error ? error.message : String(error) }));
       });
     return () => {
       cancelled = true;
     };
   }, [year, open, catalogs]);
 
-  const meeting = catalog?.meetings.find((m) => m.meetingKey === meetingKey) ?? null;
+  const meeting = catalog?.meetings.find((meeting) => meeting.meetingKey === meetingKey) ?? null;
   const sessions = meeting?.sessions ?? [];
-  const session = sessions.find((s) => s.sessionKey === sessionKey) ?? null;
+  const session = sessions.find((session) => session.sessionKey === sessionKey) ?? null;
 
   return (
     <div className={styles.row}>
-      <button className={buttonClass("picker")} aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((o) => !o)}>
+      <button className={buttonClass("picker")} aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((wasOpen) => !wasOpen)}>
         {label} <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div id={`${id}-panel`} role="group" aria-label="Choose a session" className={styles.row}>
           <label className="sr-only" htmlFor={`${id}-year`}>Season</label>
-          <select id={`${id}-year`} className={buttonClass("picker")} value={year ?? ""} disabled={!years} onChange={(e) => { setYear(Number(e.target.value)); setMeetingKey(null); setSessionKey(null); }}>
+          <select id={`${id}-year`} className={buttonClass("picker")} value={year ?? ""} disabled={!years} onChange={(event) => { setYear(Number(event.target.value)); setMeetingKey(null); setSessionKey(null); }}>
             {!years && <option value="">Loading…</option>}
-            {(years ?? []).map((y) => <option key={y} value={y}>{y}</option>)}
+            {(years ?? []).map((season) => <option key={season} value={season}>{season}</option>)}
           </select>
           <label className="sr-only" htmlFor={`${id}-meeting`}>Grand Prix</label>
-          <select id={`${id}-meeting`} className={buttonClass("picker")} value={meetingKey ?? ""} disabled={!catalog} onChange={(e) => { setMeetingKey(Number(e.target.value)); setSessionKey(null); }}>
+          <select id={`${id}-meeting`} className={buttonClass("picker")} value={meetingKey ?? ""} disabled={!catalog} onChange={(event) => { setMeetingKey(Number(event.target.value)); setSessionKey(null); }}>
             <option value="" disabled>{catalog ? "Grand Prix" : error ? "Could not load" : "Loading…"}</option>
-            {catalog?.meetings.map((m) => <option key={m.meetingKey} value={m.meetingKey} disabled={m.cancelled}>{m.name} · {m.circuit}{m.cancelled ? " (cancelled)" : ""}</option>)}
+            {catalog?.meetings.map((meeting) => <option key={meeting.meetingKey} value={meeting.meetingKey} disabled={meeting.cancelled}>{meeting.name} · {meeting.circuit}{meeting.cancelled ? " (cancelled)" : ""}</option>)}
           </select>
           <label className="sr-only" htmlFor={`${id}-session`}>Session</label>
-          <select id={`${id}-session`} className={buttonClass("picker")} value={sessionKey ?? ""} disabled={!meeting} onChange={(e) => setSessionKey(Number(e.target.value))}>
+          <select id={`${id}-session`} className={buttonClass("picker")} value={sessionKey ?? ""} disabled={!meeting} onChange={(event) => setSessionKey(Number(event.target.value))}>
             <option value="" disabled>Session</option>
-            {sessions.map((s) => (
-              <option key={s.sessionKey} value={s.sessionKey} disabled={!s.available}>
-                {s.name}
-                {s.upcoming
-                  ? ` · not run yet, ${formatWhen(s.dateStart)}`
-                  : !s.available
+            {sessions.map((session) => (
+              <option key={session.sessionKey} value={session.sessionKey} disabled={!session.available}>
+                {session.name}
+                {session.upcoming
+                  ? ` · not run yet, ${formatWhen(session.dateStart)}`
+                  : !session.available
                     ? " · results not final yet"
-                    : s.notStored
+                    : session.notStored
                       ? " · takes about 30 s to load"
-                      : s.downloaded
+                      : session.downloaded
                         ? " · downloaded"
                         : " · downloads in about 1½ min"}
               </option>

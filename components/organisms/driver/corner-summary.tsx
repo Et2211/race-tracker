@@ -3,14 +3,14 @@ import type { LapOption } from "@/lib/driver/lap-compare";
 import { InsetCard } from "@/components/molecules/inset-card";
 
 /** In words: where the time between the two laps came from, and the corners that made the most. */
-export function CornerSummary({ rows, a, b, nameA, code }: { rows: CornerRow[]; a: LapOption; b: LapOption; nameA: string; code: (driver: number) => string }) {
+export function CornerSummary({ rows, lapA, lapB, nameA, code }: { rows: CornerRow[]; lapA: LapOption; lapB: LapOption; nameA: string; code: (driver: number) => string }) {
   // Only when every corner has a time: otherwise the corners don't add up to the lap.
-  if (!rows.every((r) => r.gain !== null)) return null;
-  const total = rows.reduce((sum, r) => sum + r.gain!, 0);
-  const lapGain = b.time - a.time;
-  const ranked = [...rows].sort((x, y) => y.gain! - x.gain!);
-  const best = ranked.filter((r) => r.gain! > 0.02).slice(0, 3);
-  const worst = ranked.filter((r) => r.gain! < -0.02).slice(-3).reverse();
+  if (!rows.every((row) => row.gain !== null)) return null;
+  const total = rows.reduce((sum, row) => sum + row.gain!, 0);
+  const lapGain = lapB.time - lapA.time;
+  const ranked = [...rows].sort((first, second) => second.gain! - first.gain!);
+  const best = ranked.filter((row) => row.gain! > 0.02).slice(0, 3);
+  const worst = ranked.filter((row) => row.gain! < -0.02).slice(-3).reverse();
   return (
     <InsetCard>
       <p style={{ margin: 0 }}>
@@ -22,8 +22,8 @@ export function CornerSummary({ rows, a, b, nameA, code }: { rows: CornerRow[]; 
       </p>
       {(best.length > 0 || worst.length > 0) && (
         <p className="note" style={{ marginTop: 6 }}>
-          {best.length > 0 && <>Most gained by {code(a.driver)}: {best.map((r) => `${r.corner.label} (${r.gain!.toFixed(2)} s)`).join(", ")}. </>}
-          {worst.length > 0 && <>Most gained by {code(b.driver)}: {worst.map((r) => `${r.corner.label} (${(-r.gain!).toFixed(2)} s)`).join(", ")}.</>}
+          {best.length > 0 && <>Most gained by {code(lapA.driver)}: {best.map((row) => `${row.corner.label} (${row.gain!.toFixed(2)} s)`).join(", ")}. </>}
+          {worst.length > 0 && <>Most gained by {code(lapB.driver)}: {worst.map((row) => `${row.corner.label} (${(-row.gain!).toFixed(2)} s)`).join(", ")}.</>}
         </p>
       )}
     </InsetCard>

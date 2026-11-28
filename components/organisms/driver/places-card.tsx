@@ -7,13 +7,13 @@ import { InsetCard } from "@/components/molecules/inset-card";
 import { MiniTable } from "@/components/molecules/mini-table";
 
 function placesBy(made: Pass[], lost: Pass[], kind: Pass["kind"]): { gained: number; lost: number } {
-  return { gained: made.filter((p) => p.kind === kind).length, lost: lost.filter((p) => p.kind === kind).length };
+  return { gained: made.filter((pass) => pass.kind === kind).length, lost: lost.filter((pass) => pass.kind === kind).length };
 }
 
 /** Places gained and lost, by cause, and the latest passes. */
-export function PlacesCard({ summary: s, driver, laps, code }: { summary: DriverSummary; driver: number; laps: Lap[]; code: (n: number) => string }) {
+export function PlacesCard({ summary: driverSummary, driver, laps, code }: { summary: DriverSummary; driver: number; laps: Lap[]; code: (n: number) => string }) {
   const rows: [string, Pass["kind"]][] = [["Passes on track", "track"], ["Around pit stops", "pit"], ["Cars retiring", "retirement"]];
-  const recent = [...s.passes.made.map((p) => ({ p, gained: true })), ...s.passes.lost.map((p) => ({ p, gained: false }))].sort((a, b) => b.p.t - a.p.t).slice(0, 8);
+  const recent = [...driverSummary.passes.made.map((pass) => ({ p: pass, gained: true })), ...driverSummary.passes.lost.map((pass) => ({ p: pass, gained: false }))].sort((first, second) => second.p.t - first.p.t).slice(0, 8);
   return (
     <InsetCard title="Places gained and lost">
       <MiniTable caption="Places gained and lost by cause">
@@ -26,8 +26,8 @@ export function PlacesCard({ summary: s, driver, laps, code }: { summary: Driver
         </thead>
         <tbody>
           {rows.map(([label, kind]) => {
-            const n = placesBy(s.passes.made, s.passes.lost, kind);
-            return <tr key={kind}><th scope="row" className="left">{label}</th><td className="num">{n.gained}</td><td className="num">{n.lost}</td></tr>;
+            const count = placesBy(driverSummary.passes.made, driverSummary.passes.lost, kind);
+            return <tr key={kind}><th scope="row" className="left">{label}</th><td className="num">{count.gained}</td><td className="num">{count.lost}</td></tr>;
           })}
         </tbody>
       </MiniTable>

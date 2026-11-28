@@ -10,8 +10,8 @@ import type { Progression } from "@/lib/home/data";
 import { panelClass } from "@/components/atoms/panel";
 import { TeamBar } from "@/components/atoms/team-bar";
 
-const W = 720;
-const H = 300;
+const WIDTH = 720;
+const HEIGHT = 300;
 const LEFT = 44;
 const RIGHT = 640;
 const TOP = 16;
@@ -24,26 +24,26 @@ export function PointsChart({ progression, year }: { progression: Progression; y
   const { rounds, series } = progression;
   if (rounds.length < 2) return <p className="note">The points chart starts after the second round.</p>;
 
-  const max = Math.max(...series.flatMap((s) => s.points.filter((p): p is number => p !== null)), 1);
+  const max = Math.max(...series.flatMap((driverSeries) => driverSeries.points.filter((point): point is number => point !== null)), 1);
   const step = max > 300 ? 100 : max > 120 ? 50 : 25;
   const top = Math.ceil(max / step) * step;
-  const x = (i: number) => LEFT + (i / (rounds.length - 1)) * (RIGHT - LEFT);
-  const y = (v: number) => BOTTOM - (v / top) * (BOTTOM - TOP);
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const xForRound = (roundIndex: number) => LEFT + (roundIndex / (rounds.length - 1)) * (RIGHT - LEFT);
+  const yForPoints = (points: number) => BOTTOM - (points / top) * (BOTTOM - TOP);
+  const ticks = Array.from({ length: top / step + 1 }, (_, index) => index * step);
   const labelEvery = Math.ceil(rounds.length / 8);
 
   // Direct labels at the line ends, nudged apart so they never overlap.
   const ends = series
-    .map((s) => {
-      const i = s.points.findLastIndex((p) => p !== null);
-      return { s, y: i >= 0 ? y(s.points[i]!) : BOTTOM };
+    .map((driverSeries) => {
+      const lastIndex = driverSeries.points.findLastIndex((point) => point !== null);
+      return { s: driverSeries, y: lastIndex >= 0 ? yForPoints(driverSeries.points[lastIndex]!) : BOTTOM };
     })
-    .sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    .sort((first, second) => first.y - second.y);
+  for (let index = 1; index < ends.length; index++) if (ends[index].y - ends[index - 1].y < 14) ends[index].y = ends[index - 1].y + 14;
 
-  const onMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const px = ((e.clientX - box.left) / box.width) * (RIGHT - LEFT);
+  const onMove = (event: React.PointerEvent<SVGRectElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const px = ((event.clientX - box.left) / box.width) * (RIGHT - LEFT);
     setHover(Math.max(0, Math.min(rounds.length - 1, Math.round((px / (RIGHT - LEFT)) * (rounds.length - 1)))));
   };
 
@@ -52,30 +52,30 @@ export function PointsChart({ progression, year }: { progression: Progression; y
       <div className="split">
         <h2 id="points-title">Points through {year}</h2>
         <div className="legend" aria-hidden="true">
-          {series.map((s) => (
-            <span key={s.driver}>
-              <svg width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={s.colour} strokeWidth="2.5" strokeDasharray={s.dashed ? "5 3" : undefined} /></svg>
-              {s.code}
+          {series.map((driverSeries) => (
+            <span key={driverSeries.driver}>
+              <svg width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" stroke={driverSeries.colour} strokeWidth="2.5" strokeDasharray={driverSeries.dashed ? "5 3" : undefined} /></svg>
+              {driverSeries.code}
             </span>
           ))}
         </div>
       </div>
       <ChartFrame>
-        <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Line chart of championship points after each round of ${year} for ${series.map((s) => s.code).join(", ")}. The standings table above lists the current points.`}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="map" role="img" aria-label={`Line chart of championship points after each round of ${year} for ${series.map((driverSeries) => driverSeries.code).join(", ")}. The standings table above lists the current points.`}>
           <g stroke="#2e3542" strokeWidth={1}>
-            {ticks.map((t) => <line key={t} x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} />)}
+            {ticks.map((tick) => <line key={tick} x1={LEFT} x2={RIGHT} y1={yForPoints(tick)} y2={yForPoints(tick)} />)}
           </g>
           <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>
-            {ticks.map((t) => <text key={t} x={LEFT - 8} y={y(t) + 4} textAnchor="end">{t}</text>)}
-            {rounds.map((r, i) => (i % labelEvery === 0 || i === rounds.length - 1 ? <text key={i} x={x(i)} y={H - 18} textAnchor="middle">R{r.round}</text> : null))}
+            {ticks.map((tick) => <text key={tick} x={LEFT - 8} y={yForPoints(tick) + 4} textAnchor="end">{tick}</text>)}
+            {rounds.map((round, index) => (index % labelEvery === 0 || index === rounds.length - 1 ? <text key={index} x={xForRound(index)} y={HEIGHT - 18} textAnchor="middle">R{round.round}</text> : null))}
           </g>
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
-          {series.map((s) => {
-            const pts = s.points.map((p, i) => (p === null ? null : `${x(i).toFixed(1)},${y(p).toFixed(1)}`)).filter(Boolean);
+          {hover !== null && <line x1={xForRound(hover)} x2={xForRound(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
+          {series.map((driverSeries) => {
+            const pts = driverSeries.points.map((point, index) => (point === null ? null : `${xForRound(index).toFixed(1)},${yForPoints(point).toFixed(1)}`)).filter(Boolean);
             return (
-              <g key={s.driver}>
-                <polyline points={pts.join(" ")} fill="none" stroke={s.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "6 4" : undefined} />
-                {hover !== null && s.points[hover] !== null && <circle cx={x(hover)} cy={y(s.points[hover]!)} r={4.5} fill={s.colour} stroke="var(--panel)" strokeWidth={2} />}
+              <g key={driverSeries.driver}>
+                <polyline points={pts.join(" ")} fill="none" stroke={driverSeries.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={driverSeries.dashed ? "6 4" : undefined} />
+                {hover !== null && driverSeries.points[hover] !== null && <circle cx={xForRound(hover)} cy={yForPoints(driverSeries.points[hover]!)} r={4.5} fill={driverSeries.colour} stroke="var(--panel)" strokeWidth={2} />}
               </g>
             );
           })}
@@ -87,14 +87,14 @@ export function PointsChart({ progression, year }: { progression: Progression; y
           <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
         </svg>
         {hover !== null && (
-          <ChartTooltip left={tooltipLeft(x(hover), W, 14)} title={<>R{rounds[hover].round} · {rounds[hover].label}</>}>
+          <ChartTooltip left={tooltipLeft(xForRound(hover), WIDTH, 14)} title={<>R{rounds[hover].round} · {rounds[hover].label}</>}>
             {[...series]
-              .sort((a, b) => (b.points[hover] ?? -1) - (a.points[hover] ?? -1))
-              .map((s) => (
-                <TooltipRow key={s.driver}>
-                  <TeamBar colour={s.colour} height={12} width={3} />
-                  <span>{s.code}</span>
-                  <span className="num" style={{ marginLeft: "auto" }}>{s.points[hover] ?? "–"}</span>
+              .sort((first, second) => (second.points[hover] ?? -1) - (first.points[hover] ?? -1))
+              .map((driverSeries) => (
+                <TooltipRow key={driverSeries.driver}>
+                  <TeamBar colour={driverSeries.colour} height={12} width={3} />
+                  <span>{driverSeries.code}</span>
+                  <span className="num" style={{ marginLeft: "auto" }}>{driverSeries.points[hover] ?? "–"}</span>
                 </TooltipRow>
               ))}
           </ChartTooltip>
@@ -105,14 +105,14 @@ export function PointsChart({ progression, year }: { progression: Progression; y
           <thead>
             <tr>
               <th scope="col" className="left">Driver</th>
-              {rounds.map((r) => <th key={r.round} scope="col" title={r.label}>R{r.round}</th>)}
+              {rounds.map((round) => <th key={round.round} scope="col" title={round.label}>R{round.round}</th>)}
             </tr>
           </thead>
           <tbody>
-            {series.map((s) => (
-              <tr key={s.driver}>
-                <th scope="row" className="left">{s.name || s.code} #{s.driver}</th>
-                {s.points.map((p, i) => <td key={i} className="num">{p ?? "–"}</td>)}
+            {series.map((driverSeries) => (
+              <tr key={driverSeries.driver}>
+                <th scope="row" className="left">{driverSeries.name || driverSeries.code} #{driverSeries.driver}</th>
+                {driverSeries.points.map((point, index) => <td key={index} className="num">{point ?? "–"}</td>)}
               </tr>
             ))}
           </tbody>

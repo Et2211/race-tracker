@@ -30,8 +30,8 @@ export function Dialog({ titleId, title, titleClassName, aside, onClose, childre
       className={styles.dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose(); // the backdrop
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose(); // the backdrop
       }}
     >
       <div className={styles.body}>

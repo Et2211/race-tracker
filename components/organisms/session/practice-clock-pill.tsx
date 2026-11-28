@@ -5,14 +5,14 @@ import { formatCountdown } from "@/lib/timing/format";
 import type { PracticeClock } from "@/lib/timing/session-clock";
 
 /** The practice clock: time left in the session, which keeps running under a red flag. */
-export function PracticeClockPill({ clock, name, live, t }: { clock: PracticeClock; name: string; live: boolean; t: number }) {
+export function PracticeClockPill({ clock, name, live, time }: { clock: PracticeClock; name: string; live: boolean; time: number }) {
   const short = name.replace(/^Practice (\d)$/, "FP$1");
   let text: string;
   let tone: "on" | "stopped" | "" = "";
   switch (clock.state) {
     case "before":
       // A replay knows when it started; live, a delay is only announced in race control.
-      text = clock.startsAt !== null && !live ? `${short} starts in ${formatCountdown(clock.startsAt - t)}` : `Before ${short}`;
+      text = clock.startsAt !== null && !live ? `${short} starts in ${formatCountdown(clock.startsAt - time)}` : `Before ${short}`;
       break;
     case "running":
       text = `${short} · ${formatCountdown(clock.remainingMs)} left`;

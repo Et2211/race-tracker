@@ -11,10 +11,10 @@ import { CornerTable } from "./corner-table";
 export function CornersTab({
   options,
   driver,
-  a,
-  b,
-  onA,
-  onB,
+  lapA,
+  lapB,
+  onLapA,
+  onLapB,
   traces,
   set,
   year,
@@ -23,10 +23,10 @@ export function CornersTab({
 }: {
   options: LapOption[];
   driver: number;
-  a: LapOption | null;
-  b: LapOption | null;
-  onA: (o: LapOption) => void;
-  onB: (o: LapOption) => void;
+  lapA: LapOption | null;
+  lapB: LapOption | null;
+  onLapA: (o: LapOption) => void;
+  onLapB: (o: LapOption) => void;
   traces: { a: TraceState | null; b: TraceState | null };
   set: CornerSet | null;
   /** The year of the MultiViewer file the turns come from. */
@@ -34,30 +34,30 @@ export function CornersTab({
   rows: CornerRow[] | null;
   view: StaticView;
 }) {
-  const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
-  if (!a) return <p className="note">No completed laps yet.</p>;
-  const nameA = `${code(a.driver)} L${a.lap}`;
-  const nameB = b ? `${code(b.driver)} L${b.lap}` : "";
-  const problem = (s: TraceState | null, name: string) => (s === "loading" ? `Car data for ${name} is still downloading.` : s && "error" in s ? `${name}: ${s.error}` : null);
-  const problems = [problem(traces.a, nameA), b ? problem(traces.b, nameB) : null].filter(Boolean) as string[];
+  const code = (driver: number) => view.drivers[driver]?.code ?? `#${driver}`;
+  if (!lapA) return <p className="note">No completed laps yet.</p>;
+  const nameA = `${code(lapA.driver)} L${lapA.lap}`;
+  const nameB = lapB ? `${code(lapB.driver)} L${lapB.lap}` : "";
+  const problem = (state: TraceState | null, name: string) => (state === "loading" ? `Car data for ${name} is still downloading.` : state && "error" in state ? `${name}: ${state.error}` : null);
+  const problems = [problem(traces.a, nameA), lapB ? problem(traces.b, nameB) : null].filter(Boolean) as string[];
 
   return (
     <TabBody>
-      <LapPickers options={options} driver={driver} a={a} b={b} onA={onA} onB={onB} view={view} />
-      {problems.map((p) => <p key={p} className="note" role="status">{p}</p>)}
-      {set && rows && b && (
+      <LapPickers options={options} driver={driver} lapA={lapA} lapB={lapB} onLapA={onLapA} onLapB={onLapB} view={view} />
+      {problems.map((problem) => <p key={problem} className="note" role="status">{problem}</p>)}
+      {set && rows && lapB && (
         <>
-          <CornerSummary rows={rows} a={a} b={b} nameA={nameA} code={code} />
-          <CornerTable rows={rows} a={a} b={b} nameA={nameA} nameB={nameB} code={code} />
+          <CornerSummary rows={rows} lapA={lapA} lapB={lapB} nameA={nameA} code={code} />
+          <CornerTable rows={rows} lapA={lapA} lapB={lapB} nameA={nameA} nameB={nameB} code={code} />
           <p className="note">
             {set.source === "multiviewer"
               ? `Turns numbered as on the official circuit map (MultiViewer's ${year ?? ""} circuit file). `
               : `This circuit has no turn map to use, so corners are found from ${nameA}'s speed: each place the car slowed by at least 25 km/h. They are numbered here (C1, C2…), not official turn numbers. `}
-            Each corner covers up to 250 m before it and 150 m after, stopping halfway to the next. Braking before: how far before the corner the brake went on; – means no brake (a lift or flat out). Exit: speed 100 m after the slowest point, – when already braking for the next corner. Gained: time through the corner&apos;s stretch, + when {code(a.driver)} was quicker. With car data about four times a second, braking points and speeds are good to a few metres and km/h, and times to about a tenth.
+            Each corner covers up to 250 m before it and 150 m after, stopping halfway to the next. Braking before: how far before the corner the brake went on; – means no brake (a lift or flat out). Exit: speed 100 m after the slowest point, – when already braking for the next corner. Gained: time through the corner&apos;s stretch, + when {code(lapA.driver)} was quicker. With car data about four times a second, braking points and speeds are good to a few metres and km/h, and times to about a tenth.
           </p>
         </>
       )}
-      {!b && <p className="note">Pick a lap to compare with.</p>}
+      {!lapB && <p className="note">Pick a lap to compare with.</p>}
     </TabBody>
   );
 }

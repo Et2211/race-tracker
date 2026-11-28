@@ -21,18 +21,18 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
               <tr><th scope="col" className="left">P</th><th scope="col" className="left">Driver</th><th scope="col">Points</th><th scope="col">Gap</th></tr>
             </thead>
             <tbody>
-              {standings.drivers.map((d) => (
-                <tr key={d.driver}>
-                  <td className="num left muted">{d.position}</td>
+              {standings.drivers.map((driver) => (
+                <tr key={driver.driver}>
+                  <td className="num left muted">{driver.position}</td>
                   <th scope="row">
                     <span className={styles.entry}>
-                      <TeamBar colour={d.colour} />
-                      <span className="code" style={{ fontSize: 17 }}>{d.fullName || d.name || d.code}</span>
-                      <span className="name num">#{d.driver}</span>
+                      <TeamBar colour={driver.colour} />
+                      <span className="code" style={{ fontSize: 17 }}>{driver.fullName || driver.name || driver.code}</span>
+                      <span className="name num">#{driver.driver}</span>
                     </span>
                   </th>
-                  <td className={`num ${styles.points}`}>{d.points}</td>
-                  <td className="num muted">{d.position === 1 ? "—" : `−${leader - d.points}`}</td>
+                  <td className={`num ${styles.points}`}>{driver.points}</td>
+                  <td className="num muted">{driver.position === 1 ? "—" : `−${leader - driver.points}`}</td>
                 </tr>
               ))}
             </tbody>
@@ -45,17 +45,17 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
               <tr><th scope="col" className="left">P</th><th scope="col" className="left">Team</th><th scope="col">Points</th><th scope="col">Gap</th></tr>
             </thead>
             <tbody>
-              {standings.teams.map((t) => (
-                <tr key={t.team}>
-                  <td className="num left muted">{t.position}</td>
+              {standings.teams.map((team) => (
+                <tr key={team.team}>
+                  <td className="num left muted">{team.position}</td>
                   <th scope="row">
                     <span className={styles.entry}>
-                      <TeamBar colour={t.colour} />
-                      <span className={styles.points}>{t.team}</span>
+                      <TeamBar colour={team.colour} />
+                      <span className={styles.points}>{team.team}</span>
                     </span>
                   </th>
-                  <td className={`num ${styles.points}`}>{t.points}</td>
-                  <td className="num muted">{t.position === 1 ? "—" : `−${teamLeader - t.points}`}</td>
+                  <td className={`num ${styles.points}`}>{team.points}</td>
+                  <td className="num muted">{team.position === 1 ? "—" : `−${teamLeader - team.points}`}</td>
                 </tr>
               ))}
             </tbody>

@@ -14,10 +14,10 @@ import { TabBody } from "./tab-layout";
 export function LapCompareTab({
   options,
   driver,
-  a,
-  b,
-  onA,
-  onB,
+  lapA,
+  lapB,
+  onLapA,
+  onLapB,
   traces,
   sectors,
   corners,
@@ -25,10 +25,10 @@ export function LapCompareTab({
 }: {
   options: LapOption[];
   driver: number;
-  a: LapOption | null;
-  b: LapOption | null;
-  onA: (o: LapOption) => void;
-  onB: (o: LapOption) => void;
+  lapA: LapOption | null;
+  lapB: LapOption | null;
+  onLapA: (o: LapOption) => void;
+  onLapB: (o: LapOption) => void;
   traces: { a: TraceState | null; b: TraceState | null };
   /** Sector boundaries along the lap, metres. */
   sectors: [number, number] | null;
@@ -36,26 +36,26 @@ export function LapCompareTab({
   corners: Corner[] | null;
   view: StaticView;
 }) {
-  const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
-  const mine = options.filter((o) => o.driver === driver);
-  const ta = isTrace(traces.a) ? traces.a : null;
-  const tb = isTrace(traces.b) ? traces.b : null;
-  const delta = useMemo(() => (ta && tb ? deltaTrace(ta, tb) : null), [ta, tb]);
+  const code = (driver: number) => view.drivers[driver]?.code ?? `#${driver}`;
+  const mine = options.filter((option) => option.driver === driver);
+  const traceA = isTrace(traces.a) ? traces.a : null;
+  const traceB = isTrace(traces.b) ? traces.b : null;
+  const delta = useMemo(() => (traceA && traceB ? deltaTrace(traceA, traceB) : null), [traceA, traceB]);
 
-  if (!mine.length || !a) return <p className="note">No completed laps yet.</p>;
+  if (!mine.length || !lapA) return <p className="note">No completed laps yet.</p>;
 
-  const nameA = `${code(a.driver)} L${a.lap}`;
-  const nameB = b ? `${code(b.driver)} L${b.lap}` : "";
-  const problem = (s: TraceState | null, name: string) => (s === "loading" ? `Car data for ${name} is still downloading; the comparison appears once it has loaded.` : s && "error" in s ? `${name}: ${s.error}` : null);
-  const problems = [problem(traces.a, nameA), b ? problem(traces.b, nameB) : null].filter(Boolean) as string[];
-  const both = [ta, tb].filter(Boolean) as LapTrace[];
+  const nameA = `${code(lapA.driver)} L${lapA.lap}`;
+  const nameB = lapB ? `${code(lapB.driver)} L${lapB.lap}` : "";
+  const problem = (state: TraceState | null, name: string) => (state === "loading" ? `Car data for ${name} is still downloading; the comparison appears once it has loaded.` : state && "error" in state ? `${name}: ${state.error}` : null);
+  const problems = [problem(traces.a, nameA), lapB ? problem(traces.b, nameB) : null].filter(Boolean) as string[];
+  const both = [traceA, traceB].filter(Boolean) as LapTrace[];
 
   return (
     <TabBody>
-      <LapPickers options={options} driver={driver} a={a} b={b} onA={onA} onB={onB} view={view} />
-      {b && <LapSectorTable a={a} b={b} ta={ta} tb={tb} nameA={nameA} nameB={nameB} />}
-      {problems.map((p) => <p key={p} className="note" role="status">{p}</p>)}
-      {both.length > 0 && <LapTraceChart a={a} b={b} ta={ta} tb={tb} delta={delta} nameA={nameA} nameB={nameB} sectors={sectors} corners={corners} view={view} />}
+      <LapPickers options={options} driver={driver} lapA={lapA} lapB={lapB} onLapA={onLapA} onLapB={onLapB} view={view} />
+      {lapB && <LapSectorTable lapA={lapA} lapB={lapB} traceA={traceA} traceB={traceB} nameA={nameA} nameB={nameB} />}
+      {problems.map((problem) => <p key={problem} className="note" role="status">{problem}</p>)}
+      {both.length > 0 && <LapTraceChart lapA={lapA} lapB={lapB} traceA={traceA} traceB={traceB} delta={delta} nameA={nameA} nameB={nameB} sectors={sectors} corners={corners} view={view} />}
     </TabBody>
   );
 }

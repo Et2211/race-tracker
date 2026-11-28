@@ -20,8 +20,8 @@ export type { PaceSeries };
 /** Race pace: the driver's lap times against a rival's, each stint's typical lap and trend, and every lap as a table. */
 export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeries; rival: PaceSeries | null; rivals: number[]; onRival: (driver: number) => void; view: StaticView }) {
   const series = rival ? [main, rival] : [main];
-  const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
-  const colour = (n: number) => view.drivers[n]?.colour ?? "var(--muted)";
+  const code = (driver: number) => view.drivers[driver]?.code ?? `#${driver}`;
+  const colour = (driver: number) => view.drivers[driver]?.colour ?? "var(--muted)";
   const lastLap = lastLapOf(series);
 
   if (!main.laps.length) return <p className="note">No completed laps yet.</p>;
@@ -30,22 +30,22 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
     <TabBody>
       <div className="split">
         <Legend>
-          {series.map((s, i) => <LegendLine key={s.driver} colour={colour(s.driver)} dashed={i > 0}>{code(s.driver)}</LegendLine>)}
+          {series.map((driverSeries, index) => <LegendLine key={driverSeries.driver} colour={colour(driverSeries.driver)} dashed={index > 0}>{code(driverSeries.driver)}</LegendLine>)}
           <span>
             <svg width="12" height="12"><path d="M6 2 L10 10 L2 10 Z" fill="none" stroke="var(--muted)" strokeWidth="1.5" /></svg>
             Off the scale (stop, safety car)
           </span>
         </Legend>
-        <LabelledSelect label="Compare with" value={rival?.driver ?? ""} onChange={(v) => onRival(Number(v))}>
-          {rivals.map((d) => <option key={d} value={d}>{code(d)} · {view.drivers[d]?.name ?? ""}</option>)}
+        <LabelledSelect label="Compare with" value={rival?.driver ?? ""} onChange={(value) => onRival(Number(value))}>
+          {rivals.map((rival) => <option key={rival} value={rival}>{code(rival)} · {view.drivers[rival]?.name ?? ""}</option>)}
         </LabelledSelect>
       </div>
 
       <LapTimeChart series={series} view={view} />
       <TabColumns>
-        {series.map((s) => (
-          <InsetCard key={s.driver} title={<>{code(s.driver)} stints</>}>
-            <MiniTable caption={`${code(s.driver)} stints`}>
+        {series.map((driverSeries) => (
+          <InsetCard key={driverSeries.driver} title={<>{code(driverSeries.driver)} stints</>}>
+            <MiniTable caption={`${code(driverSeries.driver)} stints`}>
               <thead>
                 <tr>
                   <th scope="col" className="left">Tyres</th>
@@ -55,7 +55,7 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
                 </tr>
               </thead>
               <tbody>
-                {s.stints.map((st) => (
+                {driverSeries.stints.map((st) => (
                   <tr key={st.stint}>
                     <th scope="row" className="left">
                       <Swatch colour={compoundColour(st.compound)} /> {compoundName(st.compound)}
@@ -79,16 +79,16 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
           <thead>
             <tr>
               <th scope="col" className="left">Lap</th>
-              {series.map((s) => <th key={s.driver} scope="col">{code(s.driver)}</th>)}
+              {series.map((driverSeries) => <th key={driverSeries.driver} scope="col">{code(driverSeries.driver)}</th>)}
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: lastLap }, (_, i) => i + 1).map((lap) => (
+            {Array.from({ length: lastLap }, (_, index) => index + 1).map((lap) => (
               <tr key={lap}>
                 <th scope="row" className="left">{lap}</th>
-                {series.map((s) => {
-                  const l = s.laps.find((p) => p.lap === lap);
-                  return <td key={s.driver} className="num">{l ? `${formatLapTime(l.time)} ${compoundName(l.compound).charAt(0)}${STATUS[l.status] ? ` (${STATUS[l.status]})` : ""}${l.deleted ? " deleted" : ""}` : "–"}</td>;
+                {series.map((driverSeries) => {
+                  const paceLap = driverSeries.laps.find((candidate) => candidate.lap === lap);
+                  return <td key={driverSeries.driver} className="num">{paceLap ? `${formatLapTime(paceLap.time)} ${compoundName(paceLap.compound).charAt(0)}${STATUS[paceLap.status] ? ` (${STATUS[paceLap.status]})` : ""}${paceLap.deleted ? " deleted" : ""}` : "–"}</td>;
                 })}
               </tr>
             ))}

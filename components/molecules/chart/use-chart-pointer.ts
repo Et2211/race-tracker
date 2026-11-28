@@ -23,8 +23,8 @@ export function useChartPointer(active: boolean, onClear: () => void) {
 
   useEffect(() => {
     if (!active) return;
-    const away = (e: globalThis.PointerEvent) => {
-      if (e.target !== hit.current) clear.current();
+    const away = (event: globalThis.PointerEvent) => {
+      if (event.target !== hit.current) clear.current();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
@@ -37,11 +37,11 @@ export function useChartPointer(active: boolean, onClear: () => void) {
       "data-chart-hit": "",
       onPointerMove: onPoint,
       // A tap is a pointerup without a pointercancel: a touch that starts a scroll is not one.
-      onPointerUp: (e: PointerEvent<SVGRectElement>) => {
-        if (e.pointerType === "touch") onPoint(e);
+      onPointerUp: (event: PointerEvent<SVGRectElement>) => {
+        if (event.pointerType === "touch") onPoint(event);
       },
-      onPointerLeave: (e: PointerEvent<SVGRectElement>) => {
-        if (e.pointerType !== "touch") onClear();
+      onPointerLeave: (event: PointerEvent<SVGRectElement>) => {
+        if (event.pointerType !== "touch") onClear();
       },
     }),
   };

@@ -14,7 +14,7 @@ export function SeasonCalendar({ data }: { data: HomeData }) {
         <span className={`muted ${styles.count}`}>{roundsSummary(data.meetings)}</span>
       </div>
       <ol className={styles.calendar}>
-        {data.meetings.map((m) => <RoundCard key={m.meetingKey} meeting={m} isNext={m.meetingKey === nextKey} now={data.now} />)}
+        {data.meetings.map((meeting) => <RoundCard key={meeting.meetingKey} meeting={meeting} isNext={meeting.meetingKey === nextKey} now={data.now} />)}
       </ol>
     </section>
   );

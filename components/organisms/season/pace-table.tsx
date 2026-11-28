@@ -10,16 +10,16 @@ export function PaceTable({ pace }: { pace: CarPaceData }) {
         <thead>
           <tr>
             <th scope="col" className="left">Team</th>
-            {pace.rounds.map((r) => <th key={r.round} scope="col" title={r.label}>R{r.round}</th>)}
+            {pace.rounds.map((round) => <th key={round.round} scope="col" title={round.label}>R{round.round}</th>)}
             <th scope="col">Typical</th>
           </tr>
         </thead>
         <tbody>
-          {pace.teams.map((t) => (
-            <tr key={t.team}>
-              <th scope="row" className="left">{t.team}</th>
-              {t.gaps.map((g, i) => <td key={i} className="num">{g === null ? "–" : g === 0 ? "0" : g.toFixed(2)}</td>)}
-              <td className="num strong">{t.median === null ? "–" : t.median.toFixed(2)}</td>
+          {pace.teams.map((team) => (
+            <tr key={team.team}>
+              <th scope="row" className="left">{team.team}</th>
+              {team.gaps.map((gap, index) => <td key={index} className="num">{gap === null ? "–" : gap === 0 ? "0" : gap.toFixed(2)}</td>)}
+              <td className="num strong">{team.median === null ? "–" : team.median.toFixed(2)}</td>
             </tr>
           ))}
         </tbody>

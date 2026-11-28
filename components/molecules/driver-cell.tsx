@@ -6,13 +6,13 @@ export type Select = { selected: number | null; onSelect: (driver: number) => vo
 
 /** A timing table's driver cell: a button that selects the driver, with team colour, code and, optionally, name and a tag. */
 export function DriverCell({ view, driver, selected, onSelect, showName, tag }: Select & { view: StaticView; driver: number; showName?: boolean; tag?: string }) {
-  const d = view.drivers[driver];
+  const info = view.drivers[driver];
   return (
     <th scope="row">
       <button className={styles.button} data-driver={driver} onClick={() => onSelect(driver)} aria-pressed={selected === driver}>
-        <TeamBar colour={d?.colour ?? "transparent"} />
-        <span className="code">{d?.code ?? `#${driver}`}</span>
-        {showName && <span className="name">{d?.name}</span>}
+        <TeamBar colour={info?.colour ?? "transparent"} />
+        <span className="code">{info?.code ?? `#${driver}`}</span>
+        {showName && <span className="name">{info?.name}</span>}
         {tag && <span className={styles.tag}>{tag}</span>}
         <span className="sr-only">, select driver</span>
       </button>

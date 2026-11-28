@@ -6,8 +6,8 @@ import { buttonClass } from "@/components/atoms/button";
 export function SeasonTabs({ years, current, href, end }: { years: number[]; current: number; href: (year: number) => string; end?: { href: string; label: string } }) {
   return (
     <nav aria-label="Season" className={styles.tabs}>
-      {years.map((y) => (
-        <Link key={y} href={href(y)} className={buttonClass("tab")} aria-current={y === current ? "page" : undefined}>{y}</Link>
+      {years.map((year) => (
+        <Link key={year} href={href(year)} className={buttonClass("tab")} aria-current={year === current ? "page" : undefined}>{year}</Link>
       ))}
       {end && <Link href={end.href} className={buttonClass("tab", styles.end)}>{end.label}</Link>}
     </nav>

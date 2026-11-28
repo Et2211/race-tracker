@@ -21,18 +21,18 @@ async function Season({ searchParams }: PageProps<"/">) {
   const latestYear = new Date().getUTCFullYear();
   const asked = Number((await searchParams).season);
   const year = Number.isInteger(asked) && asked >= FIRST_YEAR && asked <= latestYear ? asked : latestYear;
-  const years = Array.from({ length: latestYear - FIRST_YEAR + 1 }, (_, i) => latestYear - i);
+  const years = Array.from({ length: latestYear - FIRST_YEAR + 1 }, (_, index) => latestYear - index);
 
   let data;
   try {
     data = await getHomeData(year);
-  } catch (e) {
-    return <LoadError title={`Could not load the ${year} season`} error={e} />;
+  } catch (error) {
+    return <LoadError title={`Could not load the ${year} season`} error={error} />;
   }
 
   return (
     <>
-      <SeasonTabs years={years} current={year} href={(y) => (y === latestYear ? "/" : `/?season=${y}`)} end={{ href: `/season/${year}`, label: `${year} season analysis →` }} />
+      <SeasonTabs years={years} current={year} href={(season) => (season === latestYear ? "/" : `/?season=${season}`)} end={{ href: `/season/${year}`, label: `${year} season analysis →` }} />
       <div className={styles.row}>
         {data.next ? (
           <NextSession next={data.next} meetings={data.meetings} />

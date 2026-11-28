@@ -4,10 +4,10 @@ import { InsetCard } from "@/components/molecules/inset-card";
 import { MiniTable } from "@/components/molecules/mini-table";
 
 /** Each stop: lap, tyres, time in the pit lane and stationary. */
-export function PitStopsCard({ summary: s, live }: { summary: DriverSummary; live: boolean }) {
+export function PitStopsCard({ summary: driverSummary, live }: { summary: DriverSummary; live: boolean }) {
   return (
     <InsetCard title="Pit stops">
-      {s.pitStops.length === 0 ? (
+      {driverSummary.pitStops.length === 0 ? (
         <p className="note" style={{ marginTop: 6 }}>No stops yet.</p>
       ) : (
         <MiniTable caption="Pit stops">
@@ -20,12 +20,12 @@ export function PitStopsCard({ summary: s, live }: { summary: DriverSummary; liv
             </tr>
           </thead>
           <tbody>
-            {s.pitStops.map((p) => (
-              <tr key={p.t}>
-                <td className="num left">{p.lap}</td>
-                <td className="left">{compound(p.from)} → {p.to ? compound(p.to) : "?"}</td>
-                <td className="num">{p.lane !== null ? `${p.lane.toFixed(1)} s` : "–"}</td>
-                <td className="num">{p.stationary !== null ? `${p.stationary.toFixed(1)} s` : live ? "not published yet" : "not recorded"}</td>
+            {driverSummary.pitStops.map((stop) => (
+              <tr key={stop.t}>
+                <td className="num left">{stop.lap}</td>
+                <td className="left">{compound(stop.from)} → {stop.to ? compound(stop.to) : "?"}</td>
+                <td className="num">{stop.lane !== null ? `${stop.lane.toFixed(1)} s` : "–"}</td>
+                <td className="num">{stop.stationary !== null ? `${stop.stationary.toFixed(1)} s` : live ? "not published yet" : "not recorded"}</td>
               </tr>
             ))}
           </tbody>

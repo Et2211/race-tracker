@@ -15,12 +15,12 @@ export async function GET(req: Request, ctx: RouteContext<"/api/live/[key]/tick"
   await connection();
   const live = await liveContext(ctx.params);
   if (!live) return Response.json({ error: "Not a session" }, { status: 404, headers: noStore });
-  const q = new URL(req.url).searchParams.get("after");
-  const after = q === null ? null : Number(q);
+  const afterParam = new URL(req.url).searchParams.get("after");
+  const after = afterParam === null ? null : Number(afterParam);
   if (after !== null && !(Number.isSafeInteger(after) && after >= 0)) return Response.json({ error: "Give ?after=<revision>" }, { status: 400, headers: noStore });
   try {
     return Response.json(await (after === null ? sharedTick(live.store, live.sessionKey) : buildTick(live.store, live.sessionKey, after)), { headers: SHARED });
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

@@ -24,7 +24,7 @@ type Props = {
 export function SyncControl({ live = false, points, synced, playing, onSync, onNudge }: Props) {
   const [choice, setChoice] = useState<string>(points[0]?.id ?? "");
   if (points.length === 0) return null;
-  const point = points.find((p) => p.id === choice) ?? points[0];
+  const point = points.find((point) => point.id === choice) ?? points[0];
 
   return (
     <details className={styles.sync}>
@@ -43,8 +43,8 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
         </p>
         <div className={styles.row}>
           <label htmlFor="sync-point" className={`muted ${styles.label}`}>Moment</label>
-          <select id="sync-point" className={buttonClass("picker")} value={point.id} onChange={(e) => setChoice(e.target.value)}>
-            {points.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          <select id="sync-point" className={buttonClass("picker")} value={point.id} onChange={(event) => setChoice(event.target.value)}>
+            {points.map((point) => <option key={point.id} value={point.id}>{point.label}</option>)}
           </select>
           <button className={styles.now} onClick={() => onSync(point)}>Now</button>
         </div>

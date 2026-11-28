@@ -14,7 +14,7 @@ import type { Corner } from "@/lib/driver/corners";
 import type { LapTrace } from "@/lib/driver/lap-trace";
 import { TeamBar } from "@/components/atoms/team-bar";
 
-const W = 860;
+const WIDTH = 860;
 const LEFT = 64;
 const RIGHT = 830;
 const GAP = 26;
@@ -28,21 +28,21 @@ const PANELS: Panel[] = [
 ];
 
 /** Panels stacked with a shared distance axis. */
-const BOXES = PANELS.reduce<(Panel & { top: number; bottom: number })[]>((out, p) => {
+const BOXES = PANELS.reduce<(Panel & { top: number; bottom: number })[]>((out, panel) => {
   const top = (out.length ? out.at(-1)!.bottom : 0) + GAP;
-  return [...out, { ...p, top, bottom: top + p.h }];
+  return [...out, { ...panel, top, bottom: top + panel.h }];
 }, []);
-const H = BOXES.at(-1)!.bottom + 30;
+const HEIGHT = BOXES.at(-1)!.bottom + 30;
 
 /**
  * Speed, the gap, throttle, brake and gear along the lap for one or two laps, stacked on a shared
  * distance axis, with the speeds every 200 m as a table.
  */
 export function LapTraceChart({
-  a,
-  b,
-  ta,
-  tb,
+  lapA,
+  lapB,
+  traceA,
+  traceB,
   delta,
   nameA,
   nameB,
@@ -50,10 +50,10 @@ export function LapTraceChart({
   corners,
   view,
 }: {
-  a: LapOption;
-  b: LapOption | null;
-  ta: LapTrace | null;
-  tb: LapTrace | null;
+  lapA: LapOption;
+  lapB: LapOption | null;
+  traceA: LapTrace | null;
+  traceB: LapTrace | null;
   delta: ReturnType<typeof deltaTrace> | null;
   nameA: string;
   nameB: string;
@@ -65,24 +65,24 @@ export function LapTraceChart({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
-  const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
-  const colour = (n: number) => view.drivers[n]?.colour ?? "var(--muted)";
-  const length = Math.max(ta?.length ?? 0, tb?.length ?? 0, 1);
-  const x = (d: number) => LEFT + (d / length) * (RIGHT - LEFT);
+  const code = (driver: number) => view.drivers[driver]?.code ?? `#${driver}`;
+  const colour = (driver: number) => view.drivers[driver]?.colour ?? "var(--muted)";
+  const length = Math.max(traceA?.length ?? 0, traceB?.length ?? 0, 1);
+  const xForDistance = (distance: number) => LEFT + (distance / length) * (RIGHT - LEFT);
   const boxes = BOXES;
-  const both = [ta, tb].filter(Boolean) as LapTrace[];
-  const speedMax = Math.ceil(Math.max(...both.flatMap((l) => [...l.speed]), 100) / 50) * 50;
-  const speedMin = Math.floor(Math.min(...both.flatMap((l) => [...l.speed]), speedMax) / 50) * 50;
+  const both = [traceA, traceB].filter(Boolean) as LapTrace[];
+  const speedMax = Math.ceil(Math.max(...both.flatMap((lap) => [...lap.speed]), 100) / 50) * 50;
+  const speedMin = Math.floor(Math.min(...both.flatMap((lap) => [...lap.speed]), speedMax) / 50) * 50;
   const deltaMax = delta ? Math.max(0.2, Math.ceil(Math.max(...delta.delta.map(Math.abs)) * 5) / 5) : 1;
-  const scale = (box: (typeof BOXES)[number], v: number, lo: number, hi: number) => box.bottom - ((v - lo) / (hi - lo || 1)) * (box.bottom - box.top);
-  const box = (k: Panel["key"]) => boxes.find((p) => p.key === k)!;
+  const scale = (box: (typeof BOXES)[number], value: number, lo: number, hi: number) => box.bottom - ((value - lo) / (hi - lo || 1)) * (box.bottom - box.top);
+  const box = (key: Panel["key"]) => boxes.find((candidate) => candidate.key === key)!;
   const path = (lap: LapTrace, channel: "speed" | "throttle" | "gear", lo: number, hi: number, step = false) => {
     const bx = box(channel);
     let out = "";
-    for (let i = 0; i < lap.d.length; i++) {
-      const px = x(lap.d[i]).toFixed(1);
-      const py = scale(bx, lap[channel][i], lo, hi).toFixed(1);
-      if (i === 0) out += `M${px} ${py}`;
+    for (let index = 0; index < lap.d.length; index++) {
+      const px = xForDistance(lap.d[index]).toFixed(1);
+      const py = scale(bx, lap[channel][index], lo, hi).toFixed(1);
+      if (index === 0) out += `M${px} ${py}`;
       else if (step) out += `H${px}V${py}`;
       else out += `L${px} ${py}`;
     }
@@ -90,91 +90,91 @@ export function LapTraceChart({
   };
   const brakeRuns = (lap: LapTrace) => {
     const runs: [number, number][] = [];
-    for (let i = 0; i < lap.d.length; i++) {
-      if (!lap.brake[i]) continue;
-      const end = i + 1 < lap.d.length ? lap.d[i + 1] : lap.d[i];
+    for (let index = 0; index < lap.d.length; index++) {
+      if (!lap.brake[index]) continue;
+      const end = index + 1 < lap.d.length ? lap.d[index + 1] : lap.d[index];
       const last = runs.at(-1);
-      if (last && Math.abs(last[1] - lap.d[i]) < 1) last[1] = end;
-      else runs.push([lap.d[i], end]);
+      if (last && Math.abs(last[1] - lap.d[index]) < 1) last[1] = end;
+      else runs.push([lap.d[index], end]);
     }
     return runs;
   };
-  const kmTicks = Array.from({ length: Math.floor(length / 1000) + 1 }, (_, i) => i * 1000);
-  const onMove = (e: React.PointerEvent<SVGRectElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setHover(Math.max(0, Math.min(length, ((e.clientX - r.left) / r.width) * length)));
+  const kmTicks = Array.from({ length: Math.floor(length / 1000) + 1 }, (_, index) => index * 1000);
+  const onMove = (event: React.PointerEvent<SVGRectElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    setHover(Math.max(0, Math.min(length, ((event.clientX - bounds.left) / bounds.width) * length)));
   };
-  const deltaAt = (d: number) => {
+  const deltaAt = (distance: number) => {
     if (!delta) return null;
-    const i = Math.min(delta.d.length - 1, Math.max(0, Math.round(d / (delta.d[1] - delta.d[0] || 10))));
-    return delta.delta[i];
+    const sample = Math.min(delta.d.length - 1, Math.max(0, Math.round(distance / (delta.d[1] - delta.d[0] || 10))));
+    return delta.delta[sample];
   };
 
   return (
     <>
       <Legend>
-        <LegendLine colour={colour(a.driver)}>{nameA}</LegendLine>
-        {b && <LegendLine colour={colour(b.driver)} dashed>{nameB}</LegendLine>}
+        <LegendLine colour={colour(lapA.driver)}>{nameA}</LegendLine>
+        {lapB && <LegendLine colour={colour(lapB.driver)} dashed>{nameB}</LegendLine>}
       </Legend>
       <ChartFrame label="Lap comparison charts">
-        <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Speed, gap, throttle, brake and gear along the lap for ${nameA}${b ? ` and ${nameB}` : ""}. The table above compares the sectors; the table below gives speeds every 200 metres.`}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="map" role="img" aria-label={`Speed, gap, throttle, brake and gear along the lap for ${nameA}${lapB ? ` and ${nameB}` : ""}. The table above compares the sectors; the table below gives speeds every 200 metres.`}>
           {boxes.map((bx) => (
             <g key={bx.key}>
               <text x={LEFT} y={bx.top - 9} fill="var(--muted)" fontFamily="var(--sans)" fontWeight={600} fontSize={11} letterSpacing="0.06em">{bx.label.toUpperCase()}</text>
               <line x1={LEFT} x2={RIGHT} y1={bx.bottom} y2={bx.bottom} stroke="#2e3542" strokeWidth={1} />
             </g>
           ))}
-          {sectors && sectors.map((s, i) => (
-            <g key={i}>
-              <line x1={x(s)} x2={x(s)} y1={4} y2={H - 18} stroke="var(--border-strong)" strokeWidth={1} />
-              <text x={x(s) + 4} y={H - 20} fill="var(--muted)" fontFamily="var(--mono)" fontSize={10}>S{i + 2}</text>
+          {sectors && sectors.map((sector, index) => (
+            <g key={index}>
+              <line x1={xForDistance(sector)} x2={xForDistance(sector)} y1={4} y2={HEIGHT - 18} stroke="var(--border-strong)" strokeWidth={1} />
+              <text x={xForDistance(sector) + 4} y={HEIGHT - 20} fill="var(--muted)" fontFamily="var(--mono)" fontSize={10}>S{index + 2}</text>
             </g>
           ))}
-          {corners?.map((c) => (
-            <text key={c.label} x={x(c.d)} y={box("speed").top - 9} textAnchor="middle" fill="var(--muted)" fontFamily="var(--mono)" fontSize={9}>{c.label}</text>
+          {corners?.map((corner) => (
+            <text key={corner.label} x={xForDistance(corner.d)} y={box("speed").top - 9} textAnchor="middle" fill="var(--muted)" fontFamily="var(--mono)" fontSize={9}>{corner.label}</text>
           ))}
           {/* Speed */}
-          {[speedMin, (speedMin + speedMax) / 2, speedMax].map((v) => (
-            <g key={v}>
-              <line x1={LEFT} x2={RIGHT} y1={scale(box("speed"), v, speedMin, speedMax)} y2={scale(box("speed"), v, speedMin, speedMax)} stroke="#2e3542" strokeWidth={1} />
-              <text x={LEFT - 8} y={scale(box("speed"), v, speedMin, speedMax) + 4} textAnchor="end" fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>{v}</text>
+          {[speedMin, (speedMin + speedMax) / 2, speedMax].map((speed) => (
+            <g key={speed}>
+              <line x1={LEFT} x2={RIGHT} y1={scale(box("speed"), speed, speedMin, speedMax)} y2={scale(box("speed"), speed, speedMin, speedMax)} stroke="#2e3542" strokeWidth={1} />
+              <text x={LEFT - 8} y={scale(box("speed"), speed, speedMin, speedMax) + 4} textAnchor="end" fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>{speed}</text>
             </g>
           ))}
-          {ta && <path d={path(ta, "speed", speedMin, speedMax)} fill="none" stroke={colour(a.driver)} strokeWidth={2} strokeLinejoin="round" />}
-          {tb && b && <path d={path(tb, "speed", speedMin, speedMax)} fill="none" stroke={colour(b.driver)} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
+          {traceA && <path d={path(traceA, "speed", speedMin, speedMax)} fill="none" stroke={colour(lapA.driver)} strokeWidth={2} strokeLinejoin="round" />}
+          {traceB && lapB && <path d={path(traceB, "speed", speedMin, speedMax)} fill="none" stroke={colour(lapB.driver)} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
           {/* Gap: above the line, A is ahead. */}
           {delta && (
             <g>
               <line x1={LEFT} x2={RIGHT} y1={scale(box("delta"), 0, -deltaMax, deltaMax)} y2={scale(box("delta"), 0, -deltaMax, deltaMax)} stroke="var(--border-strong)" strokeWidth={1} />
               <text x={LEFT - 8} y={box("delta").top + 8} textAnchor="end" fill="var(--muted)" fontFamily="var(--mono)" fontSize={10}>+{deltaMax.toFixed(1)}</text>
               <text x={LEFT - 8} y={box("delta").bottom} textAnchor="end" fill="var(--muted)" fontFamily="var(--mono)" fontSize={10}>−{deltaMax.toFixed(1)}</text>
-              <path d={delta.d.map((d, i) => `${i ? "L" : "M"}${x(d).toFixed(1)} ${scale(box("delta"), delta.delta[i], -deltaMax, deltaMax).toFixed(1)}`).join("")} fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" />
+              <path d={delta.d.map((distance, index) => `${index ? "L" : "M"}${xForDistance(distance).toFixed(1)} ${scale(box("delta"), delta.delta[index], -deltaMax, deltaMax).toFixed(1)}`).join("")} fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" />
               <text x={RIGHT} y={box("delta").top + 10} textAnchor="end" fill="var(--muted)" fontFamily="var(--sans)" fontSize={11}>↑ {nameA} ahead</text>
               <text x={RIGHT} y={box("delta").bottom - 4} textAnchor="end" fill="var(--muted)" fontFamily="var(--sans)" fontSize={11}>↓ {nameB} ahead</text>
             </g>
           )}
-          {ta && <path d={path(ta, "throttle", 0, 100)} fill="none" stroke={colour(a.driver)} strokeWidth={2} strokeLinejoin="round" />}
-          {tb && b && <path d={path(tb, "throttle", 0, 100)} fill="none" stroke={colour(b.driver)} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
+          {traceA && <path d={path(traceA, "throttle", 0, 100)} fill="none" stroke={colour(lapA.driver)} strokeWidth={2} strokeLinejoin="round" />}
+          {traceB && lapB && <path d={path(traceB, "throttle", 0, 100)} fill="none" stroke={colour(lapB.driver)} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" />}
           {/* Brake: one strip per lap. */}
-          {[ta, tb].map((lap, i) =>
+          {[traceA, traceB].map((lap, index) =>
             lap ? (
-              <g key={i}>
+              <g key={index}>
                 {brakeRuns(lap).map(([from, to]) => (
-                  <rect key={from} x={x(from)} y={box("brake").top + i * (box("brake").h / 2) + 1} width={Math.max(1.5, x(to) - x(from))} height={box("brake").h / 2 - 3} rx={2} fill={i ? "none" : colour(lap.driver)} stroke={i ? colour(lap.driver) : "none"} strokeWidth={i ? 1.5 : 0} />
+                  <rect key={from} x={xForDistance(from)} y={box("brake").top + index * (box("brake").h / 2) + 1} width={Math.max(1.5, xForDistance(to) - xForDistance(from))} height={box("brake").h / 2 - 3} rx={2} fill={index ? "none" : colour(lap.driver)} stroke={index ? colour(lap.driver) : "none"} strokeWidth={index ? 1.5 : 0} />
                 ))}
               </g>
             ) : null,
           )}
-          {ta && <path d={path(ta, "gear", 1, 8, true)} fill="none" stroke={colour(a.driver)} strokeWidth={2} />}
-          {tb && b && <path d={path(tb, "gear", 1, 8, true)} fill="none" stroke={colour(b.driver)} strokeWidth={2} strokeDasharray="6 4" />}
-          {kmTicks.map((d) => <text key={d} x={x(d)} y={H - 4} textAnchor="middle" fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>{d / 1000} km</text>)}
-          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={4} y2={H - 18} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
-          <rect x={LEFT} y={0} width={RIGHT - LEFT} height={H - 18} fill="transparent" {...pointer.props(onMove)} />
+          {traceA && <path d={path(traceA, "gear", 1, 8, true)} fill="none" stroke={colour(lapA.driver)} strokeWidth={2} />}
+          {traceB && lapB && <path d={path(traceB, "gear", 1, 8, true)} fill="none" stroke={colour(lapB.driver)} strokeWidth={2} strokeDasharray="6 4" />}
+          {kmTicks.map((distance) => <text key={distance} x={xForDistance(distance)} y={HEIGHT - 4} textAnchor="middle" fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>{distance / 1000} km</text>)}
+          {hover !== null && <line x1={xForDistance(hover)} x2={xForDistance(hover)} y1={4} y2={HEIGHT - 18} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
+          <rect x={LEFT} y={0} width={RIGHT - LEFT} height={HEIGHT - 18} fill="transparent" {...pointer.props(onMove)} />
         </svg>
         {hover !== null && (
-          <ChartTooltip left={tooltipLeft(x(hover), W)} title={<>{Math.round(hover)} m</>}>
-            {both.map((lap, i) => (
-              <TooltipRow key={i} style={{ fontSize: 14 }}>
+          <ChartTooltip left={tooltipLeft(xForDistance(hover), WIDTH)} title={<>{Math.round(hover)} m</>}>
+            {both.map((lap, index) => (
+              <TooltipRow key={index} style={{ fontSize: 14 }}>
                 <TeamBar colour={colour(lap.driver)} height={12} width={3} />
                 <span>{code(lap.driver)} L{lap.lap}</span>
                 <span className="num" style={{ marginLeft: "auto" }}>
@@ -200,11 +200,11 @@ export function LapTraceChart({
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: Math.floor(Math.min(...both.map((l) => l.length)) / 200) + 1 }, (_, i) => i * 200).map((d) => (
-              <tr key={d}>
-                <th scope="row" className="left">{d} m</th>
-                {both.map((lap) => <td key={`${lap.driver}-${lap.lap}`} className="num">{Math.round(valueAt(lap, "speed", d))} km/h</td>)}
-                {delta && <td className="num">{(() => { const v = deltaAt(d)!; return Math.abs(v) < 0.005 ? "level" : `${v > 0 ? code(a.driver) : code(b!.driver)} +${Math.abs(v).toFixed(2)} s`; })()}</td>}
+            {Array.from({ length: Math.floor(Math.min(...both.map((lap) => lap.length)) / 200) + 1 }, (_, index) => index * 200).map((distance) => (
+              <tr key={distance}>
+                <th scope="row" className="left">{distance} m</th>
+                {both.map((lap) => <td key={`${lap.driver}-${lap.lap}`} className="num">{Math.round(valueAt(lap, "speed", distance))} km/h</td>)}
+                {delta && <td className="num">{(() => { const gap = deltaAt(distance)!; return Math.abs(gap) < 0.005 ? "level" : `${gap > 0 ? code(lapA.driver) : code(lapB!.driver)} +${Math.abs(gap).toFixed(2)} s`; })()}</td>}
               </tr>
             ))}
           </tbody>

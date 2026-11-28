@@ -36,7 +36,7 @@ export function DriverPanel({
   meta,
   view,
   selected,
-  t,
+  time,
   live,
   telemetry,
   version,
@@ -44,38 +44,38 @@ export function DriverPanel({
   meta: SessionMeta;
   view: StaticView;
   selected: number | null;
-  t: number;
+  time: number;
   live: boolean;
   telemetry: TelemetryIndex;
   /** Changes whenever more telemetry has loaded. */
   version: number;
 }) {
   const [tabChoice, setTab] = useState<TabId>("summary");
-  const tabs = TABS.filter((x) => !x.races || meta.kind === "race");
-  const tab = tabs.some((x) => x.id === tabChoice) ? tabChoice : "summary";
-  const { start, allPasses } = usePasses(meta, t, telemetry, version);
+  const tabs = TABS.filter((option) => !option.races || meta.kind === "race");
+  const tab = tabs.some((option) => option.id === tabChoice) ? tabChoice : "summary";
+  const { start, allPasses } = usePasses(meta, time, telemetry, version);
   const summary = useMemo(
     () =>
       selected === null
         ? null
-        : driverSummary({ kind: meta.kind, laps: meta.laps, raceControl: meta.raceControl, positions: meta.positions, pits: meta.pits, stints: meta.stints ?? null, passes: allPasses, start, live }, selected, t),
-    [meta, selected, t, allPasses, start, live],
+        : driverSummary({ kind: meta.kind, laps: meta.laps, raceControl: meta.raceControl, positions: meta.positions, pits: meta.pits, stints: meta.stints ?? null, passes: allPasses, start, live }, selected, time),
+    [meta, selected, time, allPasses, start, live],
   );
-  const d = selected !== null ? view.drivers[selected] : null;
+  const info = selected !== null ? view.drivers[selected] : null;
   const neutral = useMemo(() => neutralisedPeriods(meta.raceControl), [meta.raceControl]);
-  const racePace = useRacePace(meta, tab === "pace", selected, t, neutral);
-  const gaps = useGapStory(meta, tab === "gaps", selected, t, allPasses, neutral);
-  const laps = useLapComparison(meta, tab === "laps" || tab === "corners", selected, t, telemetry, version);
+  const racePace = useRacePace(meta, tab === "pace", selected, time, neutral);
+  const gaps = useGapStory(meta, tab === "gaps", selected, time, allPasses, neutral);
+  const laps = useLapComparison(meta, tab === "laps" || tab === "corners", selected, time, telemetry, version);
   const corners = useCorners(meta, tab === "laps" || tab === "corners", tab === "corners", laps.traces);
 
   return (
     <section className={panelClass(styles.panel)} id="driver-focus" aria-labelledby="driver-focus-title">
       <div className="split">
         <h2 id="driver-focus-title">Driver focus</h2>
-        {d && (
+        {info && (
           <div className={styles.driver}>
-            <TeamBar colour={d.colour} height={18} />
-            <strong>#{d.number} {d.code}</strong> <span className="muted">{d.name}{d.team ? ` · ${d.team}` : ""}</span>
+            <TeamBar colour={info.colour} height={18} />
+            <strong>#{info.number} {info.code}</strong> <span className="muted">{info.name}{info.team ? ` · ${info.team}` : ""}</span>
           </div>
         )}
       </div>
@@ -85,8 +85,8 @@ export function DriverPanel({
         <>
           {tabs.length > 1 && (
             <div role="group" aria-label="Driver focus view" className={styles.tabs}>
-              {tabs.map((x) => (
-                <button key={x.id} className={buttonClass("tab")} aria-pressed={x.id === tab} onClick={() => setTab(x.id)}>{x.label}</button>
+              {tabs.map((option) => (
+                <button key={option.id} className={buttonClass("tab")} aria-pressed={option.id === tab} onClick={() => setTab(option.id)}>{option.label}</button>
               ))}
             </div>
           )}
@@ -96,10 +96,10 @@ export function DriverPanel({
             <LapCompareTab
               options={laps.options}
               driver={selected}
-              a={laps.lapA}
-              b={laps.lapB}
-              onA={laps.setLapA}
-              onB={laps.setLapB}
+              lapA={laps.lapA}
+              lapB={laps.lapB}
+              onLapA={laps.setLapA}
+              onLapB={laps.setLapB}
               traces={laps.traces}
               sectors={meta.outline ? [meta.outline.s1 / 10, meta.outline.s2 / 10] : null}
               corners={corners.cornerSet?.corners ?? null}
@@ -110,10 +110,10 @@ export function DriverPanel({
             <CornersTab
               options={laps.options}
               driver={selected}
-              a={laps.lapA}
-              b={laps.lapB}
-              onA={laps.setLapA}
-              onB={laps.setLapB}
+              lapA={laps.lapA}
+              lapB={laps.lapB}
+              onLapA={laps.setLapA}
+              onLapB={laps.setLapB}
               traces={laps.traces}
               set={corners.cornerSet}
               year={corners.year}

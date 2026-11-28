@@ -10,26 +10,26 @@ import { RoundTrack } from "./round-track";
 import { RoundAction } from "./round-action";
 
 /** One round of the season: number and dates, name and circuit, its outline, winner, sessions and main button. */
-export function RoundCard({ meeting: m, isNext, now }: { meeting: HomeMeeting; isNext: boolean; now: number }) {
+export function RoundCard({ meeting: meeting, isNext, now }: { meeting: HomeMeeting; isNext: boolean; now: number }) {
   return (
-    <li className={cx(styles.round, m.cancelled && styles.cancelled, isNext && styles.next)}>
+    <li className={cx(styles.round, meeting.cancelled && styles.cancelled, isNext && styles.next)}>
       <div className={styles.head}>
-        <span className={styles.number}>{m.cancelled ? "–" : `R${m.round}`}</span>
-        <time className={styles.dates} dateTime={m.dateStart.slice(0, 10)}>{dateRange(m.dateStart, m.dateEnd)}</time>
+        <span className={styles.number}>{meeting.cancelled ? "–" : `R${meeting.round}`}</span>
+        <time className={styles.dates} dateTime={meeting.dateStart.slice(0, 10)}>{dateRange(meeting.dateStart, meeting.dateEnd)}</time>
       </div>
-      <h3 className={styles.name}>{m.name}</h3>
-      <p className={styles.circuit}>{m.circuit}</p>
-      <RoundTrack meeting={m} isNext={isNext} />
-      {m.cancelled ? (
+      <h3 className={styles.name}>{meeting.name}</h3>
+      <p className={styles.circuit}>{meeting.circuit}</p>
+      <RoundTrack meeting={meeting} isNext={isNext} />
+      {meeting.cancelled ? (
         <Chip>Cancelled</Chip>
       ) : (
         <>
-          {m.winner && <RoundWinner winner={m.winner} />}
+          {meeting.winner && <RoundWinner winner={meeting.winner} />}
           <div className={styles.foot}>
             <ChipRow>
-              {m.sessions.map((s) => <SessionChip key={s.sessionKey} session={s} state={sessionChipState(s, now)} />)}
+              {meeting.sessions.map((session) => <SessionChip key={session.sessionKey} session={session} state={sessionChipState(session, now)} />)}
             </ChipRow>
-            <RoundAction meeting={m} />
+            <RoundAction meeting={meeting} />
           </div>
         </>
       )}

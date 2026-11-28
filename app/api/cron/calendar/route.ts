@@ -24,14 +24,14 @@ export async function GET(req: Request) {
     const sessions: Record<number, number> = {};
     for (const year of years) sessions[year] = await refreshCalendar(year);
     // Upkeep; each part reports its own failure without stopping the others.
-    const attempt = async <T,>(job: () => Promise<T>) => job().catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+    const attempt = async <T,>(job: () => Promise<T>) => job().catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }));
     const standings = await attempt(() => fillStandings(now.getUTCFullYear()));
     const liveCleared = await attempt(clearDownloadedLive);
     const multiviewer = await attempt(retryMultiViewer);
     const home = await attempt(() => refreshSeason(now.getUTCFullYear()));
     const practice = await attempt(() => prunePractice());
     return Response.json({ sessions, standings, liveCleared, multiviewer, home: home ?? "refreshed", practice });
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

@@ -7,8 +7,8 @@ import { MiniTable } from "@/components/molecules/mini-table";
 import { ScrollRegion } from "@/components/molecules/scroll-region";
 
 /** Two laps side by side: lap and sector times, top speed and slowest point, and the differences. */
-export function LapSectorTable({ a, b, ta, tb, nameA, nameB }: { a: LapOption; b: LapOption; ta: LapTrace | null; tb: LapTrace | null; nameA: string; nameB: string }) {
-  const speeds = { a: ta ? topAndMinSpeed(ta) : null, b: tb ? topAndMinSpeed(tb) : null };
+export function LapSectorTable({ lapA, lapB, traceA, traceB, nameA, nameB }: { lapA: LapOption; lapB: LapOption; traceA: LapTrace | null; traceB: LapTrace | null; nameA: string; nameB: string }) {
+  const speeds = { a: traceA ? topAndMinSpeed(traceA) : null, b: traceB ? topAndMinSpeed(traceB) : null };
   return (
     <ScrollRegion label="Lap comparison by sector" inset>
       <MiniTable caption="Lap comparison by sector">
@@ -23,29 +23,29 @@ export function LapSectorTable({ a, b, ta, tb, nameA, nameB }: { a: LapOption; b
         <tbody>
           <tr>
             <th scope="row" className="left">Lap</th>
-            <td className="num">{formatLapTime(a.time)}</td>
-            <td className="num">{formatLapTime(b.time)}</td>
-            <td className="num">{diff(a.time, b.time, (n) => `${n.toFixed(3)} s`)}</td>
+            <td className="num">{formatLapTime(lapA.time)}</td>
+            <td className="num">{formatLapTime(lapB.time)}</td>
+            <td className="num">{diff(lapA.time, lapB.time, (seconds) => `${seconds.toFixed(3)} s`)}</td>
           </tr>
-          {[0, 1, 2].map((i) => (
-            <tr key={i}>
-              <th scope="row" className="left">Sector {i + 1}</th>
-              <td className="num">{formatSector(a.sectors[i])}</td>
-              <td className="num">{formatSector(b.sectors[i])}</td>
-              <td className="num">{diff(a.sectors[i], b.sectors[i], (n) => `${n.toFixed(3)} s`)}</td>
+          {[0, 1, 2].map((sector) => (
+            <tr key={sector}>
+              <th scope="row" className="left">Sector {sector + 1}</th>
+              <td className="num">{formatSector(lapA.sectors[sector])}</td>
+              <td className="num">{formatSector(lapB.sectors[sector])}</td>
+              <td className="num">{diff(lapA.sectors[sector], lapB.sectors[sector], (seconds) => `${seconds.toFixed(3)} s`)}</td>
             </tr>
           ))}
           <tr>
             <th scope="row" className="left">Top speed</th>
             <td className="num">{speeds.a ? `${speeds.a.top} km/h` : "–"}</td>
             <td className="num">{speeds.b ? `${speeds.b.top} km/h` : "–"}</td>
-            <td className="num">{diff(speeds.a?.top ?? null, speeds.b?.top ?? null, (n) => `${n} km/h`)}</td>
+            <td className="num">{diff(speeds.a?.top ?? null, speeds.b?.top ?? null, (speed) => `${speed} km/h`)}</td>
           </tr>
           <tr>
             <th scope="row" className="left">Slowest point</th>
             <td className="num">{speeds.a ? `${speeds.a.min} km/h` : "–"}</td>
             <td className="num">{speeds.b ? `${speeds.b.min} km/h` : "–"}</td>
-            <td className="num">{diff(speeds.a?.min ?? null, speeds.b?.min ?? null, (n) => `${n} km/h`)}</td>
+            <td className="num">{diff(speeds.a?.min ?? null, speeds.b?.min ?? null, (speed) => `${speed} km/h`)}</td>
           </tr>
         </tbody>
       </MiniTable>

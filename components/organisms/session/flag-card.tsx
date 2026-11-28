@@ -7,7 +7,7 @@ import styles from "./flag-card.module.css";
 import { NoCar } from "./no-car";
 import { StoppedCarCard } from "./stopped-car-card";
 
-const sectorList = (f: FlagView) => (f.alsoSectors.length ? `Also shown in sector ${f.alsoSectors.join(", ")}.` : "");
+const sectorList = (flag: FlagView) => (flag.alsoSectors.length ? `Also shown in sector ${flag.alsoSectors.join(", ")}.` : "");
 
 /** A yellow flag: where, since when, and which cars may be involved, with how sure that is. */
 export function FlagCard({ flag, view }: { flag: FlagView; view: StaticView }) {

@@ -5,5 +5,5 @@ import { FIRST_YEAR } from "@/lib/session/catalog";
 export async function GET() {
   await connection();
   const latest = new Date().getUTCFullYear();
-  return Response.json({ years: Array.from({ length: latest - FIRST_YEAR + 1 }, (_, i) => latest - i) });
+  return Response.json({ years: Array.from({ length: latest - FIRST_YEAR + 1 }, (_, index) => latest - index) });
 }

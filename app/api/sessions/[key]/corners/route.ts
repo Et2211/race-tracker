@@ -12,7 +12,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/sessions/[key]/
     // for now (MultiViewer unreachable) is not cached, so the next request tries again.
     const { corners, final } = await circuitCorners(key);
     return Response.json(corners, { headers: { "cache-control": final ? "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400" : "no-store" } });
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

@@ -57,8 +57,8 @@ export function ReplayToolbar({ meta, live, playback, snapshot, targets, target,
         ) : (
           live && <LiveStatusLine status={playback.liveStatus} behind={liveClock.behind} synced={liveClock.synced} following={liveClock.following} onCatchUp={liveClock.toTarget} />
         )}
-        {qualifyingTimer && <QualifyingClockPill clock={qualifyingTimer} prefix={prefix} live={live} t={slowTime} />}
-        {practiceTimer && <PracticeClockPill clock={practiceTimer} name={meta.session.session_name} live={live} t={slowTime} />}
+        {qualifyingTimer && <QualifyingClockPill clock={qualifyingTimer} prefix={prefix} live={live} time={slowTime} />}
+        {practiceTimer && <PracticeClockPill clock={practiceTimer} name={meta.session.session_name} live={live} time={slowTime} />}
         <ToolbarSpacer />
         <SyncControl live={live} points={playback.points} synced={playback.synced} playing={clock.playing} onSync={playback.syncTo} onNudge={playback.nudge} />
       </ToolbarRow>

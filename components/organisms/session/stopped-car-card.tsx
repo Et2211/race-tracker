@@ -7,13 +7,13 @@ const ROLE: Record<StoppedCarView["role"], string> = { first: "STOPPED FIRST", s
 
 /** A car that may be involved: who, why (stopped first, contact…), and the evidence from its data. */
 export function StoppedCarCard({ car, view }: { car: StoppedCarView; view: StaticView }) {
-  const d = view.drivers[car.driver];
+  const info = view.drivers[car.driver];
   return (
     <div className={styles.car}>
       <div className={styles.carHead}>
-        <TeamBar colour={d?.colour ?? "transparent"} />
+        <TeamBar colour={info?.colour ?? "transparent"} />
         <div className={styles.who}>
-          <span className="code">#{car.driver} {d?.code}</span> <span className="name">{d?.name}</span>
+          <span className="code">#{car.driver} {info?.code}</span> <span className="name">{info?.name}</span>
         </div>
         <span className={car.role === "first" || car.role === "stopped" ? styles.tagline : `${styles.tagline} ${styles.taglineOther}`}>{ROLE[car.role]}</span>
       </div>

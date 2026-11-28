@@ -6,7 +6,7 @@ import { HeroNumber } from "@/components/organisms/home/hero-number";
 export function SeasonHero({ year, meetings, standings }: { year: number; meetings: HomeData["meetings"]; standings: HomeData["standings"] }) {
   const champion = standings?.drivers[0] ?? null;
   // Built from separate pieces, as the markup always was (joining them changes the text's rendering slightly).
-  const rounds = meetings.filter((m) => !m.cancelled).length;
+  const rounds = meetings.filter((meeting) => !meeting.cancelled).length;
   return (
     <Hero
       eyebrow={<>{year} season</>}

@@ -24,17 +24,17 @@ export const WatchPanel = memo(function WatchPanel({ view, year, watch, selected
         <p className="note">No close fights right now: every car is more than two seconds from the next.</p>
       ) : (
         <ol className={styles.list}>
-          {watch.battles.map((b) => (
-            <li key={`${b.ahead}-${b.behind}`}>
-              <BattleRow battle={b} view={view} year={year} selected={selected === b.behind} onSelect={onSelect} />
+          {watch.battles.map((battle) => (
+            <li key={`${battle.ahead}-${battle.behind}`}>
+              <BattleRow battle={battle} view={view} year={year} selected={selected === battle.behind} onSelect={onSelect} />
             </li>
           ))}
         </ol>
       )}
       <div className={styles.streams}>
-        {STREAMS.map((s) => (
-          <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" className={styles.stream}>
-            Open {s.name} ↗
+        {STREAMS.map((stream) => (
+          <a key={stream.name} href={stream.href} target="_blank" rel="noopener noreferrer" className={styles.stream}>
+            Open {stream.name} ↗
           </a>
         ))}
       </div>

@@ -14,9 +14,9 @@ import styles from "./race-table.module.css";
 /** The race order: gaps, last-lap sectors and lap time, with cars involved in a flag tagged. Rows slide as the order changes. */
 export const RaceTable = memo(function RaceTable({ view, rows, snapshot, selected, onSelect }: Select & { view: StaticView; rows: RaceRow[]; snapshot: Snapshot }) {
   const body = useRef<HTMLTableSectionElement>(null);
-  useRowFlip(body, rows.map((r) => r.driver).join(","), snapshot.t);
+  useRowFlip(body, rows.map((row) => row.driver).join(","), snapshot.t);
   const tags = new Map<number, string>();
-  for (const f of snapshot.flags) for (const c of f.stopped) if (!tags.has(c.driver) && c.role !== "elsewhere") tags.set(c.driver, c.role === "contact" ? "CONTACT?" : c.role === "named" ? "INVOLVED" : "STOPPED");
+  for (const flag of snapshot.flags) for (const car of flag.stopped) if (!tags.has(car.driver) && car.role !== "elsewhere") tags.set(car.driver, car.role === "contact" ? "CONTACT?" : car.role === "named" ? "INVOLVED" : "STOPPED");
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Race order and splits">
       <table className={`timing ${styles.table}`}>
@@ -38,7 +38,7 @@ export const RaceTable = memo(function RaceTable({ view, rows, snapshot, selecte
               {/* 2026 data sends 0 rather than null for the leader, so the leader is taken from the order. */}
               <td className="num">{row.position === 1 ? "Leader" : row.gap ? formatGap(row.gap) : "–"}</td>
               <td className="num muted">{row.position === 1 ? "—" : row.interval ? formatGap(row.interval) : "–"}</td>
-              {row.sectors.map((s, i) => <td key={i}><SectorTime value={s} mark={row.marks[i]} /></td>)}
+              {row.sectors.map((sector, index) => <td key={index}><SectorTime value={sector} mark={row.marks[index]} /></td>)}
               <td className={`num ${styles.lap}`}>
                 {formatLapTime(row.lapTime)}
                 {row.lapNumber !== null && row.lapNumber !== snapshot.lap - 1 && <span className={`muted ${styles.lapNumber}`}> L{row.lapNumber}</span>}

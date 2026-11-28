@@ -30,12 +30,12 @@ async function Season({ params }: PageProps<"/season/[year]">) {
   let data;
   try {
     data = await getSeasonData(year);
-  } catch (e) {
-    return <LoadError title={`Could not load the ${year} season`} error={e} />;
+  } catch (error) {
+    return <LoadError title={`Could not load the ${year} season`} error={error} />;
   }
   return (
     <>
-      <SeasonTabs years={seasonYears()} current={year} href={(y) => `/season/${y}`} />
+      <SeasonTabs years={seasonYears()} current={year} href={(season) => `/season/${season}`} />
       <section className={panelClass()} aria-labelledby="pace-title">
         <div className="split">
           <h2 id="pace-title">Car pace</h2>

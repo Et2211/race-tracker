@@ -20,7 +20,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/sessions/[key]/
     if (!(await isKnownSession(key))) return unknownSession();
     const meta = await ensureMeta(key);
     return await storedJson(gzipSync(JSON.stringify(meta)), provisional(meta) ? "provisional" : "meta");
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

@@ -12,7 +12,7 @@ import { RaceControlCard } from "./race-control-card";
 /** The driver's session at a glance: the numbers, places gained and lost, pit stops, and race control. */
 export function SummaryTab({ summary, driver, view, laps, kind, live }: { summary: DriverSummary; driver: number; view: StaticView; laps: Lap[]; kind: SessionKind; live: boolean }) {
   const race = kind === "race";
-  const code = (n: number) => view.drivers[n]?.code ?? `#${n}`;
+  const code = (driver: number) => view.drivers[driver]?.code ?? `#${driver}`;
   return (
     <TabBody>
       <Headlines summary={summary} race={race} />
