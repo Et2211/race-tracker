@@ -4,6 +4,7 @@ import { CarPace } from "@/components/organisms/season/car-pace";
 import { TeammateHeadToHead } from "@/components/organisms/season/teammate-head-to-head";
 import { RacecraftTable } from "@/components/organisms/season/racecraft-table";
 import { StewardsRecord } from "@/components/organisms/season/stewards-record";
+import { QualifyingRaceTable } from "@/components/organisms/season/qualifying-race-table";
 import { LoadError } from "@/components/molecules/load-error";
 import { SeasonTabs } from "@/components/molecules/season-tabs";
 import { getSeasonData, seasonYears } from "@/lib/season/data";
@@ -73,6 +74,21 @@ export async function SeasonAnalysis({ params }: PageProps<"/season/[year]">) {
           Limits: passes come from the position feed (a change of order between two cars), which matches OpenF1&apos;s own overtakes list closely but can split or merge
           a few in the lap 1 scramble. A pass within a minute of either car&apos;s pit stop counts as the stop. A car counts as retiring from the start of its final lap, so
           a genuine pass on a car that then broke down that lap counts as a retirement. Races a driver didn&apos;t start aren&apos;t counted. Sprints are left out.
+        </p>
+      </section>
+      <section className={panelClass()} aria-labelledby="quali-race-title">
+        <div className="split">
+          <h2 id="quali-race-title">Qualifying against the race</h2>
+          <span className="muted">From every qualifying and race of {year} so far</span>
+        </div>
+        <p className="note">
+          Where each driver typically qualified, started and finished, and how many places they typically made up from the grid to the flag. Saturday specialists sit
+          higher in qualifying than at the finish; strong racers the other way round.
+        </p>
+        <QualifyingRaceTable data={data.qualifyingRace} year={year} />
+        <p className="note">
+          Limits: the grid is the order at lights out, so grid penalties and pit lane starts are in it. A race not finished counts as a retirement, not in the average
+          finish, so a breakdown doesn&apos;t drag it down; a driver with few finishes has an average from few races (hover a figure for how many). Sprints are left out.
         </p>
       </section>
       <section className={panelClass()} aria-labelledby="stewards-title">
