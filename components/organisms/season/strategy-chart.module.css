@@ -1,0 +1,2 @@
+/* Twenty-odd rows of three-letter codes: wider than the usual chart minimum, so the codes stay readable on a phone (it scrolls sideways). */
+.canvas { min-width: 720px; }
