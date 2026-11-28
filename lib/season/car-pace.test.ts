@@ -4,11 +4,11 @@ import { fixture } from "@/test/fixtures";
 import { bestTime, carPace, ceilingOf, gapPct, lapTime, lineSegments, median, qualifyingDigest, roundTicks, typicalGap, type QualifyingDigest } from "./car-pace";
 
 const digest = (sessionKey: number, times: Record<string, (number | null)[]>): QualifyingDigest => ({
-  version: 1,
+  version: 2,
   sessionKey,
   meetingKey: sessionKey,
   date: "2026-01-01T00:00:00Z",
-  drivers: Object.entries(times).flatMap(([team, ts], teamIndex) => ts.map((best, index) => ({ number: teamIndex * 10 + index, code: `${team.slice(0, 2)}${index}`, team, colour: "#123456", best }))),
+  drivers: Object.entries(times).flatMap(([team, ts], teamIndex) => ts.map((best, index) => ({ number: teamIndex * 10 + index, code: `${team.slice(0, 2)}${index}`, team, colour: "#123456", best, position: null, phases: [best, null, null] }))),
 });
 
 describe("best qualifying time", () => {

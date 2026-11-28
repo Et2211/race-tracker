@@ -1,0 +1,2 @@
+/* One line per round: short cells, the body font with even-width digits. */
+.cell { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
