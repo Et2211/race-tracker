@@ -1,0 +1,15 @@
+/* Every page: centred, padded, a column of masthead, main content and footer. */
+.page {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.main { display: flex; flex-direction: column; gap: inherit; }
+@media (max-width: 640px) {
+  .page { padding: 16px; }
+}

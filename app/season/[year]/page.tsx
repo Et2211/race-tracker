@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CarPaceChart } from "@/components/season/car-pace-chart";
-import { SiteLinks } from "@/components/site-links";
+import { LoadError } from "@/components/molecules/load-error";
+import { SeasonTabs } from "@/components/molecules/season-tabs";
+import { PageMasthead } from "@/components/organisms/page-masthead";
+import { SiteFooter } from "@/components/organisms/site-footer";
+import { PageLayout } from "@/components/templates/page-layout";
 import { getSeasonData, seasonYears } from "@/lib/season/data";
 import { FIRST_YEAR } from "@/lib/session/catalog";
 
@@ -27,20 +30,11 @@ async function Season({ params }: PageProps<"/season/[year]">) {
   try {
     data = await getSeasonData(year);
   } catch (e) {
-    return (
-      <section className="panel" role="alert">
-        <h2>Could not load the {year} season</h2>
-        <p className="note">{e instanceof Error ? e.message : String(e)}</p>
-      </section>
-    );
+    return <LoadError title={`Could not load the ${year} season`} error={e} />;
   }
   return (
     <>
-      <nav aria-label="Season" className="seasons">
-        {seasonYears().map((y) => (
-          <Link key={y} href={`/season/${y}`} className="tab" aria-current={y === year ? "page" : undefined}>{y}</Link>
-        ))}
-      </nav>
+      <SeasonTabs years={seasonYears()} current={year} href={(y) => `/season/${y}`} />
       <section className="panel" aria-labelledby="pace-title">
         <div className="split">
           <h2 id="pace-title">Car pace</h2>
@@ -63,21 +57,10 @@ async function Season({ params }: PageProps<"/season/[year]">) {
 
 export default function Page(props: PageProps<"/season/[year]">) {
   return (
-    <div className="page">
-      <header className="masthead">
-        <div>
-          <Link href="/" className="back">← All sessions</Link>
-          <div className="hd" style={{ color: "var(--red-text)" }}><Link href="/" className="home-link">Speed Trace</Link></div>
-          <h1>Season analysis</h1>
-          <p>How the cars and drivers compared over a whole season, from every session stored.</p>
-        </div>
-      </header>
-      <main className="page-main">
-        <Suspense fallback={<section className="panel" aria-busy="true"><p className="note">Loading the season…</p></section>}>
-          <Season {...props} />
-        </Suspense>
-      </main>
-      <footer className="footer">An unofficial fan site, not affiliated with Formula 1. Data from OpenF1 (CC BY-NC-SA 4.0). <SiteLinks /></footer>
-    </div>
+    <PageLayout masthead={<PageMasthead back title="Season analysis" sub="How the cars and drivers compared over a whole season, from every session stored." />} footer={<SiteFooter />}>
+      <Suspense fallback={<section className="panel" aria-busy="true"><p className="note">Loading the season…</p></section>}>
+        <Season {...props} />
+      </Suspense>
+    </PageLayout>
   );
 }

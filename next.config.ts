@@ -17,7 +17,10 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   turbopack: {
     rules: {
+      // Tailwind runs on the global stylesheet only: passing a component's CSS Module through it,
+      // re-emitted as plain *.css, would turn the module into global CSS and lose its class names.
       "*.css": {
+        condition: { not: { path: /\.module\.css$/ } },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

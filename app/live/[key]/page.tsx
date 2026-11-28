@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLayout } from "@/components/templates/page-layout";
 import { LiveDashboard } from "@/components/dashboard";
 
 async function LiveFromParams({ params }: PageProps<"/live/[key]">) {
@@ -9,7 +10,7 @@ async function LiveFromParams({ params }: PageProps<"/live/[key]">) {
 /** A session while it runs, from OpenF1's real-time feed. */
 export default function Page(props: PageProps<"/live/[key]">) {
   return (
-    <Suspense fallback={<div className="page"><p className="note">Connecting…</p></div>}>
+    <Suspense fallback={<PageLayout><p className="note">Connecting…</p></PageLayout>}>
       <LiveFromParams {...props} />
     </Suspense>
   );

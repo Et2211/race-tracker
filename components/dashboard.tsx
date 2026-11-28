@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { SiteLinks } from "@/components/site-links";
+import { BackLink } from "@/components/atoms/back-link";
+import { PageMasthead } from "@/components/organisms/page-masthead";
+import { SiteFooter } from "@/components/organisms/site-footer";
+import { PageLayout } from "@/components/templates/page-layout";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildSnapshot, buildStatic } from "@/lib/dashboard/snapshot";
 import type { CarDot } from "@/lib/dashboard/model";
@@ -56,9 +58,8 @@ function Shell({ loader, sessionKey, initialTime, onPlayhead, mode }: { loader: 
   const { meta } = loader;
   if (!meta) {
     return (
-      <div className="page">
-        <main className="page-main">
-        <Link href="/" className="back">← All sessions</Link>
+      <PageLayout>
+        <BackLink />
         <section className="panel" aria-live="polite">
           {loader.state.phase === "error" && loader.state.notLive ? (
             <NotLivePanel why={loader.state.notLive} sessionKey={sessionKey} onRetry={loader.retry} />
@@ -76,8 +77,7 @@ function Shell({ loader, sessionKey, initialTime, onPlayhead, mode }: { loader: 
             </>
           )}
         </section>
-        </main>
-      </div>
+      </PageLayout>
     );
   }
   return <Loaded loader={loader} meta={meta} initialTime={initialTime} onPlayhead={onPlayhead} mode={mode} />;
@@ -175,25 +175,30 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
   const scrubText = `${meta.kind === "race" ? (snapshot.beforeStart ? "before the start" : `lap ${snapshot.lap}`) : meta.kind === "practice" ? meta.session.session_name : (currentTarget?.label ?? "before the start")}, ${formatClock(Math.floor(slowT / 10_000) * 10_000)} UTC`;
 
   return (
-    <div className="page">
-      <header className="masthead">
-        <div>
-          <Link href="/" className="back">← All sessions</Link>
-          <div className="hd" style={{ color: "var(--red-text)" }}><Link href="/" className="home-link">Speed Trace</Link></div>
-          <h1>{meta.meeting.meeting_name}</h1>
-          <p>{meta.session.circuit_short_name} · {meta.session.session_name} · {year}</p>
-        </div>
-        <div className="pills" aria-live="polite">
-          {finished ? <span className="pill">Finished</span> : isLive ? <span className="pill live-pill"><span className="live-dot" />Live</span> : <WatchLiveButton session={meta.session} />}
-          {meta.kind === "race" ? <span className="pill">{snapshot.beforeStart ? "Before the start · grid and formation lap" : isLive ? `Lap ${snapshot.lap}` : `Lap ${snapshot.lap} / ${view.totalLaps ?? "?"}`}</span> : currentTarget && <span className="pill">{currentTarget.label}</span>}
-          {snapshot.flags.map((f) => <span key={f.sector} className="pill flag">{f.flag} · Marshal sector {f.sector}</span>)}
-          {snapshot.safetyCar && <span className="pill flag">{snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}</span>}
-          {snapshot.red && <span className="pill red">Red flag · session stopped</span>}
-          {!snapshot.flags.length && !snapshot.safetyCar && !snapshot.red && <span className="pill clear">Track clear</span>}
-        </div>
-      </header>
-
-      <main className="page-main">
+    <PageLayout
+      masthead={
+        <PageMasthead
+          back
+          title={meta.meeting.meeting_name}
+          sub={`${meta.session.circuit_short_name} · ${meta.session.session_name} · ${year}`}
+          aside={
+            <div className="pills" aria-live="polite">
+              {finished ? <span className="pill">Finished</span> : isLive ? <span className="pill live-pill"><span className="live-dot" />Live</span> : <WatchLiveButton session={meta.session} />}
+              {meta.kind === "race" ? <span className="pill">{snapshot.beforeStart ? "Before the start · grid and formation lap" : isLive ? `Lap ${snapshot.lap}` : `Lap ${snapshot.lap} / ${view.totalLaps ?? "?"}`}</span> : currentTarget && <span className="pill">{currentTarget.label}</span>}
+              {snapshot.flags.map((f) => <span key={f.sector} className="pill flag">{f.flag} · Marshal sector {f.sector}</span>)}
+              {snapshot.safetyCar && <span className="pill flag">{snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}</span>}
+              {snapshot.red && <span className="pill red">Red flag · session stopped</span>}
+              {!snapshot.flags.length && !snapshot.safetyCar && !snapshot.red && <span className="pill clear">Track clear</span>}
+            </div>
+          }
+        />
+      }
+      footer={
+        <SiteFooter>
+          Data: OpenF1 (unofficial, not affiliated with Formula 1; CC BY-NC-SA 4.0). Track outline drawn from OpenF1 car positions; marshal-sector limits from MultiViewer circuit data where available. Stopped-car detection is calculated here from car speed and position, not reported by the stewards. Lap data has no deleted-lap flag; laps are removed using race-control deletion messages.
+        </SiteFooter>
+      }
+    >
       <div className="toolbar" role="region" aria-label="Session and replay controls" data-keeps-selection>
         <div className="toolbar-row">
           {!isLive && <SessionPicker label={`${meta.meeting.meeting_name} · ${meta.session.session_name}`} current={pickerCurrent} />}
@@ -398,10 +403,6 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
         <DriverPanel meta={meta} view={view} selected={selected} t={slowT} live={isLive} telemetry={telemetry} version={version} />
       </div>
 
-      </main>
-      <footer className="footer">
-        Data: OpenF1 (unofficial, not affiliated with Formula 1; CC BY-NC-SA 4.0). Track outline drawn from OpenF1 car positions; marshal-sector limits from MultiViewer circuit data where available. Stopped-car detection is calculated here from car speed and position, not reported by the stewards. Lap data has no deleted-lap flag; laps are removed using race-control deletion messages. <SiteLinks />
-      </footer>
-    </div>
+    </PageLayout>
   );
 }

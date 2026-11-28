@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { REPORT_URL } from "@/components/site-links";
+import { REPORT_URL } from "@/components/molecules/site-links";
+import { PageMasthead } from "@/components/organisms/page-masthead";
+import { PageLayout } from "@/components/templates/page-layout";
 
 export const metadata: Metadata = { title: "Privacy · Speed Trace" };
 
 export default function Privacy() {
   return (
-    <div className="page">
-      <header className="masthead">
-        <div>
-          <Link href="/" className="back">← All sessions</Link>
-          <div className="hd" style={{ color: "var(--red-text)" }}><Link href="/" className="home-link">Speed Trace</Link></div>
-          <h1>Privacy</h1>
-        </div>
-      </header>
-      <main className="page-main">
+    <PageLayout masthead={<PageMasthead back title="Privacy" />}>
         <section className="panel prose">
           <p>Speed Trace is an unofficial fan site. It has no accounts and asks you for nothing.</p>
           <h2>What is collected</h2>
@@ -39,7 +32,6 @@ export default function Privacy() {
             <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>.
           </p>
         </section>
-      </main>
-    </div>
+    </PageLayout>
   );
 }

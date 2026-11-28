@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLayout } from "@/components/templates/page-layout";
 import { SessionDashboard } from "@/components/dashboard";
 
 async function SessionFromParams({ params, searchParams }: PageProps<"/session/[key]">) {
@@ -10,7 +11,7 @@ async function SessionFromParams({ params, searchParams }: PageProps<"/session/[
 
 export default function Page(props: PageProps<"/session/[key]">) {
   return (
-    <Suspense fallback={<div className="page"><p className="note">Loading…</p></div>}>
+    <Suspense fallback={<PageLayout><p className="note">Loading…</p></PageLayout>}>
       <SessionFromParams {...props} />
     </Suspense>
   );

@@ -52,26 +52,10 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.page {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-@media (max-width: 640px) {
-  .page { padding: 16px; }
-}
 
 .hd { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .muted { color: var(--muted); }
 
-.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
-.masthead h1 { margin: 4px 0 0; font-family: var(--cond); font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: 0.01em; }
-.masthead p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pill { border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
 .pill.flag { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow); font-weight: 700; }
@@ -151,7 +135,6 @@ a:focus-visible {
 @media (max-width: 640px) {
   .col-map, .col-side, .col-quali, .col-race { flex-basis: 100%; }
   .panel { padding: 16px; }
-  .masthead h1 { font-size: 36px; }
 }
 .split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
 
@@ -212,10 +195,6 @@ a:focus-visible {
 .ideal .total { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 2px; }
 .ideal .parts { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
 .ideal .parts b { color: var(--text); font-family: var(--mono); font-weight: 500; }
-.footer { font-size: 13px; color: var(--muted); line-height: 1.5; padding: 8px 4px 0; }
-.footer a { color: inherit; }
-.footer a:hover { color: var(--text); }
-.site-links { white-space: nowrap; }
 
 /* Season analysis: one small chart per team, and the ranked list above them */
 .multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
@@ -259,10 +238,6 @@ a:focus-visible {
 .prose a { color: var(--red-text); }
 
 /* --- Homepage ------------------------------------------------------------- */
-.seasons { display: flex; flex-wrap: wrap; gap: 8px; }
-.seasons .tab { display: inline-flex; align-items: center; text-decoration: none; }
-.seasons .season-link { margin-left: auto; }
-.seasons .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .hero {
   flex: 1.6 1 560px;
   display: grid;
@@ -323,10 +298,6 @@ a:focus-visible {
 @media (min-width: 640px) { .chart-hit { touch-action: pan-y; } }
 .tooltip { position: absolute; top: 8px; transform: translateX(-50%); background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; min-width: 130px; pointer-events: none; font-size: 13px; }
 .tooltip-row { display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-weight: 700; font-size: 15px; }
-.home-link { color: inherit; text-decoration: none; }
-.home-link:hover { text-decoration: underline; }
-.back { color: var(--muted); font-size: 14px; text-decoration: none; display: inline-block; margin-bottom: 6px; }
-.back:hover { color: var(--text); }
 @media (prefers-reduced-motion: no-preference) {
   .round { transition: border-color 150ms ease, transform 150ms ease; }
   .round:hover { transform: translateY(-2px); border-color: var(--border-strong); }
@@ -391,7 +362,6 @@ a:focus-visible {
 .watch-live:hover { background: rgba(225, 6, 0, 0.25); }
 
 /* The page's main landmark: a real block (display: contents can drop the landmark in some browsers). */
-.page-main { display: flex; flex-direction: column; gap: inherit; }
 .chart-table summary { cursor: pointer; font-size: 14px; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
 .chart-table summary:hover { color: var(--text); }
 .chart-table .scroll { margin-top: 8px; max-height: none; }
