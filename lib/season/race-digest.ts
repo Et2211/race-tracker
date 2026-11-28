@@ -22,6 +22,8 @@ export type RaceDigest = {
   drivers: {
     number: number;
     code: string;
+    /** "Lando Norris". */
+    name: string;
     team: string;
     colour: string;
     /** Classified position; null when not classified (retired, didn't start, disqualified). */
@@ -116,6 +118,7 @@ export function raceDigest(race: RaceInput): RaceDigest {
         return {
           number: result.driver_number,
           code: driver.name_acronym,
+          name: driver.first_name && driver.last_name ? `${driver.first_name} ${driver.last_name}` : driver.full_name,
           team: driver.team_name!,
           colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
           position: status === "finished" ? result.position : null,

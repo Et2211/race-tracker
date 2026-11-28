@@ -45,7 +45,7 @@ describe("racecraft through a season", () => {
     sessionKey: 1,
     meetingKey: 1,
     date: "",
-    drivers: drivers.map((driver) => ({ number: 1, code: "AAA", team: "T", colour: "#123456", position: 1, status: "finished", laps: 50, clean: {}, grid: 1, lapOne: 1, passes: { made: counts(0), lost: counts(0) }, ...driver })),
+    drivers: drivers.map((driver) => ({ number: 1, code: "AAA", name: "A Driver", team: "T", colour: "#123456", position: 1, status: "finished", laps: 50, clean: {}, grid: 1, lapOne: 1, passes: { made: counts(0), lost: counts(0) }, ...driver })),
   });
 
   it("adds up each driver's races, skips races they didn't start, and ranks by net passes on track", () => {

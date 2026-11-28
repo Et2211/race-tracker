@@ -18,6 +18,7 @@ type RaceEntry = RaceDigest["drivers"][number];
 const racer = (number: number, team: string, position: number | null, clean: RaceEntry["clean"], status: RaceEntry["status"] = position === null ? "retired" : "finished"): RaceEntry => ({
   number,
   code: `D${number}`,
+  name: `Driver ${number}`,
   team,
   colour: "#123456",
   position,

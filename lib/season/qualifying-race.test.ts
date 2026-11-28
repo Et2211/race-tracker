@@ -10,6 +10,7 @@ const qualifier = (number: number, position: number | null): QualifyingEntry => 
 const racer = (number: number, grid: number | null, position: number | null, status: RaceEntry["status"] = position === null ? "retired" : "finished"): RaceEntry => ({
   number,
   code: `D${number}`,
+  name: `Driver ${number}`,
   team: "T",
   colour: "#123456",
   position,

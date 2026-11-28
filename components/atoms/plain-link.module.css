@@ -1,0 +1,5 @@
+@layer atoms {
+  /* A link that looks like the text around it until pointed at: names in tables. */
+  .link { color: inherit; text-decoration: none; }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+}

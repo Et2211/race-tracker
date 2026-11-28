@@ -1,6 +1,8 @@
 import type { BestStop, PitCrews } from "@/lib/season/pit-crews";
 import { tenths } from "@/lib/season/pit-crews-words";
+import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { teamHref } from "@/lib/season/links";
 import { ScrollRegion } from "@/components/molecules/scroll-region";
 import styles from "./pit-crews-table.module.css";
 
@@ -30,7 +32,7 @@ export function PitCrewsTable({ pitCrews, year }: { pitCrews: PitCrews; year: nu
               <th scope="row" className="left">
                 <span className={styles.team}>
                   <TeamBar colour={team.colour} height={14} />
-                  {team.team}
+                  <PlainLink href={teamHref(year, team.team)}>{team.team}</PlainLink>
                 </span>
               </th>
               <td className="num">{team.stops}</td>

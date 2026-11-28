@@ -1,6 +1,8 @@
 import type { QualifyingRace } from "@/lib/season/qualifying-race";
 import { averageChange, averagePlace } from "@/lib/season/qualifying-race-words";
+import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { driverHref } from "@/lib/season/links";
 import { DivergingBar } from "@/components/molecules/diverging-bar";
 import { ScrollRegion } from "@/components/molecules/scroll-region";
 import styles from "./qualifying-race-table.module.css";
@@ -29,7 +31,7 @@ export function QualifyingRaceTable({ data, year }: { data: QualifyingRace; year
               <th scope="row" className="left">
                 <span className={styles.driver}>
                   <TeamBar colour={driver.colour} height={14} />
-                  <span className="code" title={driver.team}>{driver.code}</span>
+                  <PlainLink href={driverHref(year, driver.number)} className="code" title={`${driver.team}: their season`}>{driver.code}</PlainLink>
                 </span>
               </th>
               <td className="num" title={`${driver.qualifying.count} qualifying sessions`}>{averagePlace(driver.qualifying.average)}</td>
