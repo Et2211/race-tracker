@@ -1,0 +1,10 @@
+@layer molecules {
+  /* "7 ▬▬▬▬▬▭▭ 3": the counts, and a bar split between them. */
+  .score { display: grid; grid-template-columns: 2ch minmax(60px, 1fr) 2ch; align-items: center; gap: 8px; }
+  .first { text-align: right; }
+  .second { text-align: left; }
+  .bar {
+    height: 8px; border-radius: 4px; overflow: hidden; background: var(--border-strong); display: flex;
+    & span { display: block; height: 100%; }
+  }
+}
