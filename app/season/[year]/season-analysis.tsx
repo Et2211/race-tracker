@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CarPace } from "@/components/organisms/season/car-pace";
 import { TeammateHeadToHead } from "@/components/organisms/season/teammate-head-to-head";
+import { RacecraftTable } from "@/components/organisms/season/racecraft-table";
 import { LoadError } from "@/components/molecules/load-error";
 import { SeasonTabs } from "@/components/molecules/season-tabs";
 import { getSeasonData, seasonYears } from "@/lib/season/data";
@@ -55,6 +56,22 @@ export async function SeasonAnalysis({ params }: PageProps<"/season/[year]">) {
           Limits: clean laps leave out lap 1, pit laps, safety car, VSC and red flag laps, laps over 7% off a driver&apos;s best and deleted laps; a race needs five such laps
           shared on the same compound for a pace gap, and the same compound can still be a different age. A retirement counts as finishing behind, whatever caused it. The
           typical gaps are medians over the rounds with a gap. Sprints are left out.
+        </p>
+      </section>
+      <section className={panelClass()} aria-labelledby="racecraft-title">
+        <div className="split">
+          <h2 id="racecraft-title">Racecraft</h2>
+          <span className="muted">From every race of {year} so far</span>
+        </div>
+        <p className="note">
+          Places gained on lap 1 (from the grid to the end of the opening lap), then every change of place through the races, split by why: passes on track, places
+          changed around pit stops (strategy rather than racing), and places gained from cars retiring. Net is passes on track made minus lost.
+        </p>
+        <RacecraftTable racecraft={data.racecraft} year={year} />
+        <p className="note">
+          Limits: passes come from the position feed (a change of order between two cars), which matches OpenF1&apos;s own overtakes list closely but can split or merge
+          a few in the lap 1 scramble. A pass within a minute of either car&apos;s pit stop counts as the stop. A car counts as retiring from the start of its final lap, so
+          a genuine pass on a car that then broke down that lap counts as a retirement. Races a driver didn&apos;t start aren&apos;t counted. Sprints are left out.
         </p>
       </section>
     </>

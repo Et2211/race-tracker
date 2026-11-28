@@ -1,0 +1,6 @@
+@layer molecules {
+  /* A bar from the centre line: right for a gain, left for a loss. */
+  .track { position: relative; display: block; height: 8px; min-width: 80px; background: var(--inset); border-radius: 4px; }
+  .centre { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border-strong); }
+  .bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+}
