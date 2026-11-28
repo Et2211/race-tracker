@@ -1,5 +1,7 @@
 import type { DriverStewards } from "@/lib/season/stewards";
+import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { driverHref } from "@/lib/season/links";
 import { ScrollRegion } from "@/components/molecules/scroll-region";
 import styles from "./stewards-driver-table.module.css";
 
@@ -27,7 +29,7 @@ export function StewardsDriverTable({ drivers, year }: { drivers: DriverStewards
               <th scope="row" className="left">
                 <span className={styles.driver}>
                   <TeamBar colour={driver.colour} height={14} />
-                  <span className="code" title={driver.team}>{driver.code}</span>
+                  <PlainLink href={driverHref(year, driver.number)} className="code" title={`${driver.team}: their season`}>{driver.code}</PlainLink>
                 </span>
               </th>
               <td className="num">{driver.incidents}</td>

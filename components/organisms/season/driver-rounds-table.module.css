@@ -1,0 +1,4 @@
+.table { min-width: 640px; }
+/* The stewards' column: words, set apart from the figures before it (scoped to beat .timing's padding). */
+:global(.timing) td.cell { white-space: nowrap; font-size: 13px; padding-left: 20px; }
+:global(.timing) th.cell { padding-left: 20px; }

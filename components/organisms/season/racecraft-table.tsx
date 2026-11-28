@@ -1,6 +1,8 @@
 import { netTrack, type Racecraft } from "@/lib/season/racecraft";
 import { signedAverage, signedCount } from "@/lib/season/racecraft-words";
+import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { driverHref } from "@/lib/season/links";
 import { DivergingBar } from "@/components/molecules/diverging-bar";
 import { ScrollRegion } from "@/components/molecules/scroll-region";
 import styles from "./racecraft-table.module.css";
@@ -30,7 +32,7 @@ export function RacecraftTable({ racecraft, year }: { racecraft: Racecraft; year
               <th scope="row" className="left">
                 <span className={styles.driver}>
                   <TeamBar colour={driver.colour} height={14} />
-                  <span className="code" title={driver.team}>{driver.code}</span>
+                  <PlainLink href={driverHref(year, driver.number)} className="code" title={`${driver.team}: their season`}>{driver.code}</PlainLink>
                 </span>
               </th>
               <td className="num">{driver.races}</td>

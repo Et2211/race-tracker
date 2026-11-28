@@ -8,20 +8,20 @@ import { panelClass } from "@/components/atoms/panel";
 export function AnalysisSection({ id, title, source, intro, limits, children }: {
   id: string;
   title: React.ReactNode;
-  source: React.ReactNode;
-  intro: React.ReactNode;
-  limits: React.ReactNode;
+  source?: React.ReactNode;
+  intro?: React.ReactNode;
+  limits?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section className={panelClass()} aria-labelledby={id}>
       <div className="split">
         <h2 id={id}>{title}</h2>
-        <span className="muted">{source}</span>
+        {source && <span className="muted">{source}</span>}
       </div>
-      <p className="note">{intro}</p>
+      {intro && <p className="note">{intro}</p>}
       {children}
-      <p className="note">{limits}</p>
+      {limits && <p className="note">{limits}</p>}
     </section>
   );
 }

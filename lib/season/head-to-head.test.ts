@@ -18,6 +18,7 @@ type RaceEntry = RaceDigest["drivers"][number];
 const racer = (number: number, team: string, position: number | null, clean: RaceEntry["clean"], status: RaceEntry["status"] = position === null ? "retired" : "finished"): RaceEntry => ({
   number,
   code: `D${number}`,
+  name: `Driver ${number}`,
   team,
   colour: "#123456",
   position,
@@ -92,7 +93,7 @@ describe("race head-to-head", () => {
 describe("a season of head-to-heads", () => {
   it("tallies each pairing and keeps a mid-season swap as its own pairing", () => {
     const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 2, sessionKey: 1, meetingKey: 1, date: "", drivers });
-    const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 2, sessionKey: 2, meetingKey: 1, date: "", drivers });
+    const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 3, sessionKey: 2, meetingKey: 1, date: "", drivers });
     const result = headToHead([
       { round: 1, label: "A", qualifying: quali([qualifier(1, "T", 1, [80, 79, 78]), qualifier(2, "T", 2, [80.5, 79.4, 78.3])]), race: race([racer(1, "T", 2, {}), racer(2, "T", 1, {})]) },
       { round: 2, label: "B", qualifying: quali([qualifier(1, "T", 3, [80, 79, 78.2]), qualifier(2, "T", 2, [80, 79, 78.1])]), race: null },

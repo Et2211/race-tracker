@@ -13,7 +13,7 @@ export function StewardsRecord({ stewards, year }: { stewards: Stewards; year: n
       <StewardsDriverTable drivers={stewards.drivers} year={year} />
       <div className={styles.columns}>
         <InsetCard title="By team">
-          <StewardsTeamTable teams={stewards.teams} />
+          <StewardsTeamTable teams={stewards.teams} year={year} />
         </InsetCard>
         <InsetCard title="Every penalty">
           <PenaltyList penalties={stewards.penalties} />

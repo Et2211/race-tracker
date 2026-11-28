@@ -405,3 +405,32 @@ test("the season page's tabs show one analysis at a time, each with its own addr
   await expect(page.getByRole("heading", { level: 2, name: "Car pace" })).toBeVisible();
 });
 
+test("a driver's and a team's season pages, reached from the season tables", async ({ page }) => {
+  await page.goto("/season/2026?view=racecraft");
+  await page.getByRole("link", { name: "NOR", exact: true }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/driver\/1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Lando Norris" })).toBeVisible();
+  // Madrid: pole, first on the grid, third at the flag.
+  const madrid = page.getByRole("region", { name: "NOR, round by round" }).getByRole("row", { name: /R1 Madring/ });
+  await expect(madrid).toContainText("P1");
+  await expect(madrid).toContainText("P3");
+  await expect(page.getByRole("heading", { level: 3, name: "McLaren: NOR and PIA" })).toBeVisible();
+  let results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((violation) => `driver ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  // The team, from the driver's page.
+  await page.getByRole("link", { name: "McLaren", exact: true }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/team\/mclaren$/);
+  await expect(page.getByRole("heading", { level: 1, name: "McLaren" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Oscar Piastri/ })).toBeVisible();
+  results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((violation) => `team ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  // Back to the analysis.
+  await page.getByRole("link", { name: "← 2026 season analysis" }).click();
+  await expect(page).toHaveURL(/\/season\/2026$/);
+  // A driver or team that didn't take part: not found.
+  await page.goto("/season/2026/driver/999");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.goto("/season/2026/team/no-such-team");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
+
