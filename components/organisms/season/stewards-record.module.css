@@ -1,0 +1,2 @@
+/* Teams beside the list of decisions, one under the other when narrow. */
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }

@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { CarPace } from "@/components/organisms/season/car-pace";
 import { TeammateHeadToHead } from "@/components/organisms/season/teammate-head-to-head";
 import { RacecraftTable } from "@/components/organisms/season/racecraft-table";
+import { StewardsRecord } from "@/components/organisms/season/stewards-record";
 import { LoadError } from "@/components/molecules/load-error";
 import { SeasonTabs } from "@/components/molecules/season-tabs";
 import { getSeasonData, seasonYears } from "@/lib/season/data";
@@ -72,6 +73,22 @@ export async function SeasonAnalysis({ params }: PageProps<"/season/[year]">) {
           Limits: passes come from the position feed (a change of order between two cars), which matches OpenF1&apos;s own overtakes list closely but can split or merge
           a few in the lap 1 scramble. A pass within a minute of either car&apos;s pit stop counts as the stop. A car counts as retiring from the start of its final lap, so
           a genuine pass on a car that then broke down that lap counts as a retirement. Races a driver didn&apos;t start aren&apos;t counted. Sprints are left out.
+        </p>
+      </section>
+      <section className={panelClass()} aria-labelledby="stewards-title">
+        <div className="split">
+          <h2 id="stewards-title">Stewards&apos; record</h2>
+          <span className="muted">From race control in every qualifying and race of {year} so far</span>
+        </div>
+        <p className="note">
+          What race control said about each driver: incidents the stewards noted or investigated and how they ended, penalty decisions, black and white flags, and laps
+          deleted (mostly for track limits). Each is counted once, though race control announces most of them several times.
+        </p>
+        <StewardsRecord stewards={data.stewards} year={year} />
+        <p className="note">
+          Limits: an incident counts once per car named, and as penalised only when a decision names that car at the same time stamp. Decisions published after a
+          session (or after the data was stored) aren&apos;t in race control, so some incidents show no decision. Reprimands count as penalties. Practice and sprints
+          are left out.
         </p>
       </section>
     </>
