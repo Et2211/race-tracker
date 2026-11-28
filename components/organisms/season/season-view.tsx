@@ -1,6 +1,7 @@
 import type { SeasonData } from "@/lib/season/data";
 import type { SeasonView as View } from "@/lib/season/views";
 import { CarPaceSection } from "./car-pace-section";
+import { PitStopsSection } from "./pit-stops-section";
 import { QualifyingRaceSection } from "./qualifying-race-section";
 import { RacecraftSection } from "./racecraft-section";
 import { StewardsSection } from "./stewards-section";
@@ -15,6 +16,8 @@ export function SeasonView({ view, data, year }: { view: View; data: SeasonData;
       return <RacecraftSection data={data} year={year} />;
     case "qualifying":
       return <QualifyingRaceSection data={data} year={year} />;
+    case "pits":
+      return <PitStopsSection data={data} year={year} />;
     case "stewards":
       return <StewardsSection data={data} year={year} />;
     default:
