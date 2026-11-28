@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CarPaceChart } from "@/components/season/car-pace-chart";
+import { CarPace } from "@/components/organisms/season/car-pace";
 import { LoadError } from "@/components/molecules/load-error";
 import { SeasonTabs } from "@/components/molecules/season-tabs";
 import { PageMasthead } from "@/components/organisms/page-masthead";
@@ -45,7 +45,7 @@ async function Season({ params }: PageProps<"/season/[year]">) {
           How far each team&apos;s fastest car was behind the fastest car in qualifying, round by round. Zero is the fastest car; lower down is slower. Times are the official
           classification&apos;s best of Q1, Q2 and Q3.
         </p>
-        <CarPaceChart pace={data.pace} year={year} />
+        <CarPace pace={data.pace} year={year} />
         <p className="note">
           Limits: a team knocked out in Q1 or Q2 set its time on a slower track than the Q3 runners, and rain or a red flag can leave some teams several percent back (those
           rounds are marked ▼ where they leave the scale). The typical gap is the median, so one such round doesn&apos;t move it. A car disqualified or left out of the

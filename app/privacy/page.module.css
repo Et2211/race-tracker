@@ -1,0 +1,8 @@
+/* Plain text */
+.prose {
+  max-width: 70ch; font-size: 15px; line-height: 1.6;
+  & h2 { margin: 8px 0 0; font-family: var(--cond); font-size: 22px; }
+  & p, & ul { margin: 0; }
+  & ul { padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; }
+  & a { color: var(--red-text); }
+}

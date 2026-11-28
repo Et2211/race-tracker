@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Driver, SessionResult } from "@/lib/openf1/types";
 import { fixture } from "@/test/fixtures";
-import { bestTime, carPace, ceilingOf, median, qualifyingDigest, roundTicks, type QualifyingDigest } from "./car-pace";
+import { bestTime, carPace, ceilingOf, gapPct, lapTime, lineSegments, median, qualifyingDigest, roundTicks, typicalGap, type QualifyingDigest } from "./car-pace";
 
 const digest = (sessionKey: number, times: Record<string, (number | null)[]>): QualifyingDigest => ({
   version: 1,
@@ -76,5 +76,21 @@ describe("the large chart's scale", () => {
     expect(roundTicks(4, 4)).toEqual([0, 1, 2, 3, 4]);
     expect(roundTicks(4.5, 4)).toEqual([0, 1, 2, 3, 4]);
     expect(roundTicks(1.5, 4)).toEqual([0, 0.5, 1, 1.5]);
+  });
+});
+
+describe("car pace in words", () => {
+  it("formats gaps, lap times and a team's season", () => {
+    expect(gapPct(0.256)).toBe("0.26%");
+    expect(gapPct(1.24)).toBe("1.2%");
+    expect(lapTime(91.824)).toBe("1:31.824");
+    expect(lapTime(68.9)).toBe("1:08.900");
+    expect(typicalGap({ median: 0 })).toBe("typically fastest");
+    expect(typicalGap({ median: 0.37 })).toBe("typically 0.37% back");
+    expect(typicalGap({ median: null })).toBe("no times");
+  });
+
+  it("breaks a line where a round is missing", () => {
+    expect(lineSegments([1, 2, null, 3], (i) => i * 10, (v) => v)).toEqual(["0.0,1.0 10.0,2.0", "30.0,3.0"]);
   });
 });

@@ -364,17 +364,17 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await expect(page.getByRole("heading", { name: "Car pace" })).toBeVisible();
   // The recorded fixtures hold two qualifying sessions (Madrid and São Paulo): eleven teams, ranked.
   await expect(page.getByRole("list", { name: /Typical gap to the fastest car/ }).getByRole("listitem")).toHaveCount(11);
-  await expect(page.locator("figure.multiple")).toHaveCount(11);
+  await expect(page.locator("[data-team-chart]")).toHaveCount(11);
   // Pointing at a round reads it out below the chart without changing any chart's height.
-  const heights = () => page.locator("figure.multiple").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const heights = () => page.locator("[data-team-chart]").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   const before = await heights();
-  await page.locator("figure.multiple").first().scrollIntoViewIfNeeded();
-  const hit = await page.locator("figure.multiple").first().locator("rect[data-chart-hit]").boundingBox();
+  await page.locator("[data-team-chart]").first().scrollIntoViewIfNeeded();
+  const hit = await page.locator("[data-team-chart]").first().locator("rect[data-chart-hit]").boundingBox();
   await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
-  await expect(page.locator("figure.multiple").first().getByRole("status")).toContainText(/R2 · /);
+  await expect(page.locator("[data-team-chart]").first().getByRole("status")).toContainText(/R2 · /);
   expect(await heights()).toEqual(before);
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
-  const first = await page.locator("figure.multiple .multiple-name").first().innerText();
+  const first = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();
   const dialog = page.getByRole("dialog", { name: first });
   await expect(dialog).toBeVisible();

@@ -1,0 +1,9 @@
+/* The drawing area: as narrow as the panel allows in the small charts; readable width, scrolling
+   sideways on a phone, in the dialog. */
+.small { min-width: 0; }
+.large { min-width: 720px; }
+/* A fixed line, so pointing at a round never changes the chart's height (or its neighbours'). */
+.readout {
+  margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  & :global(.num) { font-size: inherit; line-height: inherit; }
+}

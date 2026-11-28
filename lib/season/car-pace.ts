@@ -126,3 +126,26 @@ export function roundTicks(ceiling: number, most: number): number[] {
   for (let t = 0; t <= ceiling + 1e-9; t += step) out.push(Number(t.toFixed(2)));
   return out;
 }
+
+/** A gap as a %: two decimals under 1 %, one above. */
+export const gapPct = (g: number) => `${g < 0.995 ? g.toFixed(2) : g.toFixed(1)}%`;
+
+/** A lap time, m:ss.sss. */
+export const lapTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0")}`;
+
+/** A team's season in words: "typically fastest", "typically 0.26% back", "no times". */
+export const typicalGap = (t: Pick<TeamPace, "median">) => (t.median === null ? "no times" : t.median === 0 ? "typically fastest" : `typically ${gapPct(t.median)} back`);
+
+/** Line segments through the values that exist, as SVG points; a missing value breaks the line. */
+export function lineSegments(values: (number | null)[], x: (i: number) => number, y: (v: number) => number): string[] {
+  const out: string[] = [];
+  let run: string[] = [];
+  values.forEach((v, i) => {
+    if (v === null) {
+      if (run.length) out.push(run.join(" "));
+      run = [];
+    } else run.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  });
+  if (run.length) out.push(run.join(" "));
+  return out;
+}

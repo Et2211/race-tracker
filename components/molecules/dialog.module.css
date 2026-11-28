@@ -1,0 +1,9 @@
+@layer molecules {
+  /* A panel near full size, over the page. */
+  .dialog { margin: auto; width: min(1100px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); }
+  .dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+  .body { padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .head h3 { margin: 0; font-size: 20px; }
+  .close { margin-left: auto; }
+}
