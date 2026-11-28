@@ -374,3 +374,33 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await page.goto("/season/1999");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
+
+test("the season page's tabs show one analysis at a time, each with its own address, and keep it across years", async ({ page }) => {
+  await page.goto("/season/2026");
+  const tabs = page.getByRole("navigation", { name: "Season analysis" });
+  await expect(tabs.getByRole("link", { name: "Car pace" })).toHaveAttribute("aria-current", "page");
+  const views: [string, RegExp, string][] = [
+    ["Teammates", /view=teammates$/, "Teammate head-to-head"],
+    ["Racecraft", /view=racecraft$/, "Racecraft"],
+    ["Qualifying vs race", /view=qualifying$/, "Qualifying against the race"],
+    ["Stewards", /view=stewards$/, "Stewards' record"],
+    ["Car pace", /\/season\/2026$/, "Car pace"],
+  ];
+  for (const [tab, address, heading] of views) {
+    await tabs.getByRole("link", { name: tab }).click();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1); // one analysis at a time
+    await expect(tabs.getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations.map((violation) => `${tab} ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  }
+  // Another year keeps the view.
+  await tabs.getByRole("link", { name: "Racecraft" }).click();
+  await page.getByRole("navigation", { name: "Season" }).getByRole("link", { name: "2025" }).click();
+  await expect(page).toHaveURL(/\/season\/2025\?view=racecraft$/);
+  // An unknown view shows car pace.
+  await page.goto("/season/2026?view=nonsense");
+  await expect(page.getByRole("heading", { level: 2, name: "Car pace" })).toBeVisible();
+});
+
