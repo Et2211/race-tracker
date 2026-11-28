@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import type { NotLive } from "@/lib/live/not-live";
 import { useNow } from "@/lib/hooks/use-now";
 import { buttonClass } from "@/components/atoms/button";
+import styles from "./live-status.module.css";
 
 /** A time in the viewer's own time zone, with the day when it is not today. */
 function when(ms: number, now: number): string {
@@ -37,7 +38,7 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
       <>
         <h2>This session has ended</h2>
         <p className="note">{replayReady ? "Opening the replay…" : now !== null ? `The replay will be ready at ${when(why.replayAt, now)}. This page will open it then.` : ""}</p>
-        <Link href="/" className={buttonClass("tab")} style={{ alignSelf: "flex-start" }}>← All sessions</Link>
+        <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
       </>
     );
   }
@@ -46,14 +47,14 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
       <>
         <h2>This session hasn&apos;t started yet</h2>
         <p className="note">{now !== null ? `Live timing opens at ${when(why.opensAt, now)}, 20 minutes before the start. This page will connect by itself.` : ""}</p>
-        <Link href="/" className={buttonClass("tab")} style={{ alignSelf: "flex-start" }}>← All sessions</Link>
+        <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
       </>
     );
   }
   return (
     <>
       <h2>This session isn&apos;t live right now</h2>
-      <Link href="/" className={buttonClass("tab")} style={{ alignSelf: "flex-start" }}>← All sessions</Link>
+      <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
     </>
   );
 }
@@ -62,7 +63,7 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
 export function FinishedLine({ sessionKey, replayAt }: { sessionKey: number; replayAt: number }) {
   const now = useNow(10_000);
   return (
-    <div role="status" className="live-status off">
+    <div role="status" className={styles.status}>
       <strong>Session finished</strong>
       {now !== null && (now >= replayAt ? (
         <Link href={`/session/${sessionKey}`} className={buttonClass("seg")}>Watch the replay →</Link>

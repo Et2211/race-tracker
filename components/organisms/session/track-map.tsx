@@ -5,6 +5,7 @@ const SECTOR_COLOURS = ["var(--s1)", "var(--s2)", "var(--s3)"];
 
 type Props = { view: StaticView; map: TrackMapModel; circuit: string; snapshot: Snapshot; cars: CarDot[]; selected: number | null; onSelect: (driver: number) => void };
 
+/** The circuit in its three timing sectors, with flags, stopped cars and every car where it is now; a car selects its driver. */
 export function TrackMap({ view, map, circuit, snapshot, cars: dots, selected, onSelect }: Props) {
   const stopped = new Set(snapshot.flags.flatMap((f) => f.stopped.filter((c) => c.role === "first" || c.role === "stopped").map((c) => c.driver)));
   const placed = snapshot.flags.filter((f) => f.placement.known);
@@ -61,19 +62,5 @@ export function TrackMap({ view, map, circuit, snapshot, cars: dots, selected, o
         );
       })}
     </svg>
-  );
-}
-
-export function MapLegend() {
-  return (
-    <div className="legend">
-      <span><i className="key-line" style={{ background: "var(--s1)" }} />Sector 1</span>
-      <span><i className="key-line" style={{ background: "var(--s2)" }} />Sector 2</span>
-      <span><i className="key-line" style={{ background: "var(--s3)" }} />Sector 3</span>
-      <span><i className="key-line" style={{ height: 8, background: "repeating-linear-gradient(90deg, var(--yellow) 0 5px, transparent 5px 8px)" }} />Flagged sector</span>
-      <span><i className="key-dot" style={{ background: "var(--dot)", border: "3px solid var(--yellow)" }} />Stopped car</span>
-      <span><i className="key-dot" style={{ width: 14, height: 14, border: "2px solid var(--red)" }} />Selected driver</span>
-      <span><i className="key-dot" style={{ background: "var(--dot)", border: "2px solid var(--muted)" }} />Team colour</span>
-    </div>
   );
 }

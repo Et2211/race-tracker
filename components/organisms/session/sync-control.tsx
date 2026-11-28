@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { SyncPoint } from "@/lib/replay/sync";
 import { buttonClass, buttonGroupClass } from "@/components/atoms/button";
+import styles from "./sync-control.module.css";
 
 type Props = {
   /** Live: the dashboard holds itself behind real time instead of jumping in a replay. */
@@ -26,10 +27,10 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
   const point = points.find((p) => p.id === choice) ?? points[0];
 
   return (
-    <details className="sync">
+    <details className={styles.sync}>
       <summary className={buttonClass("tab")}>{synced ? "Synced to video" : "Sync to video"}</summary>
-      <div className="sync-body">
-        <p className="note" style={{ margin: 0 }}>
+      <div className={styles.body}>
+        <p className="note">
           {live ? (
             <>
               Watching on TV or a stream? Pick a moment, press <strong>Now</strong> when you see it, and the dashboard stays in step with your video.
@@ -40,28 +41,28 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
             </>
           )}
         </p>
-        <div className="sync-row">
-          <label htmlFor="sync-point" className="muted" style={{ fontSize: 14 }}>Moment</label>
+        <div className={styles.row}>
+          <label htmlFor="sync-point" className={`muted ${styles.label}`}>Moment</label>
           <select id="sync-point" className={buttonClass("picker")} value={point.id} onChange={(e) => setChoice(e.target.value)}>
             {points.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
-          <button className="sync-now" onClick={() => onSync(point)}>Now</button>
+          <button className={styles.now} onClick={() => onSync(point)}>Now</button>
         </div>
         {synced && (
-          <div className="sync-row" role="group" aria-label="Fine-tune the sync">
-            <span role="status" className="muted" style={{ fontSize: 14 }}>
+          <div className={styles.row} role="group" aria-label="Fine-tune the sync">
+            <span role="status" className={`muted ${styles.label}`}>
               Synced at {synced.short}
               {playing ? "." : ": paused. Press Play here when you resume the video."}
             </span>
-            <span className="sync-nudge">
-              <span className="muted" style={{ fontSize: 14 }}>{live ? "Dashboard" : "Replay"} ahead of the video?</span>
+            <span className={styles.nudge}>
+              <span className={`muted ${styles.label}`}>{live ? "Dashboard" : "Replay"} ahead of the video?</span>
               <span className={buttonGroupClass}>
                 <button className={buttonClass("seg")} onClick={() => onNudge(-5000)}>−5 s</button>
                 <button className={buttonClass("seg")} onClick={() => onNudge(-500)}>−0.5 s</button>
               </span>
             </span>
-            <span className="sync-nudge">
-              <span className="muted" style={{ fontSize: 14 }}>Behind?</span>
+            <span className={styles.nudge}>
+              <span className={`muted ${styles.label}`}>Behind?</span>
               <span className={buttonGroupClass}>
                 <button className={buttonClass("seg")} onClick={() => onNudge(500)}>+0.5 s</button>
                 <button className={buttonClass("seg")} onClick={() => onNudge(5000)}>+5 s</button>

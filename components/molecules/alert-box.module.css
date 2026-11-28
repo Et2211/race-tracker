@@ -1,0 +1,7 @@
+@layer molecules {
+  .box { box-sizing: border-box; }
+  @media (prefers-reduced-motion: no-preference) { .box { transition: border-color 300ms ease; } }
+  .body { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+  /* The headline: "Session stopped", "Marshal sector 7". */
+  .title { font-family: var(--cond); font-size: 30px; font-weight: 600; line-height: 1.1; }
+}

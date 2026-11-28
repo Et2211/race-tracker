@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { memo, useEffect, useId, useState } from "react";
 import { FIRST_YEAR, type Catalog } from "@/lib/session/catalog";
 import { buttonClass } from "@/components/atoms/button";
+import styles from "./session-picker.module.css";
 
 /** "Sat 22 Nov, 04:00 UTC". UTC so the server and every viewer agree. */
 const formatWhen = (iso: string) => {
@@ -61,12 +62,12 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
   const session = sessions.find((s) => s.sessionKey === sessionKey) ?? null;
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+    <div className={styles.row}>
       <button className={buttonClass("picker")} aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((o) => !o)}>
         {label} <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div id={`${id}-panel`} role="group" aria-label="Choose a session" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <div id={`${id}-panel`} role="group" aria-label="Choose a session" className={styles.row}>
           <label className="sr-only" htmlFor={`${id}-year`}>Season</label>
           <select id={`${id}-year`} className={buttonClass("picker")} value={year ?? ""} disabled={!years} onChange={(e) => { setYear(Number(e.target.value)); setMeetingKey(null); setSessionKey(null); }}>
             {!years && <option value="">Loading…</option>}
@@ -95,7 +96,7 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
               </option>
             ))}
           </select>
-          <button className={buttonClass("seg")} style={{ border: "1px solid var(--border-strong)", borderRadius: 8 }} disabled={!session?.available} onClick={() => session && router.push(`/session/${session.sessionKey}`)}>
+          <button className={buttonClass("seg", styles.open)} disabled={!session?.available} onClick={() => session && router.push(`/session/${session.sessionKey}`)}>
             Open
           </button>
           {error && <span className="note" role="alert">Season list unavailable: {error}</span>}

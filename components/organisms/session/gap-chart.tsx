@@ -1,6 +1,7 @@
 import { memo } from "react";
 import type { Snapshot } from "@/lib/dashboard/model";
 import type { StaticView } from "@/lib/dashboard/snapshot";
+import styles from "./gap-chart.module.css";
 
 const W = 430;
 const H = 176;
@@ -9,6 +10,7 @@ const RIGHT = 380;
 const TOP = 20;
 const BOTTOM = 150;
 
+/** The leaders' gaps to the race leader over the last laps, one line per car. */
 export const GapChart = memo(function GapChart({ view, trend, snapshot }: { view: StaticView; trend: NonNullable<Snapshot["trend"]>; snapshot: Snapshot }) {
   const { fromLap, toLap, series } = trend;
   const leader = snapshot.leader !== null ? view.drivers[snapshot.leader]?.code : null;
@@ -26,10 +28,10 @@ export const GapChart = memo(function GapChart({ view, trend, snapshot }: { view
   const names = drawn.map((s) => view.drivers[s.driver]?.code ?? `#${s.driver}`);
 
   return (
-    <div className="inset" style={{ padding: 14 }}>
-      <div className="split" style={{ marginBottom: 6 }}>
+    <div className={`inset ${styles.box}`}>
+      <div className={`split ${styles.head}`}>
         <div className="hd">Gap to leader · laps {fromLap}–{toLap}</div>
-        <div className="muted" style={{ fontSize: 13 }}>Seconds behind {leader ?? "the leader"}</div>
+        <div className={`muted ${styles.unit}`}>Seconds behind {leader ?? "the leader"}</div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Line chart of the gap to the race leader over laps ${fromLap} to ${toLap} for ${names.join(", ")}`} className="map">
         <g stroke="#2e3542" strokeWidth={1}>

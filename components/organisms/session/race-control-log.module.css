@@ -1,0 +1,17 @@
+/* Every message so far, newest first, scrolling inside the panel. */
+.panel { flex: 1; }
+.count { font-size: 13px; }
+.log {
+  list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 13px;
+  max-height: 26rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; scrollbar-gutter: stable;
+  & li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  & li:last-child { border-bottom: 0; }
+}
+.log:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 760px) { .log { max-height: 20rem; } }
+/* The lap over the time. */
+.when { color: var(--muted); flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 64px; gap: 2px; }
+.time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.yellow { color: var(--yellow); }
+.green { color: var(--green); }
+.red { color: var(--red-text); }

@@ -1,0 +1,46 @@
+import { memo } from "react";
+import type { Snapshot } from "@/lib/dashboard/model";
+import type { StaticView } from "@/lib/dashboard/snapshot";
+import { AlertBox, AlertTitle } from "@/components/molecules/alert-box";
+import { Badge } from "@/components/atoms/badge";
+import { FlagCard } from "./flag-card";
+import { RaceControlLog } from "./race-control-log";
+import styles from "./flag-panels.module.css";
+
+/** The side column's flags: a red flag, the safety car, each yellow (or "track clear"), then race control. */
+export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: StaticView; snapshot: Snapshot }) {
+  const sc = snapshot.safetyCar;
+  const quiet = !sc && !snapshot.red && snapshot.flags.length === 0;
+  return (
+    <>
+      {snapshot.red && (
+        <AlertBox alert className={styles.red}>
+          <Badge tone="red">RED FLAG</Badge>
+          <AlertTitle>Session stopped</AlertTitle>
+        </AlertBox>
+      )}
+      {sc && (
+        <AlertBox alert>
+          <Badge>{sc.kind === "VSC" ? "VIRTUAL SAFETY CAR" : "SAFETY CAR"}{sc.ending ? " · ENDING" : ""}</Badge>
+          <AlertTitle>Whole track under caution</AlertTitle>
+        </AlertBox>
+      )}
+      {/* Keyed by place, so "track clear" and the first flag are one box that grows into the other. */}
+      {quiet ? (
+        [
+          <AlertBox key={0} alert={false}>
+            <Badge tone="outline">TRACK CLEAR</Badge>
+            <AlertTitle>No active flags</AlertTitle>
+          </AlertBox>,
+        ]
+      ) : (
+        snapshot.flags.map((f, i) => (
+          <AlertBox key={i} alert label={`${f.flag} flag in marshal sector ${f.sector}`}>
+            <FlagCard flag={f} view={view} />
+          </AlertBox>
+        ))
+      )}
+      <RaceControlLog log={snapshot.log} />
+    </>
+  );
+});

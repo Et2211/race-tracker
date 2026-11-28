@@ -1,0 +1,3 @@
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* A segment button standing on its own, so it gets its own border. */
+.open { border: 1px solid var(--border-strong); border-radius: 8px; }

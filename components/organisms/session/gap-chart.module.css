@@ -1,0 +1,4 @@
+/* Doubled with the global class so the padding wins whatever order the stylesheets load in. */
+:global(.inset).box { padding: 14px; }
+:global(.split).head { margin-bottom: 6px; }
+.unit { font-size: 13px; }

@@ -25,7 +25,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                 <tr key={d.driver}>
                   <td className="num left muted">{d.position}</td>
                   <th scope="row">
-                    <span className={`drv ${styles.entry}`}>
+                    <span className={styles.entry}>
                       <TeamBar colour={d.colour} />
                       <span className="code" style={{ fontSize: 17 }}>{d.fullName || d.name || d.code}</span>
                       <span className="name num">#{d.driver}</span>
@@ -49,7 +49,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                 <tr key={t.team}>
                   <td className="num left muted">{t.position}</td>
                   <th scope="row">
-                    <span className={`drv ${styles.entry}`}>
+                    <span className={styles.entry}>
                       <TeamBar colour={t.colour} />
                       <span className={styles.points}>{t.team}</span>
                     </span>

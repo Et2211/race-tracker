@@ -1,0 +1,18 @@
+/* The flag, and when it was raised. */
+:global(.split).head { align-items: center; }
+.raised { font-size: 14px; }
+:global(.note).sub { margin-top: 4px; }
+:global(.note).stale { color: var(--yellow); margin-top: 4px; }
+.involved { display: flex; flex-direction: column; gap: 10px; }
+/* When there is no car to show: what was checked. */
+.verdict { font-size: 16px; font-weight: 600; }
+.why { font-size: 14px; margin-top: 4px; line-height: 1.45; }
+/* A car that stopped, with the evidence. */
+.car { background: var(--inset); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.carHead { display: flex; align-items: center; gap: 12px; }
+.who { flex: 1; min-width: 0; }
+.tagline { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--yellow); }
+.taglineOther { color: var(--muted); }
+.evidence { font-family: var(--mono); font-size: 13px; color: #c9cfd9; line-height: 1.5; }
+.confidence { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+:global(.note).confidenceNote { flex: 1 1 200px; }
