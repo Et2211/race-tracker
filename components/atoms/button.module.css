@@ -16,6 +16,9 @@
   /* Segments side by side in one box (playback speed, Q1/Q2/Q3). */
   .group { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
   .group > .seg + .seg { border-left: 1px solid var(--border); }
+  /* A call to action on a card: "Watch the replay →", "Watch live". */
+  .cta { align-self: flex-start; color: var(--text); font-weight: 700; text-decoration: none; border: 1px solid var(--red); border-radius: 8px; padding: 10px 16px; margin-top: auto; }
+  .cta:hover { background: var(--red); }
   /* A boxed control: the session picker button and the selects. */
   .picker { min-height: 44px; background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); font: 600 15px var(--sans); padding: 0 12px; cursor: pointer; max-width: 100%; }
 }

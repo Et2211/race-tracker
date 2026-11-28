@@ -1,0 +1,6 @@
+@layer molecules {
+  .countdown { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cell { background: var(--inset); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 76px; display: flex; flex-direction: column; align-items: center; }
+  .num { font-family: var(--mono); font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .unit { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+}

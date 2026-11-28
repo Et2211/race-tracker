@@ -1,0 +1,4 @@
+/* The drivers' and constructors' tables side by side, stacked when narrow. */
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.entry { min-height: 36px; }
+.points { font-weight: 600; }

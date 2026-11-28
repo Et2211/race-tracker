@@ -1,0 +1,13 @@
+@layer molecules {
+  /* A session in a round: a link to its replay or live view (with a ▶), or just its name. */
+  .chip { border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .current { border-color: var(--red); color: var(--text); }
+  .link {
+    color: var(--text);
+    text-decoration: none;
+    &:hover { border-color: var(--text); }
+    &::before { content: "▶ "; font-size: 10px; }
+  }
+  .live { border-color: var(--red); }
+  .practice { border-style: dashed; }
+}

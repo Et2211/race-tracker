@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { NotLive } from "@/lib/live/not-live";
-import { useNow } from "./home/use-now";
+import { useNow } from "@/lib/hooks/use-now";
 import { buttonClass } from "@/components/atoms/button";
 
 /** A time in the viewer's own time zone, with the day when it is not today. */

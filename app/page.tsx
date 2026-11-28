@@ -1,10 +1,11 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SeasonCalendar } from "@/components/home/calendar";
-import { LatestRace } from "@/components/home/latest-race";
-import { NextSession } from "@/components/home/next-session";
-import { PointsChart } from "@/components/home/points-chart";
-import { Standings } from "@/components/home/standings";
+import { SeasonCalendar } from "@/components/organisms/home/season-calendar";
+import { LatestRace } from "@/components/organisms/home/latest-race";
+import { NextSession } from "@/components/organisms/home/next-session";
+import { PointsChart } from "@/components/organisms/home/points-chart";
+import { Standings } from "@/components/organisms/home/standings";
+import { SeasonHero } from "@/components/organisms/home/season-hero";
 import { getHomeData } from "@/lib/home/data";
 import { LoadError } from "@/components/molecules/load-error";
 import { SeasonTabs } from "@/components/molecules/season-tabs";
@@ -27,7 +28,6 @@ async function Season({ searchParams }: PageProps<"/">) {
   } catch (e) {
     return <LoadError title={`Could not load the ${year} season`} error={e} />;
   }
-  const champion = data.standings?.drivers[0] ?? null;
 
   return (
     <>
@@ -36,22 +36,7 @@ async function Season({ searchParams }: PageProps<"/">) {
         {data.next ? (
           <NextSession next={data.next} meetings={data.meetings} />
         ) : (
-          <section className={panelClass("hero")}>
-            <div className="hero-copy">
-              <div className="hd" style={{ color: "var(--red-text)" }}>{year} season</div>
-              {champion ? (
-                <>
-                  <h2 className="hero-title">
-                    {champion.fullName || champion.name || champion.code} <span className="hero-num">#{champion.driver}</span>
-                  </h2>
-                  <p className="hero-sub">{year} world champion · {champion.points} points{champion.team ? ` · ${champion.team}` : ""}</p>
-                </>
-              ) : (
-                <h2 className="hero-title">Season complete</h2>
-              )}
-              <p className="muted" style={{ margin: 0 }}>{data.meetings.filter((m) => !m.cancelled).length} rounds{data.standings?.teams[0] ? ` · ${data.standings.teams[0].team} won the constructors' championship` : ""}</p>
-            </div>
-          </section>
+          <SeasonHero year={year} meetings={data.meetings} standings={data.standings} />
         )}
         {data.latest && <LatestRace latest={data.latest} />}
       </div>

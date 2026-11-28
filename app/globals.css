@@ -198,78 +198,6 @@ a:focus-visible {
 .prose ul { padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; }
 .prose a { color: var(--red-text); }
 
-/* --- Homepage ------------------------------------------------------------- */
-.hero {
-  flex: 1.6 1 560px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 16px;
-  align-items: center;
-  background: radial-gradient(120% 140% at 100% 0%, rgba(225, 6, 0, 0.16), transparent 55%), var(--panel);
-  overflow: hidden;
-}
-@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
-.hero-copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-/* The hero heading takes the panel heading's font and size (26px); its own larger size never
-   applied, since .panel h2 used to outrank it. Only what showed is kept. */
-.hero-title { line-height: 0.95; letter-spacing: 0.01em; }
-.hero-sub { margin: 0; font-size: 18px; font-weight: 600; }
-.hero-track { width: 100%; height: auto; max-height: 260px; }
-.track-glow { fill: none; stroke: var(--red); stroke-opacity: 0.25; stroke-width: 26; stroke-linejoin: round; stroke-linecap: round; }
-.track-line { fill: none; stroke: var(--text); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
-.track-start { fill: var(--red); stroke: var(--panel); stroke-width: 4; }
-.countdown { display: flex; gap: 10px; flex-wrap: wrap; }
-.countdown-cell { background: var(--inset); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 76px; display: flex; flex-direction: column; align-items: center; }
-.countdown-num { font-family: var(--mono); font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.countdown-unit { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-session { border: 1px solid var(--border-strong); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.chip-session.on { border-color: var(--red); color: var(--text); }
-.chip-session.link { color: var(--text); text-decoration: none; }
-.chip-session.link:hover { border-color: var(--text); }
-.chip-session.stored { border-color: var(--green); }
-.recap { flex: 1 1 340px; gap: 10px; }
-.podium { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.podium li { display: flex; align-items: center; gap: 10px; background: var(--inset); border-radius: 8px; padding: 8px 12px; }
-.podium-pos { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--muted); width: 28px; }
-.cta { align-self: flex-start; color: var(--text); font-weight: 700; text-decoration: none; border: 1px solid var(--red); border-radius: 8px; padding: 10px 16px; margin-top: auto; }
-.cta:hover { background: var(--red); }
-.calendar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.round { background: var(--inset); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.round.next { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
-/* Cancelled rounds: struck through and quieter, but text keeps its normal contrast. */
-.round.cancelled { background: transparent; border-style: dashed; }
-.round.cancelled .round-name { text-decoration: line-through; color: var(--muted); }
-.round.cancelled .round-track path { stroke: var(--border-strong); }
-.round-head { display: flex; justify-content: space-between; align-items: baseline; }
-.round-no { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--red-text); }
-.round-name { font-family: var(--cond); font-weight: 600; font-size: 20px; line-height: 1.1; }
-.round-track { width: 100%; height: 86px; }
-.round-track path { fill: none; stroke: var(--muted); stroke-width: 9; stroke-linejoin: round; }
-.round.next .round-track path { stroke: var(--text); }
-.round-track.placeholder { border: 1px dashed var(--border); border-radius: 8px; }
-.round-winner { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.round-winner strong { color: var(--text); font-family: var(--cond); font-size: 16px; }
-.standings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
-/* On a phone the chart keeps a readable size and scrolls sideways inside its panel. */
-/* Pressing a chart on a phone looks at a point, not at text: no selection, no callout, no tap flash. */
-/* Wide enough not to scroll sideways: a finger can drag across the chart to read along it, and the
-   page still scrolls vertically. Narrower, a drag scrolls the chart and a tap reads a point. */
-@media (prefers-reduced-motion: no-preference) {
-  .round { transition: border-color 150ms ease, transform 150ms ease; }
-  .round:hover { transform: translateY(-2px); border-color: var(--border-strong); }
-}
-.round-cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: auto; padding: 8px 12px; border-radius: 8px; background: var(--red); color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; min-height: 40px; }
-.round-cta:hover { filter: brightness(1.12); }
-.round-cta:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.round-cta.off { background: transparent; color: var(--muted); border: 1px dashed var(--border-strong); font-weight: 600; }
-.chip-session.link::before { content: "▶ "; font-size: 10px; }
-.round-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-.round-foot .round-cta { margin-top: 0; }
-@media (max-width: 600px) { .round-track.placeholder { display: none; } }
-.hero-num { font-family: var(--mono); font-size: 0.5em; font-weight: 600; color: var(--muted); vertical-align: middle; }
-.hero-figure { margin: 0; position: relative; }
-.round-figure { position: relative; }
 
 /* --- Worth watching (race replay) ---------------------------------------- */
 .watch { gap: 10px; }
@@ -311,10 +239,8 @@ a:focus-visible {
 
 /* --- Live ---------------------------------------------------------------- */
 .live-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.live-chip { border-color: var(--red); }
 
 /* The page's main landmark: a real block (display: contents can drop the landmark in some browsers). */
-.chip-session.practice { border-style: dashed; }
 
 /* Driver focus */
 .col-driver { flex: 1 1 100%; gap: 14px; }

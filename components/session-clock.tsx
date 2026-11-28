@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useNow } from "@/components/home/use-now";
+import { useNow } from "@/lib/hooks/use-now";
 import type { Session } from "@/lib/openf1/types";
 import type { PracticeClock, QualifyingClock } from "@/lib/timing/session-clock";
 import { pillClass } from "@/components/atoms/pill";

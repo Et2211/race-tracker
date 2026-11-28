@@ -1,14 +1,16 @@
 import { cx } from "@/lib/class-names";
 import styles from "./button.module.css";
 
-export type ButtonKind = "tab" | "seg" | "seg-small" | "picker";
+export type ButtonKind = "tab" | "seg" | "seg-small" | "picker" | "cta";
 
 /**
  * The class for a control of this kind, for elements other than <button> (a Link, a <summary>, a
- * <select>) that should look like one. "tab": boxed; "seg": a segment inside a ButtonGroup.
+ * <select>) that should look like one. "tab": boxed; "seg": a segment inside a ButtonGroup; "cta": a
+ * card's red-outlined call to action.
  */
 export function buttonClass(kind: ButtonKind = "tab", className?: string) {
-  return cx(kind === "picker" ? styles.picker : kind === "tab" ? styles.tab : styles.seg, kind === "seg-small" && styles.small, className);
+  const base = kind === "picker" ? styles.picker : kind === "cta" ? styles.cta : kind === "tab" ? styles.tab : styles.seg;
+  return cx(base, kind === "seg-small" && styles.small, className);
 }
 
 /** A button. Selected state is `aria-pressed` (a toggle) or `aria-current` (a link). */
