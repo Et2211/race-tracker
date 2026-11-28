@@ -11,7 +11,7 @@
   .tab { padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 15px; }
   .seg[aria-pressed="true"], .seg[aria-current="page"] { background: var(--text); color: var(--bg); }
   .tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .seg:hover:not([aria-pressed="true"]):not([aria-current="page"]), .tab:hover:not([aria-pressed="true"]) { background: var(--inset); }
+  .seg:hover:not([aria-pressed="true"]):not([aria-current="page"]), .tab:hover:not([aria-pressed="true"]):not([aria-current="page"]) { background: var(--inset); }
   .seg:focus-visible, .tab:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
   /* Segments side by side in one box (playback speed, Q1/Q2/Q3). */
   .group { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
