@@ -13,13 +13,31 @@ import type { Driver, SessionResult } from "@/lib/openf1/types";
 
 /** One qualifying session, reduced to what the season needs. Stored per session, so a season is rebuilt without reading every session again. */
 export type QualifyingDigest = {
-  version: 1;
+  version: 2;
   sessionKey: number;
   meetingKey: number;
   /** When qualifying started, ISO. */
   date: string;
-  drivers: { number: number; code: string; team: string; colour: string; best: number | null }[];
+  drivers: {
+    number: number;
+    code: string;
+    team: string;
+    colour: string;
+    /** Best of Q1, Q2 and Q3, seconds; null without a counting time. */
+    best: number | null;
+    /** Classified position; null when removed from the result. */
+    position: number | null;
+    /** Q1, Q2 and Q3 times, seconds; null where the driver set none (or was knocked out before it). */
+    phases: [number | null, number | null, number | null];
+  }[];
 };
+
+/** A driver's Q1, Q2 and Q3 times from a classification row (a single time counts as Q1). */
+export function phaseTimes(duration: number | (number | null)[] | null): [number | null, number | null, number | null] {
+  const times = Array.isArray(duration) ? duration : [duration];
+  const valid = (time: number | null | undefined) => (typeof time === "number" && time > 0 ? time : null);
+  return [valid(times[0]), valid(times[1]), valid(times[2])];
+}
 
 /**
  * A driver's best time in a classification: the fastest of their Q1/Q2/Q3 times. Null without
@@ -36,7 +54,7 @@ export function bestTime(result: { duration: number | (number | null)[] | null; 
 export function qualifyingDigest(session: { session_key: number; meeting_key: number; date_start: string }, drivers: Driver[], results: SessionResult[]): QualifyingDigest {
   const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
   return {
-    version: 1,
+    version: 2,
     sessionKey: session.session_key,
     meetingKey: session.meeting_key,
     date: session.date_start,
@@ -44,7 +62,16 @@ export function qualifyingDigest(session: { session_key: number; meeting_key: nu
       .filter((result) => byNumber.get(result.driver_number)?.team_name)
       .map((result) => {
         const driver = byNumber.get(result.driver_number)!;
-        return { number: result.driver_number, code: driver.name_acronym, team: driver.team_name!, colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2", best: bestTime(result) };
+        const removed = result.dsq || result.position === null;
+        return {
+          number: result.driver_number,
+          code: driver.name_acronym,
+          team: driver.team_name!,
+          colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
+          best: bestTime(result),
+          position: removed ? null : result.position,
+          phases: removed ? [null, null, null] : phaseTimes(result.duration),
+        };
       }),
   };
 }
