@@ -305,15 +305,15 @@ test("a chart can be read by tapping it on a phone, without selecting text", asy
   await page.getByRole("table", { name: /Race order/ }).locator('[data-driver="12"]').first().click();
   await panel.getByRole("button", { name: "Race pace" }).click();
 
-  const chart = panel.locator(".chart-wrap");
+  const chart = panel.locator("[data-chart-frame]");
   await expect(chart).toHaveCSS("user-select", "none");
-  const area = (await chart.locator(".chart-hit").boundingBox())!;
+  const area = (await chart.locator("[data-chart-hit]").boundingBox())!;
   const x = area.x + area.width / 2;
   await page.touchscreen.tap(x, area.y + area.height / 2);
 
   // The point stays up after the finger lifts, and the tooltip sits over the line it describes
   // (the chart is wider than the screen, so its tooltip is placed against the chart, not the screen).
-  const tooltip = chart.locator(".tooltip");
+  const tooltip = chart.locator("[data-chart-tooltip]");
   await expect(tooltip).toBeVisible();
   const box = (await tooltip.boundingBox())!;
   const line = (await chart.locator("svg line[stroke-dasharray='3 3']").last().boundingBox())!;
@@ -369,7 +369,7 @@ test("the season page shows car pace for every team, has no detectable accessibi
   const heights = () => page.locator("figure.multiple").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   const before = await heights();
   await page.locator("figure.multiple").first().scrollIntoViewIfNeeded();
-  const hit = await page.locator("figure.multiple").first().locator("rect.chart-hit").boundingBox();
+  const hit = await page.locator("figure.multiple").first().locator("rect[data-chart-hit]").boundingBox();
   await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
   await expect(page.locator("figure.multiple").first().getByRole("status")).toContainText(/R2 · /);
   expect(await heights()).toEqual(before);

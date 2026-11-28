@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useChartPointer } from "@/components/use-chart-pointer";
+import { ChartFrame } from "@/components/molecules/chart/chart-frame";
+import { ChartTable } from "@/components/molecules/chart/chart-table";
+import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { Progression } from "@/lib/home/data";
 import { panelClass } from "@/components/atoms/panel";
 import { TeamBar } from "@/components/atoms/team-bar";
@@ -56,70 +59,64 @@ export function PointsChart({ progression, year }: { progression: Progression; y
           ))}
         </div>
       </div>
-      <div className="chart-wrap">
-        <div className="chart-canvas">
-          <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Line chart of championship points after each round of ${year} for ${series.map((s) => s.code).join(", ")}. The standings table above lists the current points.`}>
-            <g stroke="#2e3542" strokeWidth={1}>
-              {ticks.map((t) => <line key={t} x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} />)}
-            </g>
-            <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>
-              {ticks.map((t) => <text key={t} x={LEFT - 8} y={y(t) + 4} textAnchor="end">{t}</text>)}
-              {rounds.map((r, i) => (i % labelEvery === 0 || i === rounds.length - 1 ? <text key={i} x={x(i)} y={H - 18} textAnchor="middle">R{r.round}</text> : null))}
-            </g>
-            {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
-            {series.map((s) => {
-              const pts = s.points.map((p, i) => (p === null ? null : `${x(i).toFixed(1)},${y(p).toFixed(1)}`)).filter(Boolean);
-              return (
-                <g key={s.driver}>
-                  <polyline points={pts.join(" ")} fill="none" stroke={s.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "6 4" : undefined} />
-                  {hover !== null && s.points[hover] !== null && <circle cx={x(hover)} cy={y(s.points[hover]!)} r={4.5} fill={s.colour} stroke="var(--panel)" strokeWidth={2} />}
-                </g>
-              );
-            })}
-            <g fontFamily="var(--cond)" fontWeight={700} fontSize={14} fill="var(--text)">
-              {ends.map(({ s, y: ly }) => (
-                <text key={s.driver} x={RIGHT + 10} y={ly + 5}>{s.code}</text>
+      <ChartFrame>
+        <svg viewBox={`0 0 ${W} ${H}`} className="map" role="img" aria-label={`Line chart of championship points after each round of ${year} for ${series.map((s) => s.code).join(", ")}. The standings table above lists the current points.`}>
+          <g stroke="#2e3542" strokeWidth={1}>
+            {ticks.map((t) => <line key={t} x1={LEFT} x2={RIGHT} y1={y(t)} y2={y(t)} />)}
+          </g>
+          <g fill="var(--muted)" fontFamily="var(--mono)" fontSize={11}>
+            {ticks.map((t) => <text key={t} x={LEFT - 8} y={y(t) + 4} textAnchor="end">{t}</text>)}
+            {rounds.map((r, i) => (i % labelEvery === 0 || i === rounds.length - 1 ? <text key={i} x={x(i)} y={H - 18} textAnchor="middle">R{r.round}</text> : null))}
+          </g>
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />}
+          {series.map((s) => {
+            const pts = s.points.map((p, i) => (p === null ? null : `${x(i).toFixed(1)},${y(p).toFixed(1)}`)).filter(Boolean);
+            return (
+              <g key={s.driver}>
+                <polyline points={pts.join(" ")} fill="none" stroke={s.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? "6 4" : undefined} />
+                {hover !== null && s.points[hover] !== null && <circle cx={x(hover)} cy={y(s.points[hover]!)} r={4.5} fill={s.colour} stroke="var(--panel)" strokeWidth={2} />}
+              </g>
+            );
+          })}
+          <g fontFamily="var(--cond)" fontWeight={700} fontSize={14} fill="var(--text)">
+            {ends.map(({ s, y: ly }) => (
+              <text key={s.driver} x={RIGHT + 10} y={ly + 5}>{s.code}</text>
+            ))}
+          </g>
+          <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
+        </svg>
+        {hover !== null && (
+          <ChartTooltip left={tooltipLeft(x(hover), W, 14)} title={<>R{rounds[hover].round} · {rounds[hover].label}</>}>
+            {[...series]
+              .sort((a, b) => (b.points[hover] ?? -1) - (a.points[hover] ?? -1))
+              .map((s) => (
+                <TooltipRow key={s.driver}>
+                  <TeamBar colour={s.colour} height={12} width={3} />
+                  <span>{s.code}</span>
+                  <span className="num" style={{ marginLeft: "auto" }}>{s.points[hover] ?? "–"}</span>
+                </TooltipRow>
               ))}
-            </g>
-            <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
-          </svg>
-          {hover !== null && (
-            <div className="tooltip" style={{ left: `${Math.min(86, Math.max(14, (x(hover) / W) * 100))}%` }} role="status">
-              <div className="hd" style={{ marginBottom: 4 }}>R{rounds[hover].round} · {rounds[hover].label}</div>
-              {[...series]
-                .sort((a, b) => (b.points[hover] ?? -1) - (a.points[hover] ?? -1))
-                .map((s) => (
-                  <div key={s.driver} className="tooltip-row">
-                    <TeamBar colour={s.colour} height={12} width={3} />
-                    <span>{s.code}</span>
-                    <span className="num" style={{ marginLeft: "auto" }}>{s.points[hover] ?? "–"}</span>
-                  </div>
-                ))}
-            </div>
-          )}
-        </div>
-      </div>
-      <details className="chart-table">
-        <summary>Points by round as a table</summary>
-        <div className="scroll" tabIndex={0} role="region" aria-label="Points by round">
-          <table className="timing">
-            <thead>
-              <tr>
-                <th scope="col" className="left">Driver</th>
-                {rounds.map((r) => <th key={r.round} scope="col" title={r.label}>R{r.round}</th>)}
+          </ChartTooltip>
+        )}
+      </ChartFrame>
+      <ChartTable summary="Points by round as a table" label="Points by round">
+        <table className="timing">
+          <thead>
+            <tr>
+              <th scope="col" className="left">Driver</th>
+              {rounds.map((r) => <th key={r.round} scope="col" title={r.label}>R{r.round}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {series.map((s) => (
+              <tr key={s.driver}>
+                <th scope="row" className="left">{s.name || s.code} #{s.driver}</th>
+                {s.points.map((p, i) => <td key={i} className="num">{p ?? "–"}</td>)}
               </tr>
-            </thead>
-            <tbody>
-              {series.map((s) => (
-                <tr key={s.driver}>
-                  <th scope="row" className="left">{s.name || s.code} #{s.driver}</th>
-                  {s.points.map((p, i) => <td key={i} className="num">{p ?? "–"}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+            ))}
+          </tbody>
+        </table>
+      </ChartTable>
     </section>
   );
 }

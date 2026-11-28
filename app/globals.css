@@ -167,7 +167,7 @@ a:focus-visible {
 .multiple-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .multiple-sub { margin: 2px 0 0; height: 18px; line-height: 18px; font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .multiple-name { font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chart-canvas.multiple-canvas { min-width: 0; }
+.multiple-canvas { min-width: 0; }
 /* A fixed line, so pointing at a round never changes the chart's height (or its neighbours'). */
 .multiple-readout { margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .multiple-readout .num { font-size: inherit; line-height: inherit; }
@@ -178,7 +178,7 @@ a:focus-visible {
 .chart-dialog-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chart-dialog-head h3 { margin: 0; font-size: 20px; }
 .chart-dialog-head .dialog-close { margin-left: auto; }
-.chart-dialog .chart-canvas.multiple-canvas { min-width: 720px; } /* on a phone the large chart scrolls sideways rather than shrinking its text away */
+.chart-dialog .multiple-canvas { min-width: 720px; } /* on a phone the large chart scrolls sideways rather than shrinking its text away */
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
 .rank-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -252,15 +252,9 @@ a:focus-visible {
 .round-winner strong { color: var(--text); font-family: var(--cond); font-size: 16px; }
 .standings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
 /* On a phone the chart keeps a readable size and scrolls sideways inside its panel. */
-.chart-wrap { position: relative; overflow-x: auto; }
-.chart-canvas { position: relative; min-width: 560px; } /* the tooltip is placed against this, which scrolls with the chart */
 /* Pressing a chart on a phone looks at a point, not at text: no selection, no callout, no tap flash. */
-.chart-wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 /* Wide enough not to scroll sideways: a finger can drag across the chart to read along it, and the
    page still scrolls vertically. Narrower, a drag scrolls the chart and a tap reads a point. */
-@media (min-width: 640px) { .chart-hit { touch-action: pan-y; } }
-.tooltip { position: absolute; top: 8px; transform: translateX(-50%); background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; min-width: 130px; pointer-events: none; font-size: 13px; }
-.tooltip-row { display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-weight: 700; font-size: 15px; }
 @media (prefers-reduced-motion: no-preference) {
   .round { transition: border-color 150ms ease, transform 150ms ease; }
   .round:hover { transform: translateY(-2px); border-color: var(--border-strong); }
@@ -320,9 +314,6 @@ a:focus-visible {
 .live-chip { border-color: var(--red); }
 
 /* The page's main landmark: a real block (display: contents can drop the landmark in some browsers). */
-.chart-table summary { cursor: pointer; font-size: 14px; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
-.chart-table summary:hover { color: var(--text); }
-.chart-table .scroll { margin-top: 8px; max-height: none; }
 .chip-session.practice { border-style: dashed; }
 
 /* Driver focus */

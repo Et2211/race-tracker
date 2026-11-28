@@ -1,0 +1,25 @@
+@layer molecules {
+  /* On a phone the chart keeps a readable size and scrolls sideways inside its panel. Pressing a
+     chart looks at a point, not at text: no selection, no callout, no tap flash. */
+  .frame {
+    position: relative;
+    overflow-x: auto;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The tooltip is placed against this, which scrolls with the chart. */
+  .canvas { position: relative; min-width: 560px; }
+  /* Wide enough not to scroll sideways: a finger can drag across the chart to read along it, and
+     the page still scrolls vertically. Narrower, a drag scrolls the chart and a tap reads a point. */
+  @media (min-width: 640px) { .hit { touch-action: pan-y; } }
+  .tooltip { position: absolute; top: 8px; transform: translateX(-50%); background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; min-width: 130px; pointer-events: none; font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-weight: 700; font-size: 15px; }
+  /* "… as a table": the chart's numbers, folded away under it. */
+  .table {
+    & summary { cursor: pointer; font-size: 14px; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
+    & summary:hover { color: var(--text); }
+  }
+  .scroll { overflow: auto; position: relative; margin-top: 8px; }
+}
