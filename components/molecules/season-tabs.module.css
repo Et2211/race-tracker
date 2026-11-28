@@ -1,9 +1,9 @@
-/* A row of season tabs (2026, 2025 …), with an optional link at the far end. */
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  & :global(.tab) { display: inline-flex; align-items: center; text-decoration: none; }
-  & :global(.tab)[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+@layer molecules {
+  /* A row of season tabs (2026, 2025 …), with an optional link at the far end. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .end { margin-left: auto; }
 }
-.end { margin-left: auto; }

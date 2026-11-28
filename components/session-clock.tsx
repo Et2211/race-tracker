@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useNow } from "@/components/home/use-now";
 import type { Session } from "@/lib/openf1/types";
 import type { PracticeClock, QualifyingClock } from "@/lib/timing/session-clock";
+import { pillClass } from "@/components/atoms/pill";
+import { LiveDot } from "@/components/atoms/live-dot";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** m:ss, or h:mm:ss from an hour up, rounded up as session clocks are. */
@@ -13,9 +15,9 @@ const mmss = (ms: number) => {
   return `${Math.floor(s / 60)}:${two(s % 60)}`;
 };
 
-function ClockPill({ text, tone }: { text: string; tone: string }) {
+function ClockPill({ text, tone }: { text: string; tone: "on" | "stopped" | "" }) {
   return (
-    <span className={`pill session-clock ${tone}`} role="timer" aria-label={`Session clock: ${text}`}>
+    <span className={pillClass("plain", { clock: true, state: tone })} role="timer" aria-label={`Session clock: ${text}`}>
       {text}
     </span>
   );
@@ -24,7 +26,7 @@ function ClockPill({ text, tone }: { text: string; tone: string }) {
 /** The qualifying clock, as the TV graphic shows it: time left in the phase, or the break. */
 export function QualifyingClockPill({ clock, prefix, live, t }: { clock: QualifyingClock; prefix: string; live: boolean; t: number }) {
   let text: string;
-  let tone = "";
+  let tone: "on" | "stopped" | "" = "";
   switch (clock.state) {
     case "before":
       text = clock.startsAt !== null && !live ? `${prefix}1 starts in ${mmss(clock.startsAt - t)}` : `Before ${prefix}1`;
@@ -51,7 +53,7 @@ export function QualifyingClockPill({ clock, prefix, live, t }: { clock: Qualify
 export function PracticeClockPill({ clock, name, live, t }: { clock: PracticeClock; name: string; live: boolean; t: number }) {
   const short = name.replace(/^Practice (\d)$/, "FP$1");
   let text: string;
-  let tone = "";
+  let tone: "on" | "stopped" | "" = "";
   switch (clock.state) {
     case "before":
       // A replay knows when it started; live, a delay is only announced in race control.
@@ -82,8 +84,8 @@ export function WatchLiveButton({ session }: { session: Pick<Session, "session_k
   const on = now >= Date.parse(session.date_start) - 20 * 60_000 && now < Date.parse(session.date_end) + 30 * 60_000;
   if (!on) return null;
   return (
-    <Link href={`/live/${session.session_key}`} className="pill live-pill watch-live">
-      <span className="live-dot" aria-hidden="true" /> Watch live
+    <Link href={`/live/${session.session_key}`} className={pillClass("live", { link: true })}>
+      <LiveDot /> Watch live
     </Link>
   );
 }

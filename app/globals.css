@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Component styles: atoms, then molecules; organisms are unlayered, so each level can refine the one below it whatever order the files load in. */
+@layer atoms, molecules;
 
 :root {
   --bg: #0e1014;
@@ -57,19 +59,10 @@ a:focus-visible {
 .muted { color: var(--muted); }
 
 .pills { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pill { border: 1px solid var(--border-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
-.pill.flag { background: var(--yellow); color: var(--on-yellow); border-color: var(--yellow); font-weight: 700; }
-.pill.clear { border-color: var(--green); color: var(--green); font-weight: 700; }
-.pill.red { background: var(--red); border-color: var(--red); color: #fff; font-weight: 700; }
 
-.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.panel.alert { border-color: var(--yellow); gap: 14px; }
 .alert-box { box-sizing: border-box; }
 .alert-box-body { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) { .alert-box { transition: border-color 300ms ease; } }
-.panel h2 { margin: 0; font-family: var(--cond); font-size: 26px; font-weight: 600; }
-.panel h2.small { font-size: 22px; }
-.panel .lede { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .big { font-family: var(--cond); font-size: 30px; font-weight: 600; line-height: 1.1; }
 .note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 .inset { background: var(--inset); border-radius: 8px; padding: 12px 14px; }
@@ -104,27 +97,6 @@ a:focus-visible {
 .control { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
 .control.check { min-height: 44px; cursor: pointer; }
 .control.check input { width: 18px; height: 18px; accent-color: var(--red); margin: 0; }
-.session-clock { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.session-clock.on { border-color: var(--green); }
-.session-clock.stopped { border-color: var(--red); color: var(--red-text); }
-.picker { min-height: 44px; background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); font: 600 15px var(--sans); padding: 0 12px; cursor: pointer; max-width: 100%; }
-/* Controls. One box model for buttons, links and plain text, so a control looks and lines up the
-   same whatever element it is; "selected" is aria-pressed (toggles) or aria-current (links). */
-.seg, .tab {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
-  min-height: 44px; margin: 0; font: 600 14px/1.2 var(--sans); color: var(--text); background: transparent;
-  text-decoration: none; white-space: nowrap; cursor: pointer;
-}
-.seg { padding: 0 14px; border: 0; }
-.seg.small { min-height: 32px; padding: 0 10px; font-size: 13px; }
-.tab { padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 15px; }
-.seg[aria-pressed="true"], .seg[aria-current="page"] { background: var(--text); color: var(--bg); }
-.tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.seg:hover:not([aria-pressed="true"]):not([aria-current="page"]), .tab:hover:not([aria-pressed="true"]) { background: var(--inset); }
-.seg:focus-visible, .tab:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
-.segmented > .seg + .seg { border-left: 1px solid var(--border); }
-.live-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; }
 
 .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
 .row.top { align-items: flex-start; }
@@ -134,7 +106,6 @@ a:focus-visible {
 .col-race { flex: 1.2 1 620px; gap: 14px; }
 @media (max-width: 640px) {
   .col-map, .col-side, .col-quali, .col-race { flex-basis: 100%; }
-  .panel { padding: 16px; }
 }
 .split { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
 
@@ -144,11 +115,6 @@ a:focus-visible {
 .key-line { width: 16px; height: 4px; border-radius: 2px; }
 .key-dot { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
 
-.badge { background: var(--yellow); color: var(--on-yellow); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; align-self: flex-start; }
-.badge.outline { background: none; border: 1px solid var(--green); color: var(--green); }
-.chip { border: 1px solid var(--muted); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
-.chip.medium { border-color: var(--orange); color: var(--orange); }
-.chip.high { border-color: var(--green); color: var(--green); }
 .car-card { background: var(--inset); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .car-head { display: flex; align-items: center; gap: 12px; }
 .ev { font-family: var(--mono); font-size: 13px; color: #c9cfd9; line-height: 1.5; }
@@ -185,7 +151,6 @@ a:focus-visible {
 .tm .cue { font-size: 10px; margin-right: 4px; }
 .drv { background: none; border: 0; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; }
 .drv:focus-visible { border-radius: 4px; }
-.bar { width: 4px; height: 24px; border-radius: 2px; flex: none; }
 .code { font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 0.02em; }
 .name { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inc { background: var(--yellow); color: var(--on-yellow); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 3px; }
@@ -206,17 +171,13 @@ a:focus-visible {
 /* A fixed line, so pointing at a round never changes the chart's height (or its neighbours'). */
 .multiple-readout { margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .multiple-readout .num { font-size: inherit; line-height: inherit; }
-.multiple-head .icon-button { flex: none; }
-.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border-strong); border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.icon-button:hover { color: var(--text); border-color: var(--text); }
-.icon-button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* A chart near full size, over the page */
 .chart-dialog { margin: auto; width: min(1100px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--panel); color: var(--text); }
 .chart-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .chart-dialog-body { padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 8px; }
 .chart-dialog-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chart-dialog-head h3 { margin: 0; font-size: 20px; }
-.chart-dialog-head .tab { margin-left: auto; }
+.chart-dialog-head .dialog-close { margin-left: auto; }
 .chart-dialog .chart-canvas.multiple-canvas { min-width: 720px; } /* on a phone the large chart scrolls sideways rather than shrinking its text away */
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
@@ -249,7 +210,9 @@ a:focus-visible {
 }
 @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
 .hero-copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.hero-title { font-family: var(--cond); font-size: clamp(36px, 5vw, 56px); line-height: 0.95; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+/* The hero heading takes the panel heading's font and size (26px); its own larger size never
+   applied, since .panel h2 used to outrank it. Only what showed is kept. */
+.hero-title { line-height: 0.95; letter-spacing: 0.01em; }
 .hero-sub { margin: 0; font-size: 18px; font-weight: 600; }
 .hero-track { width: 100%; height: auto; max-height: 260px; }
 .track-glow { fill: none; stroke: var(--red); stroke-opacity: 0.25; stroke-width: 26; stroke-linejoin: round; stroke-linecap: round; }
@@ -354,12 +317,7 @@ a:focus-visible {
 
 /* --- Live ---------------------------------------------------------------- */
 .live-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
-.live-status.warn .live-dot { background: var(--yellow); animation: none; }
-.live-status.off .live-dot { background: var(--muted); animation: none; }
-.live-pill { display: inline-flex; align-items: center; gap: 6px; border-color: var(--red); }
 .live-chip { border-color: var(--red); }
-.watch-live { text-decoration: none; color: var(--text); background: rgba(225, 6, 0, 0.12); }
-.watch-live:hover { background: rgba(225, 6, 0, 0.25); }
 
 /* The page's main landmark: a real block (display: contents can drop the landmark in some browsers). */
 .chart-table summary { cursor: pointer; font-size: 14px; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
@@ -370,7 +328,6 @@ a:focus-visible {
 /* Driver focus */
 .col-driver { flex: 1 1 100%; gap: 14px; }
 .driver-name { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.driver-name .bar { width: 4px; height: 18px; border-radius: 2px; }
 .inline-link { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .driver-tab { display: flex; flex-direction: column; gap: 14px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
@@ -385,13 +342,8 @@ a:focus-visible {
 .event-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
 .event-list li { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
 .event-list .when { font-family: var(--mono); font-size: 13px; color: var(--muted); min-width: 40px; flex: none; }
-.chip.kind-penalty { border-color: var(--red-text); color: var(--red-text); }
-.chip.kind-investigation { border-color: var(--orange); color: var(--orange); }
-.chip.kind-deleted { border-color: var(--yellow); color: var(--yellow); }
-.chip.kind-no-action { border-color: var(--green); color: var(--green); }
 .compare { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
 .compare select { background: var(--inset); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 8px; font: inherit; min-height: 36px; }
-.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: baseline; }
 .lap-pickers { display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .lap-pickers select { max-width: 100%; }
 .table-scroll { overflow-x: auto; }

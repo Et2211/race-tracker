@@ -1,13 +1,15 @@
 import type { HomeData } from "@/lib/home/data";
+import { ledeClass, panelClass } from "@/components/atoms/panel";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 export function Standings({ standings }: { standings: NonNullable<HomeData["standings"]> }) {
   const leader = standings.drivers[0]?.points ?? 0;
   const teamLeader = standings.teams[0]?.points ?? 0;
   return (
-    <section className="panel" aria-labelledby="standings-title">
+    <section className={panelClass()} aria-labelledby="standings-title">
       <div>
         <h2 id="standings-title">Championship</h2>
-        <p className="lede">After the {standings.after}.</p>
+        <p className={ledeClass}>After the {standings.after}.</p>
       </div>
       <div className="standings">
         <div className="scroll" tabIndex={0} role="region" aria-label="Drivers' championship">
@@ -22,7 +24,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                   <td className="num left muted">{d.position}</td>
                   <th scope="row">
                     <span className="drv" style={{ minHeight: 36 }}>
-                      <span className="bar" style={{ background: d.colour }} />
+                      <TeamBar colour={d.colour} />
                       <span className="code" style={{ fontSize: 17 }}>{d.fullName || d.name || d.code}</span>
                       <span className="name num">#{d.driver}</span>
                     </span>
@@ -46,7 +48,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                   <td className="num left muted">{t.position}</td>
                   <th scope="row">
                     <span className="drv" style={{ minHeight: 36 }}>
-                      <span className="bar" style={{ background: t.colour }} />
+                      <TeamBar colour={t.colour} />
                       <span style={{ fontWeight: 600 }}>{t.team}</span>
                     </span>
                   </th>

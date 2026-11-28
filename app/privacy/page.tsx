@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { REPORT_URL } from "@/components/molecules/site-links";
 import { PageMasthead } from "@/components/organisms/page-masthead";
 import { PageLayout } from "@/components/templates/page-layout";
+import { panelClass } from "@/components/atoms/panel";
 
 export const metadata: Metadata = { title: "Privacy · Speed Trace" };
 
 export default function Privacy() {
   return (
     <PageLayout masthead={<PageMasthead back title="Privacy" />}>
-        <section className="panel prose">
+        <section className={panelClass("prose")}>
           <p>Speed Trace is an unofficial fan site. It has no accounts and asks you for nothing.</p>
           <h2>What is collected</h2>
           <ul>

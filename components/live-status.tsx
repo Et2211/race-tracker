@@ -1,4 +1,6 @@
 import type { LiveStatusView } from "@/lib/live/http";
+import { LiveDot } from "@/components/atoms/live-dot";
+import { buttonClass } from "@/components/atoms/button";
 
 /** Whether the live feed is arriving, and how far behind the newest data the dashboard is. */
 export function LiveStatusLine({ status, behind, synced, following, onCatchUp }: { status: LiveStatusView | null; behind: number; synced: boolean; following: boolean; onCatchUp: () => void }) {
@@ -23,13 +25,13 @@ export function LiveStatusLine({ status, behind, synced, following, onCatchUp }:
   const seconds = Math.round(behind / 1000);
   return (
     <div role="status" className={`live-status ${tone}`}>
-      <span className="live-dot" aria-hidden="true" />
+      <LiveDot tone={tone === "ok" ? "live" : tone} />
       <strong>Live</strong>
       <span className="muted">{text}</span>
       {!following && seconds >= 3 && (
         <span className="muted">
           · {seconds} s behind{synced ? " (synced to your stream)" : ""}{" "}
-          <button className="seg" onClick={onCatchUp}>{synced ? "Back to your stream" : "Back to live"}</button>
+          <button className={buttonClass("seg")} onClick={onCatchUp}>{synced ? "Back to your stream" : "Back to live"}</button>
         </span>
       )}
     </div>

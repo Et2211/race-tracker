@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useChartPointer } from "@/components/use-chart-pointer";
 import { roundTicks, type CarPace, type PaceRound, type TeamPace } from "@/lib/season/car-pace";
+import { IconButton } from "@/components/atoms/icon-button";
+import { Swatch } from "@/components/atoms/swatch";
+import { buttonClass } from "@/components/atoms/button";
 
 /** The chart's frame: the small multiples, and the larger one in the dialog. */
 type Frame = { w: number; h: number; left: number; right: number; top: number; bottom: number; font: number; ticks: number; everyRound: boolean };
@@ -125,7 +128,7 @@ function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace; frame
 function TeamName({ team }: { team: TeamPace }) {
   return (
     <>
-      <span className="swatch" style={{ background: team.colour }} aria-hidden="true" />
+      <Swatch colour={team.colour} />
       <span className="multiple-name">{team.team}</span>
     </>
   );
@@ -137,11 +140,11 @@ function TeamPanel({ team, pace, onExpand }: { team: TeamPace; pace: CarPace; on
     <figure className="multiple">
       <figcaption className="multiple-head">
         <TeamName team={team} />
-        <button type="button" className="icon-button" onClick={onExpand} aria-label={`Show ${team.team} larger`} title="Show larger">
+        <IconButton label={`Show ${team.team} larger`} title="Show larger" onClick={onExpand}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
-        </button>
+        </IconButton>
       </figcaption>
       <p className="multiple-sub muted num">{typically(team)}{team.fastest ? ` · fastest ${team.fastest}×` : ""}</p>
       <PaceChart team={team} pace={pace} frame={SMALL} />
@@ -174,7 +177,7 @@ function PaceDialog({ team, pace, onClose }: { team: TeamPace; pace: CarPace; on
             <TeamName team={team} />
           </h3>
           <span className="muted num">{typically(team)}{team.fastest ? ` · fastest ${team.fastest}×` : ""}</span>
-          <button type="button" className="tab" onClick={onClose}>Close</button>
+          <button type="button" className={buttonClass("tab", "dialog-close")} onClick={onClose}>Close</button>
         </header>
         <PaceChart team={team} pace={pace} frame={LARGE} />
       </div>
@@ -190,7 +193,7 @@ function Ranking({ pace }: { pace: CarPace }) {
       {pace.teams.map((t) => (
         <li key={t.team}>
           <span className="rank-name">
-            <span className="swatch" style={{ background: t.colour }} aria-hidden="true" />
+            <Swatch colour={t.colour} />
             {t.team}
           </span>
           <span className="rank-bar" aria-hidden="true">

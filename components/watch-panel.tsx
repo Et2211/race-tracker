@@ -2,6 +2,8 @@ import { memo } from "react";
 import type { Snapshot } from "@/lib/dashboard/model";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import { passingAid, type Battle, type TyreState } from "@/lib/timing/battles";
+import { ledeClass, panelClass, smallHeading } from "@/components/atoms/panel";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 const STREAMS = [
   { name: "F1 TV", href: "https://f1tv.formula1.com/" },
@@ -40,10 +42,10 @@ export const WatchPanel = memo(function WatchPanel({ view, year, watch, selected
     return d ? `${d.name} #${n}` : `#${n}`;
   };
   return (
-    <section className="panel watch" aria-labelledby="watch-title">
+    <section className={panelClass("watch")} aria-labelledby="watch-title">
       <div>
-        <h2 id="watch-title" className="small">Worth watching</h2>
-        <p className="lede">Cars within a second of each other, or closing in on the car ahead.</p>
+        <h2 id="watch-title" className={smallHeading}>Worth watching</h2>
+        <p className={ledeClass}>Cars within a second of each other, or closing in on the car ahead.</p>
       </div>
       {watch.note ? (
         <p className="note">{watch.note}</p>
@@ -56,8 +58,8 @@ export const WatchPanel = memo(function WatchPanel({ view, year, watch, selected
               <button className="watch-row" onClick={() => onSelect(b.behind)} aria-pressed={selected === b.behind}>
                 <span className="watch-pair">
                   <span className={`watch-kind ${b.strategy ? "strategy" : b.kind}`}>{b.strategy ? "Strategy" : b.kind === "fight" ? "Fight" : b.kind === "catching" ? "Catching" : "Close"}</span>
-                  <span className="bar" style={{ background: view.drivers[b.behind]?.colour, height: 14 }} />
-                  <strong>{who(b.behind)}</strong> on <span className="bar" style={{ background: view.drivers[b.ahead]?.colour, height: 14 }} />
+                  <TeamBar colour={view.drivers[b.behind]?.colour ?? "transparent"} height={14} />
+                  <strong>{who(b.behind)}</strong> on <TeamBar colour={view.drivers[b.ahead]?.colour ?? "transparent"} height={14} />
                   <strong>{who(b.ahead)}</strong> for P{b.position}
                 </span>
                 <span className="watch-detail">{detail(b, year)}. Onboard: {view.drivers[b.behind]?.name ?? `#${b.behind}`}.</span>

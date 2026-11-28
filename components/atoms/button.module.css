@@ -1,0 +1,21 @@
+@layer atoms {
+  /* One box model for buttons, links and summaries, so a control looks and lines up the same
+     whatever element it is; "selected" is aria-pressed (toggles) or aria-current (links). */
+  .tab, .seg {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+    min-height: 44px; margin: 0; font: 600 14px/1.2 var(--sans); color: var(--text); background: transparent;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+  }
+  .seg { padding: 0 14px; border: 0; }
+  .small { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .tab { padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 15px; }
+  .seg[aria-pressed="true"], .seg[aria-current="page"] { background: var(--text); color: var(--bg); }
+  .tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .seg:hover:not([aria-pressed="true"]):not([aria-current="page"]), .tab:hover:not([aria-pressed="true"]) { background: var(--inset); }
+  .seg:focus-visible, .tab:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+  /* Segments side by side in one box (playback speed, Q1/Q2/Q3). */
+  .group { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .group > .seg + .seg { border-left: 1px solid var(--border); }
+  /* A boxed control: the session picker button and the selects. */
+  .picker { min-height: 44px; background: var(--inset); border: 1px solid var(--border-strong); border-radius: 8px; color: var(--text); font: 600 15px var(--sans); padding: 0 12px; cursor: pointer; max-width: 100%; }
+}

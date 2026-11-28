@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useChartPointer } from "@/components/use-chart-pointer";
 import type { Progression } from "@/lib/home/data";
+import { panelClass } from "@/components/atoms/panel";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 const W = 720;
 const H = 300;
@@ -42,7 +44,7 @@ export function PointsChart({ progression, year }: { progression: Progression; y
   };
 
   return (
-    <section className="panel" aria-labelledby="points-title">
+    <section className={panelClass()} aria-labelledby="points-title">
       <div className="split">
         <h2 id="points-title">Points through {year}</h2>
         <div className="legend" aria-hidden="true">
@@ -88,7 +90,7 @@ export function PointsChart({ progression, year }: { progression: Progression; y
                 .sort((a, b) => (b.points[hover] ?? -1) - (a.points[hover] ?? -1))
                 .map((s) => (
                   <div key={s.driver} className="tooltip-row">
-                    <span className="bar" style={{ background: s.colour, height: 12, width: 3 }} />
+                    <TeamBar colour={s.colour} height={12} width={3} />
                     <span>{s.code}</span>
                     <span className="num" style={{ marginLeft: "auto" }}>{s.points[hover] ?? "–"}</span>
                   </div>

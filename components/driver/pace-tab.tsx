@@ -6,6 +6,8 @@ import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { PaceLap, StintPace } from "@/lib/driver/pace";
 import { formatLapTime } from "@/lib/timing/format";
 import { compoundColour, compoundName } from "./tyres";
+import { TeamBar } from "@/components/atoms/team-bar";
+import { Swatch } from "@/components/atoms/swatch";
 
 const W = 860;
 const H = 300;
@@ -138,7 +140,7 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
                 return (
                   <div key={s.driver} style={{ marginTop: 2 }}>
                     <div className="tooltip-row">
-                      <span className="bar" style={{ background: colour(s.driver), height: 12, width: 3 }} />
+                      <TeamBar colour={colour(s.driver)} height={12} width={3} />
                       <span>{code(s.driver)}</span>
                       <span className="num" style={{ marginLeft: "auto" }}>{l ? formatLapTime(l.time) : "–"}</span>
                     </div>
@@ -178,7 +180,7 @@ export function PaceTab({ main, rival, rivals, onRival, view }: { main: PaceSeri
                 {s.stints.map((st) => (
                   <tr key={st.stint}>
                     <th scope="row" className="left">
-                      <span className="swatch" style={{ background: compoundColour(st.compound) }} aria-hidden="true" /> {compoundName(st.compound)}
+                      <Swatch colour={compoundColour(st.compound)} /> {compoundName(st.compound)}
                     </th>
                     <td className="num">{st.fromLap}–{st.toLap}</td>
                     <td className="num">{st.median !== null ? formatLapTime(st.median) : "–"}</td>

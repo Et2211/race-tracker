@@ -1,1 +1,3 @@
-.links { white-space: nowrap; }
+@layer molecules {
+  .links { white-space: nowrap; }
+}

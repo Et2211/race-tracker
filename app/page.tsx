@@ -12,6 +12,7 @@ import { PageMasthead } from "@/components/organisms/page-masthead";
 import { SiteFooter } from "@/components/organisms/site-footer";
 import { PageLayout } from "@/components/templates/page-layout";
 import { FIRST_YEAR } from "@/lib/session/catalog";
+import { panelClass } from "@/components/atoms/panel";
 
 async function Season({ searchParams }: PageProps<"/">) {
   await connection();
@@ -35,7 +36,7 @@ async function Season({ searchParams }: PageProps<"/">) {
         {data.next ? (
           <NextSession next={data.next} meetings={data.meetings} />
         ) : (
-          <section className="panel hero">
+          <section className={panelClass("hero")}>
             <div className="hero-copy">
               <div className="hd" style={{ color: "var(--red-text)" }}>{year} season</div>
               {champion ? (
@@ -61,7 +62,7 @@ async function Season({ searchParams }: PageProps<"/">) {
           {data.progression && <PointsChart progression={data.progression} year={year} />}
         </>
       ) : (
-        <section className="panel">
+        <section className={panelClass()}>
           <h2>Championship</h2>
           <p className="note">No standings yet for this season.</p>
         </section>
@@ -76,7 +77,7 @@ export default function Home(props: PageProps<"/">) {
       masthead={<PageMasthead home={false} title="Formula 1, live and replayed" sub="Follow every session on a live track map with timing, gaps and flags, or replay any session since 2023." />}
       footer={<SiteFooter />}
     >
-      <Suspense fallback={<section className="panel" aria-busy="true"><p className="note">Loading the season…</p></section>}>
+      <Suspense fallback={<section className={panelClass()} aria-busy="true"><p className="note">Loading the season…</p></section>}>
         <Season {...props} />
       </Suspense>
     </PageLayout>

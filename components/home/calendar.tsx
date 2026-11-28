@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { HomeData } from "@/lib/home/data";
 import { SHAPE_VIEWBOX } from "@/lib/session/summary";
+import { panelClass } from "@/components/atoms/panel";
+import { TeamBar } from "@/components/atoms/team-bar";
+import { Chip } from "@/components/atoms/chip";
 
 const SHORT: Record<string, string> = { Race: "Race", Sprint: "Sprint", Qualifying: "Quali", "Sprint Qualifying": "Sprint quali", "Practice 1": "FP1", "Practice 2": "FP2", "Practice 3": "FP3" };
 
@@ -23,7 +26,7 @@ function mainSession(m: HomeData["meetings"][number]) {
 export function SeasonCalendar({ data }: { data: HomeData }) {
   const nextKey = data.next?.meeting.meetingKey;
   return (
-    <section className="panel" aria-labelledby="calendar-title" id="calendar">
+    <section className={panelClass()} aria-labelledby="calendar-title" id="calendar">
       <div className="split">
         <h2 id="calendar-title">{data.year} calendar</h2>
         <span className="muted" style={{ fontSize: 14 }}>{data.meetings.filter((m) => !m.cancelled).length} rounds{data.meetings.some((m) => m.cancelled) ? ` · ${data.meetings.filter((m) => m.cancelled).length} cancelled` : ""}</span>
@@ -45,11 +48,11 @@ export function SeasonCalendar({ data }: { data: HomeData }) {
               <div className="round-track placeholder" aria-hidden="true" />
             )}
             {m.cancelled ? (
-              <span className="chip">Cancelled</span>
+              <Chip>Cancelled</Chip>
             ) : (
               <>
                 {m.winner && (
-                  <div className="round-winner"><span className="bar" style={{ background: m.winner.colour, height: 16 }} /> Winner <strong>{m.winner.name}</strong> #{m.winner.number}</div>
+                  <div className="round-winner"><TeamBar colour={m.winner.colour} height={16} /> Winner <strong>{m.winner.name}</strong> #{m.winner.number}</div>
                 )}
                 <div className="round-foot">
                   <div className="chip-row">

@@ -8,6 +8,7 @@ import { useRowFlip } from "./use-row-flip";
 import { formatGap } from "@/lib/timing/gap";
 import { formatLapTime, formatSector } from "@/lib/timing/format";
 import type { Mark, QualifyingPhase } from "@/lib/timing/qualifying";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 type Select = { selected: number | null; onSelect: (driver: number) => void };
 
@@ -36,7 +37,7 @@ function DriverCell({ view, driver, selected, onSelect, showName, tag }: Select 
   return (
     <th scope="row">
       <button className="drv" data-driver={driver} onClick={() => onSelect(driver)} aria-pressed={selected === driver}>
-        <span className="bar" style={{ background: d?.colour }} />
+        <TeamBar colour={d?.colour ?? "transparent"} />
         <span className="code">{d?.code ?? `#${driver}`}</span>
         {showName && <span className="name">{d?.name}</span>}
         {tag && <span className="inc">{tag}</span>}

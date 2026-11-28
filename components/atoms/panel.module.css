@@ -1,0 +1,21 @@
+@layer atoms {
+  /* A card: the dark box most of the page is built from. */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    & h2 { margin: 0; font-family: var(--cond); font-size: 26px; font-weight: 600; }
+    & h2.small { font-size: 22px; }
+  }
+  .alert { border-color: var(--yellow); gap: 14px; }
+  /* The line under a panel's heading. */
+  .lede { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  @media (max-width: 640px) {
+    .panel { padding: 16px; }
+  }
+}

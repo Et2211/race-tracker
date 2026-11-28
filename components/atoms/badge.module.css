@@ -1,0 +1,6 @@
+@layer atoms {
+  .badge { background: var(--yellow); color: var(--on-yellow); font-weight: 700; font-size: 13px; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; align-self: flex-start; }
+  .red { background: var(--red); color: #fff; }
+  /* The all-clear: green, with a second line round the border (it has always looked this way). */
+  .outline { background: none; border: 1px solid var(--green); color: var(--green); outline: 1px solid; }
+}

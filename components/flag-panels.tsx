@@ -2,6 +2,10 @@ import { memo, useRef, type CSSProperties, type ReactNode } from "react";
 import type { FlagView, Snapshot } from "@/lib/dashboard/model";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import { useHeightTransition } from "./use-height-transition";
+import { panelClass, smallHeading } from "@/components/atoms/panel";
+import { Badge } from "@/components/atoms/badge";
+import { Chip } from "@/components/atoms/chip";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 const sectorList = (f: FlagView) => (f.alsoSectors.length ? `Also shown in sector ${f.alsoSectors.join(", ")}.` : "");
 
@@ -11,7 +15,7 @@ function AlertBox({ alert, style, label, children }: { alert: boolean; style?: C
   const content = useRef<HTMLDivElement>(null);
   useHeightTransition(box, content);
   return (
-    <section ref={box} className={alert ? "panel alert alert-box" : "panel alert-box"} style={style} aria-label={label}>
+    <section ref={box} className={panelClass("alert-box", alert ? "alert" : undefined)} style={style} aria-label={label}>
       <div ref={content} className="alert-box-body">{children}</div>
     </section>
   );
@@ -21,7 +25,7 @@ function FlagBody({ flag, view }: { flag: FlagView; view: StaticView }) {
   return (
     <>
       <div className="split" style={{ alignItems: "center" }}>
-        <span className="badge">{flag.flag}</span>
+        <Badge>{flag.flag}</Badge>
         <span className="muted" style={{ fontSize: 14 }}>Raised {flag.raisedAt} UTC{flag.lap ? ` · Lap ${flag.lap}${view.totalLaps ? ` / ${view.totalLaps}` : ""}` : ""}</span>
       </div>
       <div>
@@ -53,7 +57,7 @@ function FlagBody({ flag, view }: { flag: FlagView; view: StaticView }) {
             return (
               <div key={car.driver} className="car-card">
                 <div className="car-head">
-                  <span className="bar" style={{ background: d?.colour }} />
+                  <TeamBar colour={d?.colour ?? "transparent"} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <span className="code">#{car.driver} {d?.code}</span> <span className="name">{d?.name}</span>
                   </div>
@@ -67,7 +71,7 @@ function FlagBody({ flag, view }: { flag: FlagView; view: StaticView }) {
           })
         )}
         <div className="confidence">
-          {flag.inferred && <span className={`chip ${flag.confidence}`}>CONFIDENCE: {flag.confidence.toUpperCase()}</span>}
+          {flag.inferred && <Chip tone={flag.confidence === "none" ? "plain" : flag.confidence}>CONFIDENCE: {flag.confidence.toUpperCase()}</Chip>}
           {flag.stopped.length > 0 && <span className="note" style={{ flex: "1 1 200px" }}>{flag.confidenceNote}</span>}
         </div>
       </div>
@@ -83,13 +87,13 @@ export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: S
     <>
       {snapshot.red && (
         <AlertBox alert style={{ borderColor: "var(--red)" }}>
-          <span className="badge" style={{ background: "var(--red)", color: "#fff" }}>RED FLAG</span>
+          <Badge tone="red">RED FLAG</Badge>
           <div className="big">Session stopped</div>
         </AlertBox>
       )}
       {sc && (
         <AlertBox alert>
-          <span className="badge">{sc.kind === "VSC" ? "VIRTUAL SAFETY CAR" : "SAFETY CAR"}{sc.ending ? " · ENDING" : ""}</span>
+          <Badge>{sc.kind === "VSC" ? "VIRTUAL SAFETY CAR" : "SAFETY CAR"}{sc.ending ? " · ENDING" : ""}</Badge>
           <div className="big">Whole track under caution</div>
         </AlertBox>
       )}
@@ -97,7 +101,7 @@ export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: S
       {quiet ? (
         [
           <AlertBox key={0} alert={false}>
-            <span className="badge outline">TRACK CLEAR</span>
+            <Badge tone="outline">TRACK CLEAR</Badge>
             <div className="big">No active flags</div>
           </AlertBox>,
         ]
@@ -108,9 +112,9 @@ export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: S
           </AlertBox>
         ))
       )}
-      <section className="panel" style={{ flex: 1 }}>
+      <section className={panelClass()} style={{ flex: 1 }}>
         <div className="split">
-          <h2 className="small" id="rc-title">Race control</h2>
+          <h2 className={smallHeading} id="rc-title">Race control</h2>
           {snapshot.log.length > 0 && <span className="muted" style={{ fontSize: 13 }}>{snapshot.log.length} message{snapshot.log.length === 1 ? "" : "s"} · newest first · UTC</span>}
         </div>
         {snapshot.log.length === 0 && <p className="note">No messages yet.</p>}

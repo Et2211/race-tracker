@@ -5,6 +5,8 @@ import type { HomeData } from "@/lib/home/data";
 import { pickNext } from "@/lib/home/next";
 import { SHAPE_VIEWBOX } from "@/lib/session/summary";
 import { useNow } from "./use-now";
+import { panelClass } from "@/components/atoms/panel";
+import { LiveDot } from "@/components/atoms/live-dot";
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -18,7 +20,7 @@ export function NextSession({ next: initial, meetings }: { next: NonNullable<Hom
   const next = now === null ? initial : pickNext(meetings, now);
   if (!next) {
     return (
-      <section className="panel hero" aria-labelledby="next-title">
+      <section className={panelClass("hero")} aria-labelledby="next-title">
         <div className="hero-copy">
           <div className="hd" style={{ color: "var(--red-text)" }}>Season complete</div>
           <h2 id="next-title" className="hero-title">That&apos;s the season</h2>
@@ -43,7 +45,7 @@ export function NextSession({ next: initial, meetings }: { next: NonNullable<Hom
       : new Date(start).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 
   return (
-    <section className="panel hero" aria-labelledby="next-title">
+    <section className={panelClass("hero")} aria-labelledby="next-title">
       <div className="hero-copy">
         <div className="hd" style={{ color: "var(--red-text)" }}>{live ? "On track now" : finished ? "Just finished" : "Next session"}{meeting.round ? ` · Round ${meeting.round}` : ""}</div>
         <h2 id="next-title" className="hero-title">{meeting.name}</h2>
@@ -51,7 +53,7 @@ export function NextSession({ next: initial, meetings }: { next: NonNullable<Hom
         <p className="muted" style={{ margin: 0 }}>{when}</p>
         {watchable && (
           <Link href={`/live/${session.sessionKey}`} className="cta">
-            <span className="live-dot" aria-hidden="true" /> Watch live
+            <LiveDot /> Watch live
           </Link>
         )}
         {live || finished ? (

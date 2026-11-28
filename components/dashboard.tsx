@@ -33,6 +33,10 @@ import { WatchPanel } from "./watch-panel";
 import { SessionPicker } from "./session-picker";
 import { MarkLegend, QualifyingTable, RaceTable } from "./timing-tables";
 import { MapLegend, TrackMap } from "./track-map";
+import { buttonClass, buttonGroupClass } from "@/components/atoms/button";
+import { ledeClass, panelClass } from "@/components/atoms/panel";
+import { Pill, pillClass } from "@/components/atoms/pill";
+import { LiveDot } from "@/components/atoms/live-dot";
 
 const NO_QUIET: [number, number][] = [];
 const NO_LAPS: SessionMeta["laps"] = [];
@@ -60,14 +64,14 @@ function Shell({ loader, sessionKey, initialTime, onPlayhead, mode }: { loader: 
     return (
       <PageLayout>
         <BackLink />
-        <section className="panel" aria-live="polite">
+        <section className={panelClass()} aria-live="polite">
           {loader.state.phase === "error" && loader.state.notLive ? (
             <NotLivePanel why={loader.state.notLive} sessionKey={sessionKey} onRetry={loader.retry} />
           ) : loader.state.phase === "error" ? (
             <>
               <h2>{mode === "live" ? "Could not connect to the live session" : "Could not load this session"}</h2>
               <p className="note" role="alert">{loader.state.message}</p>
-              <button className="tab" style={{ alignSelf: "flex-start" }} onClick={loader.retry}>Try again</button>
+              <button className={buttonClass("tab")} style={{ alignSelf: "flex-start" }} onClick={loader.retry}>Try again</button>
             </>
           ) : (
             <>
@@ -183,12 +187,12 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
           sub={`${meta.session.circuit_short_name} · ${meta.session.session_name} · ${year}`}
           aside={
             <div className="pills" aria-live="polite">
-              {finished ? <span className="pill">Finished</span> : isLive ? <span className="pill live-pill"><span className="live-dot" />Live</span> : <WatchLiveButton session={meta.session} />}
-              {meta.kind === "race" ? <span className="pill">{snapshot.beforeStart ? "Before the start · grid and formation lap" : isLive ? `Lap ${snapshot.lap}` : `Lap ${snapshot.lap} / ${view.totalLaps ?? "?"}`}</span> : currentTarget && <span className="pill">{currentTarget.label}</span>}
-              {snapshot.flags.map((f) => <span key={f.sector} className="pill flag">{f.flag} · Marshal sector {f.sector}</span>)}
-              {snapshot.safetyCar && <span className="pill flag">{snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}</span>}
-              {snapshot.red && <span className="pill red">Red flag · session stopped</span>}
-              {!snapshot.flags.length && !snapshot.safetyCar && !snapshot.red && <span className="pill clear">Track clear</span>}
+              {finished ? <Pill>Finished</Pill> : isLive ? <span className={pillClass("live")}><LiveDot />Live</span> : <WatchLiveButton session={meta.session} />}
+              {meta.kind === "race" ? <span className={pillClass()}>{snapshot.beforeStart ? "Before the start · grid and formation lap" : isLive ? `Lap ${snapshot.lap}` : `Lap ${snapshot.lap} / ${view.totalLaps ?? "?"}`}</span> : currentTarget && <Pill>{currentTarget.label}</Pill>}
+              {snapshot.flags.map((f) => <span key={f.sector} className={pillClass("flag")}>{f.flag} · Marshal sector {f.sector}</span>)}
+              {snapshot.safetyCar && <span className={pillClass("flag")}>{snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}</span>}
+              {snapshot.red && <Pill tone="red">Red flag · session stopped</Pill>}
+              {!snapshot.flags.length && !snapshot.safetyCar && !snapshot.red && <Pill tone="clear">Track clear</Pill>}
             </div>
           }
         />
@@ -228,11 +232,11 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
           />
         </div>
         <div className="toolbar-row">
-          <button className="tab" onClick={() => clock.setPlaying(!clock.playing)} aria-label={clock.playing ? "Pause" : "Play"}>{clock.playing ? "Pause" : "Play"}</button>
+          <button className={buttonClass("tab")} onClick={() => clock.setPlaying(!clock.playing)} aria-label={clock.playing ? "Pause" : "Play"}>{clock.playing ? "Pause" : "Play"}</button>
           {!isLive && (
-            <div role="group" aria-label="Playback speed" className="segmented">
+            <div role="group" aria-label="Playback speed" className={buttonGroupClass}>
               {SPEEDS.map((s) => (
-                <button key={s} className="seg" aria-pressed={clock.speed === s} onClick={() => {
+                <button key={s} className={buttonClass("seg")} aria-pressed={clock.speed === s} onClick={() => {
                   if (s !== clock.speed) setSynced(null);
                   clock.setSpeed(s as Speed);
                 }}>{s}×</button>
@@ -240,15 +244,15 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
             </div>
           )}
           {meta.kind === "qualifying" && targets.length > 0 ? (
-            <div role="group" aria-label="Jump to a phase" className="segmented">
+            <div role="group" aria-label="Jump to a phase" className={buttonGroupClass}>
               {targets.map((x) => (
-                <button key={x.label} className="seg" aria-pressed={currentTarget?.label === x.label} onClick={() => seek(x.t - PHASE_LEAD_MS)}>{x.label}</button>
+                <button key={x.label} className={buttonClass("seg")} aria-pressed={currentTarget?.label === x.label} onClick={() => seek(x.t - PHASE_LEAD_MS)}>{x.label}</button>
               ))}
             </div>
           ) : targets.length === 0 ? null : (
             <label className="control">
               <span className="muted">Jump to</span>
-              <select className="picker" value="" onChange={(e) => e.target.value && seek(Number(e.target.value))}>
+              <select className={buttonClass("picker")} value="" onChange={(e) => e.target.value && seek(Number(e.target.value))}>
                 <option value="">Lap…</option>
                 {targets.map((x) => <option key={x.label} value={x.t}>{x.label}</option>)}
               </select>
@@ -283,18 +287,18 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
           {!isLive && <>Car data {progress.ready} of {progress.total} parts loaded</>}
           {meta.source === "fixtures" ? " (only short recorded windows exist in offline mode)" : ""}
           {progress.failed > 0 && (
-            <> · <span role="alert" style={{ color: "var(--red-text)" }}>download failed: {progress.error}</span> <button className="seg small" onClick={loader.retryChunks}>Retry</button></>
+            <> · <span role="alert" style={{ color: "var(--red-text)" }}>download failed: {progress.error}</span> <button className={buttonClass("seg-small")} onClick={loader.retryChunks}>Retry</button></>
           )}
           {meta.source === "fixtures" && meta.windows.length > 0 && (
             <> · Recorded windows: {meta.windows.map((w) => (
-              <button key={w.index} className="seg small" onClick={() => seek(w.from + 15_000)}>{formatClock(w.from)}</button>
+              <button key={w.index} className={buttonClass("seg-small")} onClick={() => seek(w.from + 15_000)}>{formatClock(w.from)}</button>
             ))}</>
           )}
         </div>
       </div>
 
       <div className="row">
-        <section className="panel col-map">
+        <section className={panelClass("col-map")}>
           <div className="split">
             <h2>Track map</h2>
             {sel && (
@@ -333,10 +337,10 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
 
       <div className="row top">
         {qualifying && (
-          <section className="panel col-quali">
+          <section className={panelClass("col-quali")}>
             <div>
               <h2>{qualifying.sessionName} · sector times</h2>
-              <p className="lede">
+              <p className={ledeClass}>
                 {meta.kind === "practice"
                   ? "Best lap per driver. Deleted laps don't count."
                   : "Best lap per driver in each phase. Deleted laps don't count."}
@@ -345,7 +349,7 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
             {meta.kind !== "practice" && (
               <div role="group" aria-label="Qualifying phase" style={{ display: "flex", gap: 8 }}>
                 {qualifying.phases.map((p) => (
-                  <button key={p.phase} className="tab" aria-pressed={p.phase === phase} onClick={() => setPhaseChoice(p.phase)}>{prefix}{p.phase}</button>
+                  <button key={p.phase} className={buttonClass("tab")} aria-pressed={p.phase === phase} onClick={() => setPhaseChoice(p.phase)}>{prefix}{p.phase}</button>
                 ))}
               </div>
             )}
@@ -368,10 +372,10 @@ function Loaded({ loader, meta, initialTime, onPlayhead, mode }: { loader: Loade
           </section>
         )}
         {snapshot.race && (
-          <section className="panel col-race">
+          <section className={panelClass("col-race")}>
             <div>
               <h2>{meta.session.session_name} · splits</h2>
-              <p className="lede">
+              <p className={ledeClass}>
                 {snapshot.beforeStart
                   ? "Starting grid. Timing begins at lights out."
                   : "Purple: fastest sector of the race so far. Green: personal best."}

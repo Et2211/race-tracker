@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useId, useState } from "react";
 import { FIRST_YEAR, type Catalog } from "@/lib/session/catalog";
+import { buttonClass } from "@/components/atoms/button";
 
 /** "Sat 22 Nov, 04:00 UTC". UTC so the server and every viewer agree. */
 const formatWhen = (iso: string) => {
@@ -61,23 +62,23 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
 
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <button className="picker" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((o) => !o)}>
+      <button className={buttonClass("picker")} aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen((o) => !o)}>
         {label} <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div id={`${id}-panel`} role="group" aria-label="Choose a session" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <label className="sr-only" htmlFor={`${id}-year`}>Season</label>
-          <select id={`${id}-year`} className="picker" value={year ?? ""} disabled={!years} onChange={(e) => { setYear(Number(e.target.value)); setMeetingKey(null); setSessionKey(null); }}>
+          <select id={`${id}-year`} className={buttonClass("picker")} value={year ?? ""} disabled={!years} onChange={(e) => { setYear(Number(e.target.value)); setMeetingKey(null); setSessionKey(null); }}>
             {!years && <option value="">Loading…</option>}
             {(years ?? []).map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
           <label className="sr-only" htmlFor={`${id}-meeting`}>Grand Prix</label>
-          <select id={`${id}-meeting`} className="picker" value={meetingKey ?? ""} disabled={!catalog} onChange={(e) => { setMeetingKey(Number(e.target.value)); setSessionKey(null); }}>
+          <select id={`${id}-meeting`} className={buttonClass("picker")} value={meetingKey ?? ""} disabled={!catalog} onChange={(e) => { setMeetingKey(Number(e.target.value)); setSessionKey(null); }}>
             <option value="" disabled>{catalog ? "Grand Prix" : error ? "Could not load" : "Loading…"}</option>
             {catalog?.meetings.map((m) => <option key={m.meetingKey} value={m.meetingKey} disabled={m.cancelled}>{m.name} · {m.circuit}{m.cancelled ? " (cancelled)" : ""}</option>)}
           </select>
           <label className="sr-only" htmlFor={`${id}-session`}>Session</label>
-          <select id={`${id}-session`} className="picker" value={sessionKey ?? ""} disabled={!meeting} onChange={(e) => setSessionKey(Number(e.target.value))}>
+          <select id={`${id}-session`} className={buttonClass("picker")} value={sessionKey ?? ""} disabled={!meeting} onChange={(e) => setSessionKey(Number(e.target.value))}>
             <option value="" disabled>Session</option>
             {sessions.map((s) => (
               <option key={s.sessionKey} value={s.sessionKey} disabled={!s.available}>
@@ -94,7 +95,7 @@ export const SessionPicker = memo(function SessionPicker({ label, current }: { l
               </option>
             ))}
           </select>
-          <button className="seg" style={{ border: "1px solid var(--border-strong)", borderRadius: 8 }} disabled={!session?.available} onClick={() => session && router.push(`/session/${session.sessionKey}`)}>
+          <button className={buttonClass("seg")} style={{ border: "1px solid var(--border-strong)", borderRadius: 8 }} disabled={!session?.available} onClick={() => session && router.push(`/session/${session.sessionKey}`)}>
             Open
           </button>
           {error && <span className="note" role="alert">Season list unavailable: {error}</span>}

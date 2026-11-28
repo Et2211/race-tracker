@@ -5,6 +5,7 @@ import { lapAt, type DriverSummary } from "@/lib/driver/summary";
 import type { SessionKind } from "@/lib/session/types";
 import { formatClock, formatLapTime } from "@/lib/timing/format";
 import { compoundName as compound } from "./tyres";
+import { Chip, type ChipTone } from "@/components/atoms/chip";
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -22,6 +23,9 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 function placesLine(made: Pass[], lost: Pass[], kind: Pass["kind"]): { gained: number; lost: number } {
   return { gained: made.filter((p) => p.kind === kind).length, lost: lost.filter((p) => p.kind === kind).length };
 }
+
+/** How a stewards' decision is marked. */
+const STEWARD_TONE: Record<"penalty" | "investigation" | "no action" | "deleted", ChipTone> = { penalty: "penalty", investigation: "investigation", "no action": "noAction", deleted: "deleted" };
 
 export function SummaryTab({ summary, driver, view, laps, kind, live }: { summary: DriverSummary; driver: number; view: StaticView; laps: Lap[]; kind: SessionKind; live: boolean }) {
   const s = summary;
@@ -127,7 +131,7 @@ export function SummaryTab({ summary, driver, view, laps, kind, live }: { summar
               <li key={`${m.t}-${m.text}`}>
                 <span className="when">{m.lap ? `L${m.lap}` : formatClock(m.t)}</span>
                 <span>
-                  {m.kind !== "other" && <span className={`chip kind-${m.kind.replace(" ", "-")}`}>{m.kind.toUpperCase()}</span>} {m.text}
+                  {m.kind !== "other" && <Chip tone={STEWARD_TONE[m.kind]}>{m.kind.toUpperCase()}</Chip>} {m.text}
                 </span>
               </li>
             ))}

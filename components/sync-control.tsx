@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SyncPoint } from "@/lib/replay/sync";
+import { buttonClass, buttonGroupClass } from "@/components/atoms/button";
 
 type Props = {
   /** Live: the dashboard holds itself behind real time instead of jumping in a replay. */
@@ -26,7 +27,7 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
 
   return (
     <details className="sync">
-      <summary className="tab">{synced ? "Synced to video" : "Sync to video"}</summary>
+      <summary className={buttonClass("tab")}>{synced ? "Synced to video" : "Sync to video"}</summary>
       <div className="sync-body">
         <p className="note" style={{ margin: 0 }}>
           {live ? (
@@ -41,7 +42,7 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
         </p>
         <div className="sync-row">
           <label htmlFor="sync-point" className="muted" style={{ fontSize: 14 }}>Moment</label>
-          <select id="sync-point" className="picker" value={point.id} onChange={(e) => setChoice(e.target.value)}>
+          <select id="sync-point" className={buttonClass("picker")} value={point.id} onChange={(e) => setChoice(e.target.value)}>
             {points.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
           <button className="sync-now" onClick={() => onSync(point)}>Now</button>
@@ -54,16 +55,16 @@ export function SyncControl({ live = false, points, synced, playing, onSync, onN
             </span>
             <span className="sync-nudge">
               <span className="muted" style={{ fontSize: 14 }}>{live ? "Dashboard" : "Replay"} ahead of the video?</span>
-              <span className="segmented">
-                <button className="seg" onClick={() => onNudge(-5000)}>−5 s</button>
-                <button className="seg" onClick={() => onNudge(-500)}>−0.5 s</button>
+              <span className={buttonGroupClass}>
+                <button className={buttonClass("seg")} onClick={() => onNudge(-5000)}>−5 s</button>
+                <button className={buttonClass("seg")} onClick={() => onNudge(-500)}>−0.5 s</button>
               </span>
             </span>
             <span className="sync-nudge">
               <span className="muted" style={{ fontSize: 14 }}>Behind?</span>
-              <span className="segmented">
-                <button className="seg" onClick={() => onNudge(500)}>+0.5 s</button>
-                <button className="seg" onClick={() => onNudge(5000)}>+5 s</button>
+              <span className={buttonGroupClass}>
+                <button className={buttonClass("seg")} onClick={() => onNudge(500)}>+0.5 s</button>
+                <button className={buttonClass("seg")} onClick={() => onNudge(5000)}>+5 s</button>
               </span>
             </span>
           </div>

@@ -18,6 +18,9 @@ import { GapsTab, type GapEvent } from "./gaps-tab";
 import { LapCompareTab, type TraceState } from "./lap-compare-tab";
 import { PaceTab } from "./pace-tab";
 import { SummaryTab } from "./summary-tab";
+import { panelClass } from "@/components/atoms/panel";
+import { TeamBar } from "@/components/atoms/team-bar";
+import { buttonClass } from "@/components/atoms/button";
 
 type TabId = "summary" | "pace" | "gaps" | "laps" | "corners";
 const TABS: { id: TabId; label: string; races?: true }[] = [
@@ -206,12 +209,12 @@ export function DriverPanel({
   const cornerRows = useMemo(() => (tab === "corners" && cornerSet && isTrace(traces.a) ? compareCorners(cornerSet.corners, traces.a, isTrace(traces.b) ? traces.b : null) : null), [tab, cornerSet, traces]);
 
   return (
-    <section className="panel col-driver" id="driver-focus" aria-labelledby="driver-focus-title">
+    <section className={panelClass("col-driver")} id="driver-focus" aria-labelledby="driver-focus-title">
       <div className="split">
         <h2 id="driver-focus-title">Driver focus</h2>
         {d && (
           <div className="driver-name">
-            <span className="bar" style={{ background: d.colour }} aria-hidden="true" />
+            <TeamBar colour={d.colour} height={18} />
             <strong>#{d.number} {d.code}</strong> <span className="muted">{d.name}{d.team ? ` · ${d.team}` : ""}</span>
           </div>
         )}
@@ -223,7 +226,7 @@ export function DriverPanel({
           {tabs.length > 1 && (
             <div role="group" aria-label="Driver focus view" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {tabs.map((x) => (
-                <button key={x.id} className="tab" aria-pressed={x.id === tab} onClick={() => setTab(x.id)}>{x.label}</button>
+                <button key={x.id} className={buttonClass("tab")} aria-pressed={x.id === tab} onClick={() => setTab(x.id)}>{x.label}</button>
               ))}
             </div>
           )}

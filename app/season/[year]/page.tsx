@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/organisms/site-footer";
 import { PageLayout } from "@/components/templates/page-layout";
 import { getSeasonData, seasonYears } from "@/lib/season/data";
 import { FIRST_YEAR } from "@/lib/session/catalog";
+import { panelClass } from "@/components/atoms/panel";
 
 const yearOf = (value: string) => {
   const year = Number(value);
@@ -35,7 +36,7 @@ async function Season({ params }: PageProps<"/season/[year]">) {
   return (
     <>
       <SeasonTabs years={seasonYears()} current={year} href={(y) => `/season/${y}`} />
-      <section className="panel" aria-labelledby="pace-title">
+      <section className={panelClass()} aria-labelledby="pace-title">
         <div className="split">
           <h2 id="pace-title">Car pace</h2>
           <span className="muted">From every qualifying of {year} so far</span>
@@ -58,7 +59,7 @@ async function Season({ params }: PageProps<"/season/[year]">) {
 export default function Page(props: PageProps<"/season/[year]">) {
   return (
     <PageLayout masthead={<PageMasthead back title="Season analysis" sub="How the cars and drivers compared over a whole season, from every session stored." />} footer={<SiteFooter />}>
-      <Suspense fallback={<section className="panel" aria-busy="true"><p className="note">Loading the season…</p></section>}>
+      <Suspense fallback={<section className={panelClass()} aria-busy="true"><p className="note">Loading the season…</p></section>}>
         <Season {...props} />
       </Suspense>
     </PageLayout>

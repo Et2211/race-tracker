@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useChartPointer } from "@/components/use-chart-pointer";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { GapLap } from "@/lib/driver/gaps";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 const W = 860;
 const H = 300;
@@ -106,8 +107,8 @@ export function GapsTab({ gaps, events, neutralLaps, view, aid }: { gaps: GapLap
           {h && (
             <div className="tooltip" style={{ left: `${Math.min(84, Math.max(16, (x(h.lap) / W) * 100))}%` }} role="status">
               <div className="hd" style={{ marginBottom: 4 }}>Lap {h.lap} · P{h.position}</div>
-              <div className="tooltip-row"><span className="bar" style={{ background: AHEAD, height: 12, width: 3 }} />Ahead<span className="num" style={{ marginLeft: "auto" }}>{h.ahead ? `${code(h.ahead.driver)} ${h.ahead.gap.toFixed(1)} s` : "–"}</span></div>
-              <div className="tooltip-row"><span className="bar" style={{ background: BEHIND, height: 12, width: 3 }} />Behind<span className="num" style={{ marginLeft: "auto" }}>{h.behind ? `${code(h.behind.driver)} ${h.behind.gap.toFixed(1)} s` : "–"}</span></div>
+              <div className="tooltip-row"><TeamBar colour={AHEAD} height={12} width={3} />Ahead<span className="num" style={{ marginLeft: "auto" }}>{h.ahead ? `${code(h.ahead.driver)} ${h.ahead.gap.toFixed(1)} s` : "–"}</span></div>
+              <div className="tooltip-row"><TeamBar colour={BEHIND} height={12} width={3} />Behind<span className="num" style={{ marginLeft: "auto" }}>{h.behind ? `${code(h.behind.driver)} ${h.behind.gap.toFixed(1)} s` : "–"}</span></div>
               <div className="note">{h.toLeader === 0 ? "Leading" : `${h.toLeader.toFixed(1)} s to the leader`}</div>
               {events.filter((e) => e.lap === h.lap).map((e, i) => (
                 <div key={i} className="note">{e.kind === "pit" ? "Pit stop" : e.kind === "gained" ? `Passed ${e.other !== null ? code(e.other) : "a car"}` : `Passed by ${e.other !== null ? code(e.other) : "a car"}`}</div>

@@ -7,6 +7,7 @@ import { deltaTrace, topAndMinSpeed, valueAt, type LapOption } from "@/lib/drive
 import type { Corner } from "@/lib/driver/corners";
 import type { LapTrace } from "@/lib/driver/lap-trace";
 import { formatLapTime, formatSector } from "@/lib/timing/format";
+import { TeamBar } from "@/components/atoms/team-bar";
 
 export type TraceState = LapTrace | { error: string } | "loading";
 
@@ -278,7 +279,7 @@ export function LapCompareTab({
                   <div className="hd" style={{ marginBottom: 4 }}>{Math.round(hover)} m</div>
                   {both.map((lap, i) => (
                     <div key={i} className="tooltip-row" style={{ fontSize: 14 }}>
-                      <span className="bar" style={{ background: colour(lap.driver), height: 12, width: 3 }} />
+                      <TeamBar colour={colour(lap.driver)} height={12} width={3} />
                       <span>{code(lap.driver)} L{lap.lap}</span>
                       <span className="num" style={{ marginLeft: "auto" }}>
                         {Math.round(valueAt(lap, "speed", hover))} km/h · {Math.round(valueAt(lap, "throttle", hover))}% · G{valueAt(lap, "gear", hover)}

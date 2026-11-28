@@ -1,0 +1,9 @@
+@layer atoms {
+  .chip { border: 1px solid var(--muted); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
+  .medium { border-color: var(--orange); color: var(--orange); }
+  .high { border-color: var(--green); color: var(--green); }
+  .penalty { border-color: var(--red-text); color: var(--red-text); }
+  .investigation { border-color: var(--orange); color: var(--orange); }
+  .deleted { border-color: var(--yellow); color: var(--yellow); }
+  .noAction { border-color: var(--green); color: var(--green); }
+}
