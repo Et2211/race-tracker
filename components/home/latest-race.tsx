@@ -18,7 +18,7 @@ export function LatestRace({ latest }: { latest: NonNullable<HomeData["latest"]>
 
   return (
     <section className="panel recap" aria-labelledby="latest-title">
-      <div className="hd">Latest race{meeting.round ? ` · Round ${meeting.round}` : ""}</div>
+      <div className="hd">Last race{meeting.round ? ` · Round ${meeting.round}` : ""}</div>
       <h2 id="latest-title" className="small" style={{ margin: 0 }}>{meeting.name}</h2>
       <ol className="podium">
         {podium.map((r) => {
