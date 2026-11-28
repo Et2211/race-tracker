@@ -99,6 +99,8 @@ export type RaceStrategy = {
   common: { strategy: string; count: number; of: number } | null;
   /** Typical pit stops among finishers. */
   stops: number | null;
+  /** Stints (every driver's) started on a set that had already done laps, of all stints. */
+  usedSets: { count: number; of: number };
 };
 
 export type SeasonStrategy = { rounds: RaceStrategy[] };
@@ -120,6 +122,7 @@ export function seasonStrategy(rounds: { round: number; label: string; strategy:
           winner: winner && winner.stints.length ? { code: winner.code, strategy: strategyText(winner.stints) } : null,
           common: top ? { strategy: top[0], count: top[1], of: finishers.length } : null,
           stops: median(finishers.map((driver) => stopsOf(driver.stints))),
+          usedSets: { count: strategy.drivers.flatMap((driver) => driver.stints).filter((stint) => stint.ageAtStart).length, of: strategy.drivers.flatMap((driver) => driver.stints).length },
         },
       ];
     }),

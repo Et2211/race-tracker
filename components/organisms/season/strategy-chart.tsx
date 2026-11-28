@@ -10,12 +10,16 @@ const TOP = 6;
 const ROW = 16;
 const GAP = 6;
 
+/** One chart a page, so a fixed id for the hatching that marks a used set. */
+export const USED_HATCH_ID = "strategy-used-set";
+
 const resultText = (driver: StrategyDigest["drivers"][number]) =>
   driver.finish !== null ? `P${driver.finish}` : driver.status === "did not start" ? "DNS" : driver.status === "disqualified" ? "DSQ" : "DNF";
 
 /**
  * Every driver's race as stints across the laps, coloured by compound: finishing order from the
- * top, non-finishers after. A red line marks tyres fitted under a red flag. Pointing at a stint
+ * top, non-finishers after. Hatching marks a used set (laps done before the stint, often in
+ * qualifying); a red line, tyres fitted under a red flag. Pointing at a stint
  * names it; the table below lists them all.
  */
 export function StrategyChart({ strategy, label }: { strategy: StrategyDigest; label: string }) {
@@ -27,6 +31,11 @@ export function StrategyChart({ strategy, label }: { strategy: StrategyDigest; l
   return (
     <ChartFrame label="Tyre strategy chart" canvasClassName={styles.canvas}>
       <svg viewBox={`0 0 ${WIDTH} ${height}`} className="map" role="img" aria-label={`Tyre strategy of every driver in the ${label} race, lap by lap, coloured by compound. The table below lists every stint.`}>
+        <defs>
+          <pattern id={USED_HATCH_ID} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width={2.5} height={6} fill="rgba(11, 14, 20, 0.45)" />
+          </pattern>
+        </defs>
         <g stroke="#2e3542" strokeWidth={1}>
           {ticks.map((lap) => <line key={lap} x1={xForLap(lap)} x2={xForLap(lap)} y1={TOP} y2={height - 20} />)}
         </g>
@@ -43,6 +52,9 @@ export function StrategyChart({ strategy, label }: { strategy: StrategyDigest; l
                 <rect key={stint.from} x={xForLap(stint.from - 1) + 1} y={top} width={Math.max(1, xForLap(stint.to) - xForLap(stint.from - 1) - 2)} height={ROW} rx={3} fill={compoundColour(stint.compound)}>
                   <title>{`${driver.code}: ${stint.compound ? compoundName(stint.compound) : "compound not known"}, laps ${stint.from}–${stint.to} (${stint.to - stint.from + 1} laps${stint.ageAtStart ? `, ${stint.ageAtStart} laps old at the start` : ", new"})${stint.redFlag ? ", fitted under the red flag" : ""}`}</title>
                 </rect>
+              ))}
+              {driver.stints.filter((stint) => stint.ageAtStart).map((stint) => (
+                <rect key={`used-${stint.from}`} x={xForLap(stint.from - 1) + 1} y={top} width={Math.max(1, xForLap(stint.to) - xForLap(stint.from - 1) - 2)} height={ROW} rx={3} fill={`url(#${USED_HATCH_ID})`} pointerEvents="none" />
               ))}
               {driver.stints.filter((stint) => stint.redFlag).map((stint) => (
                 <line key={`red-${stint.from}`} x1={xForLap(stint.from - 1)} x2={xForLap(stint.from - 1)} y1={top - 2} y2={top + ROW + 2} stroke="var(--red)" strokeWidth={2} />

@@ -19,12 +19,12 @@ export function RaceStrategyView({ race, year }: { race: RaceStrategy; year: num
         <>
           {race.winner ? <>The winner, {race.winner.code}, ran {race.winner.strategy}. </> : null}
           {race.common ? <>The most common strategy was {race.common.strategy} ({race.common.count} of {race.common.of} finishers). </> : null}
-          Finishing order from the top{redFlag ? <>; a red line marks tyres fitted under the red flag, which isn&apos;t counted as a stop</> : null}; point at a stint for its laps and the tyre&apos;s age.
+          Finishing order from the top{redFlag ? <>; a red line marks tyres fitted under the red flag, which isn&apos;t counted as a stop</> : null}; hatching marks a set that had already done laps (often in qualifying); point at a stint for its laps and the tyre&apos;s age.
         </>
       }
       limits={<>From OpenF1&apos;s stints. A tyre&apos;s age at the start counts laps it had already done (in qualifying or earlier), so &quot;used&quot; can mean scrubbed.</>}
     >
-      <CompoundLegend compounds={compounds} />
+      <CompoundLegend compounds={compounds} usedSets={race.strategy.drivers.some((driver) => driver.stints.some((stint) => stint.ageAtStart))} />
       <StrategyChart strategy={race.strategy} label={race.label} />
       <StrategyTable strategy={race.strategy} />
     </AnalysisSection>

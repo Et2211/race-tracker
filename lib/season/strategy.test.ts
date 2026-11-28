@@ -46,6 +46,8 @@ describe("strategies through a season", () => {
     expect(madrid.common!.count).toBeGreaterThan(0);
     expect(madrid.common!.count).toBeLessThanOrEqual(madrid.common!.of);
     expect(madrid.stops).toBeGreaterThanOrEqual(1);
+    expect(madrid.usedSets.of).toBe(madrid.strategy.drivers.flatMap((driver) => driver.stints).length);
+    expect(madrid.usedSets.count).toBe(madrid.strategy.drivers.flatMap((driver) => driver.stints).filter((stint) => (stint.ageAtStart ?? 0) > 0).length);
   });
 
   it("closes an open last stint at the driver's final lap", () => {
