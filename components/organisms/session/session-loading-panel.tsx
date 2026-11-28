@@ -1,7 +1,7 @@
 import type { SessionLoader } from "@/lib/replay/session-loader";
 import { buttonClass } from "@/components/atoms/button";
 import { panelClass } from "@/components/atoms/panel";
-import { NotLivePanel } from "./live-ended";
+import { NotLivePanel } from "./not-live-panel";
 import styles from "./session-loading-panel.module.css";
 
 /** Before the session's data has arrived: loading, an error with a retry, or why a live link can't open. */

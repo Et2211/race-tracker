@@ -12,7 +12,7 @@ import { TeamBar } from "@/components/atoms/team-bar";
 import { Legend } from "@/components/molecules/legend";
 import { LegendBand } from "@/components/molecules/legend-band";
 import { LegendLine } from "@/components/molecules/legend-line";
-import { TabBody } from "./tab-layout";
+import { TabBody } from "./tab-body";
 
 const WIDTH = 860;
 const HEIGHT = 300;

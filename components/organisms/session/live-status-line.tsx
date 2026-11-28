@@ -1,7 +1,7 @@
 import type { LiveStatusView } from "@/lib/live/http";
 import { LiveDot } from "@/components/atoms/live-dot";
 import { buttonClass } from "@/components/atoms/button";
-import styles from "./live-status.module.css";
+import styles from "./live-status-line.module.css";
 
 /** Whether the live feed is arriving, and how far behind the newest data the dashboard is. */
 export function LiveStatusLine({ status, behind, synced, following, onCatchUp }: { status: LiveStatusView | null; behind: number; synced: boolean; following: boolean; onCatchUp: () => void }) {

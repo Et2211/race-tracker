@@ -1,0 +1,2 @@
+/* A link standing alone under a message, not stretched across the panel. */
+.back { align-self: flex-start; }

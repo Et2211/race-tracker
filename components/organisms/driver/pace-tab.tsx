@@ -12,7 +12,7 @@ import { Legend } from "@/components/molecules/legend";
 import { LegendLine } from "@/components/molecules/legend-line";
 import { MiniTable } from "@/components/molecules/mini-table";
 import { lastLapOf, LapTimeChart, type PaceSeries } from "./lap-time-chart";
-import { TabBody } from "./tab-layout";
+import { TabBody } from "./tab-body";
 import { TabColumns } from "./tab-columns";
 
 export type { PaceSeries };

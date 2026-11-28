@@ -7,7 +7,7 @@ import type { NotLive } from "@/lib/live/not-live";
 import { useNow } from "@/lib/hooks/use-now";
 import { localTime } from "@/lib/live/local-time";
 import { buttonClass } from "@/components/atoms/button";
-import styles from "./live-status.module.css";
+import styles from "./not-live-panel.module.css";
 
 /**
  * A live link that cannot open live: before live timing opens, it waits and connects by itself;

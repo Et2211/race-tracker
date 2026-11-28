@@ -8,7 +8,7 @@ import { isTrace, type LapTrace, type TraceState } from "@/lib/driver/lap-trace"
 import { LapPickers } from "./lap-pickers";
 import { LapSectorTable } from "./lap-sector-table";
 import { LapTraceChart } from "./lap-trace-chart";
-import { TabBody } from "./tab-layout";
+import { TabBody } from "./tab-body";
 
 /** Two laps compared: pick them, their sectors side by side, then speed, throttle, brake and gear along the lap. */
 export function LapCompareTab({

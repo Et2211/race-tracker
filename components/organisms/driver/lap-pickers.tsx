@@ -1,7 +1,8 @@
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { LapOption } from "@/lib/driver/lap-compare";
 import { lapOptionLabel } from "@/lib/driver/words";
-import { LabelledSelect, SelectRow } from "@/components/molecules/labelled-select";
+import { LabelledSelect } from "@/components/molecules/labelled-select";
+import { SelectRow } from "@/components/molecules/select-row";
 
 /** Pick the selected driver's lap and the lap to compare it with (any driver, any lap). */
 export function LapPickers({ options, driver, lapA, lapB, onLapA, onLapB, view }: { options: LapOption[]; driver: number; lapA: LapOption; lapB: LapOption | null; onLapA: (o: LapOption) => void; onLapB: (o: LapOption) => void; view: StaticView }) {

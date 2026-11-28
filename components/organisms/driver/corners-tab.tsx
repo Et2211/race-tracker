@@ -3,7 +3,7 @@ import type { CornerRow, CornerSet } from "@/lib/driver/corners";
 import type { LapOption } from "@/lib/driver/lap-compare";
 import type { TraceState } from "@/lib/driver/lap-trace";
 import { LapPickers } from "./lap-pickers";
-import { TabBody } from "./tab-layout";
+import { TabBody } from "./tab-body";
 import { CornerSummary } from "./corner-summary";
 import { CornerTable } from "./corner-table";
 

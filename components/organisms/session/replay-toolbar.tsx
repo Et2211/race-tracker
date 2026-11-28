@@ -12,7 +12,7 @@ import { ToolbarSpacer } from "@/components/molecules/toolbar-spacer";
 import { ClockLabel } from "./clock-label";
 import { FinishedLine } from "./finished-line";
 import { JumpTo } from "./jump-to";
-import { LiveStatusLine } from "./live-status";
+import { LiveStatusLine } from "./live-status-line";
 import { LoadNote } from "./load-note";
 import { PlaybackControls } from "./playback-controls";
 import { PracticeClockPill } from "./practice-clock-pill";

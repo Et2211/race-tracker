@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useNow } from "@/lib/hooks/use-now";
 import { localTime } from "@/lib/live/local-time";
 import { buttonClass } from "@/components/atoms/button";
-import styles from "./live-status.module.css";
+import styles from "./finished-line.module.css";
 
 /** In place of the live status once the session is over: when the replay is ready, a link to it. */
 export function FinishedLine({ sessionKey, replayAt }: { sessionKey: number; replayAt: number }) {

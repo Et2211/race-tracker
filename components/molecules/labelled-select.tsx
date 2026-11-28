@@ -9,8 +9,3 @@ export function LabelledSelect<T extends string | number>({ label, value, onChan
     </label>
   );
 }
-
-/** Drop-downs side by side, wrapping onto more lines as needed. */
-export function SelectRow({ children }: { children: React.ReactNode }) {
-  return <div className={styles.row}>{children}</div>;
-}

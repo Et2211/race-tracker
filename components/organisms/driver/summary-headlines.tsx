@@ -6,7 +6,7 @@ import { StatTile } from "@/components/molecules/stat-tile";
 import { StatTiles } from "@/components/molecules/stat-tiles";
 
 /** Position, laps, best lap, speed trap and tyres. */
-export function Headlines({ summary: driverSummary, race }: { summary: DriverSummary; race: boolean }) {
+export function SummaryHeadlines({ summary: driverSummary, race }: { summary: DriverSummary; race: boolean }) {
   const change = driverSummary.grid !== null && driverSummary.position !== null ? driverSummary.grid - driverSummary.position : null;
   return (
     <StatTiles>
