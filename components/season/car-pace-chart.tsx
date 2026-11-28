@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useChartPointer } from "@/components/use-chart-pointer";
-import type { CarPace, TeamPace } from "@/lib/season/car-pace";
+import type { CarPace, PaceRound, TeamPace } from "@/lib/season/car-pace";
 
 const W = 300;
 const H = 150;
@@ -28,6 +28,17 @@ function segments(values: (number | null)[], x: (i: number) => number, y: (v: nu
   return out;
 }
 
+type Point = { round: PaceRound; gap: number | null; time: number | null };
+
+/** What a team did in one round, in words. */
+function RoundResult({ point }: { point: Point }) {
+  if (point.round.fastest === null) return <>no qualifying stored</>;
+  if (point.gap === null || point.time === null) return <>no time</>;
+  const time = <span className="num">{lapTime(point.time)}</span>;
+  if (point.gap === 0) return <>fastest car · {time}</>;
+  return <><span className="num">{pct(point.gap)}</span> behind · {time}</>;
+}
+
 function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
   const [hover, setHover] = useState<number | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
@@ -42,7 +53,7 @@ function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
     const f = (e.clientX - box.left) / box.width;
     setHover(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))));
   };
-  const h = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
+  const h: Point | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
 
   return (
     <figure className="multiple">
@@ -89,26 +100,18 @@ function TeamPanel({ team, pace }: { team: TeamPace; pace: CarPace }) {
             )}
             <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
           </svg>
-          {h && (
-            <div className="tooltip" style={{ left: `${Math.min(80, Math.max(20, (x(hover!) / W) * 100))}%` }} role="status">
-              <div className="hd" style={{ marginBottom: 4 }}>R{h.round.round} · {h.round.label}</div>
-              <div className="tooltip-row">
-                {h.round.fastest === null ? (
-                  <span>No qualifying stored</span>
-                ) : h.gap === null ? (
-                  <span>No time</span>
-                ) : h.gap === 0 ? (
-                  <span>Fastest car · <span className="num">{lapTime(h.time!)}</span></span>
-                ) : (
-                  <span>
-                    <span className="num">{pct(h.gap)}</span> behind · <span className="num">{lapTime(h.time!)}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
+      {/* The point under the pointer, read out below the chart rather than over it, so nothing covers the line. */}
+      <p className="multiple-readout" role="status">
+        {h === null ? (
+          <span className="muted">Point at a round for its time</span>
+        ) : (
+          <>
+            <span className="muted">R{h.round.round} · {h.round.label}</span> <RoundResult point={h} />
+          </>
+        )}
+      </p>
     </figure>
   );
 }
