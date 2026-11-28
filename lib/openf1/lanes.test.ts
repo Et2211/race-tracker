@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BackgroundGate } from "./lanes";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Five requests at once, each taking 20 ms; returns how many ran together at most and when each started. */
 async function burst(gate: BackgroundGate, throttled: boolean) {
@@ -26,7 +26,7 @@ describe("background requests while a session is live", () => {
   it("go one at a time, spaced, while live", async () => {
     const { most, starts } = await burst(new BackgroundGate(50), true);
     expect(most).toBe(1);
-    for (let i = 1; i < starts.length; i++) expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(45);
+    for (let index = 1; index < starts.length; index++) expect(starts[index] - starts[index - 1]).toBeGreaterThanOrEqual(45);
   });
 
   it("are not held back outside sessions", async () => {

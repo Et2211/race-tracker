@@ -24,8 +24,8 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 const NOT_LIVE_CODES = new Set(["upcoming", "ended", "not-live"]);
-const notLiveOf = (e: unknown): NotLive | undefined =>
-  e instanceof HttpError && NOT_LIVE_CODES.has(String(e.body?.code)) ? (e.body as unknown as NotLive) : undefined;
+const notLiveOf = (error: unknown): NotLive | undefined =>
+  error instanceof HttpError && NOT_LIVE_CODES.has(String(error.body?.code)) ? (error.body as unknown as NotLive) : undefined;
 
 /**
  * How often the shared tick is asked for. Every request counts against the host's monthly
@@ -68,11 +68,11 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
     const add = (chunks: TelemetryChunk[]) => {
       if (chunks.length === 0) return;
       telemetry.addMany(chunks);
-      setVersion((v) => v + 1);
+      setVersion((version) => version + 1);
     };
-    const showStatus = (s: LiveStatusView) => {
-      firstSecond = s.firstSecond;
-      setStatus(s);
+    const showStatus = (liveStatusView: LiveStatusView) => {
+      firstSecond = liveStatusView.firstSecond;
+      setStatus(liveStatusView);
     };
 
     /** The metadata and the last two minutes of car data; the tick brings both up to date. */
@@ -84,9 +84,9 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
       if (last !== null) {
         const to = last + 1;
         const from = Math.max(first.status.firstSecond ?? to - OPEN_S, to - OPEN_S);
-        const r = await getJson<{ chunks: TelemetryChunk[] }>(`/api/live/${sessionKey}/telemetry?from=${from}&to=${to}&at=${bucketRev}`);
+        const response = await getJson<{ chunks: TelemetryChunk[] }>(`/api/live/${sessionKey}/telemetry?from=${from}&to=${to}&at=${bucketRev}`);
         if (stopped) return;
-        add(r.chunks);
+        add(response.chunks);
         loadedFrom = from;
       } else {
         bucketRev = 0; // none yet: take every second from the start
@@ -108,7 +108,7 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
           after = plan.next;
           continue;
         }
-        if (plan.rows.length) setMeta((m) => (m ? mergeLiveRows(m, plan.rows) : m));
+        if (plan.rows.length) setMeta((meta) => (meta ? mergeLiveRows(meta, plan.rows) : meta));
         add(plan.chunks);
         cursors = plan.cursors;
         showStatus(plan.status);
@@ -119,14 +119,14 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
 
     /** Scrolled back near the start of what is loaded: load the two minutes before it. */
     const scrollBack = async () => {
-      const p = playheadRef.current;
+      const playhead = playheadRef.current;
       const first = firstSecond;
-      if (p === null || loadedFrom === null || first === null || loadedFrom <= first || p >= (loadedFrom + 60) * 1000) return;
+      if (playhead === null || loadedFrom === null || first === null || loadedFrom <= first || playhead >= (loadedFrom + 60) * 1000) return;
       const to: number = loadedFrom;
       const from = Math.max(first, to - OPEN_S);
-      const r = await getJson<{ chunks: TelemetryChunk[] }>(`/api/live/${sessionKey}/telemetry?from=${from}&to=${to}&at=${cursors?.buckets ?? 0}`);
+      const response = await getJson<{ chunks: TelemetryChunk[] }>(`/api/live/${sessionKey}/telemetry?from=${from}&to=${to}&at=${cursors?.buckets ?? 0}`);
       if (stopped) return;
-      add(r.chunks);
+      add(response.chunks);
       loadedFrom = from;
     };
 
@@ -146,13 +146,13 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
         setFailed(null);
         wait = RETRY_MS;
         timer = setTimeout(poll, POLL_MS);
-      } catch (e) {
+      } catch (error) {
         if (stopped) return;
         if (!cursors) {
-          setState({ phase: "error", message: e instanceof Error ? e.message : String(e), notLive: notLiveOf(e) });
+          setState({ phase: "error", message: error instanceof Error ? error.message : String(error), notLive: notLiveOf(error) });
           return;
         }
-        setFailed(e instanceof Error ? e.message : String(e));
+        setFailed(error instanceof Error ? error.message : String(error));
         timer = setTimeout(poll, wait);
         wait = Math.min(wait * 2, RETRY_MAX_MS);
       }
@@ -173,9 +173,9 @@ export function useLiveSession(sessionKey: number, playhead: number | null) {
 
   const retry = useCallback(() => {
     setState({ phase: "meta", message: "Connecting to the live session" });
-    setAttempt((a) => a + 1);
+    setAttempt((attempt) => attempt + 1);
   }, []);
-  const minutes = telemetry.ranges().reduce((n, [a, b]) => n + Math.round((b - a) / 60_000), 0);
+  const minutes = telemetry.ranges().reduce((total, [from, to]) => total + Math.round((to - from) / 60_000), 0);
 
   return {
     meta,

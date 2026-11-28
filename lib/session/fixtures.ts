@@ -47,16 +47,16 @@ export const FIXTURE_SESSIONS: FixtureSession[] = [
   { slug: "2026-sao-paulo-qualifying", sessionKey: 11408, windows: [], outlineFrom: "2026-sao-paulo-race" },
 ];
 
-export const fixtureFor = (sessionKey: number) => FIXTURE_SESSIONS.find((f) => f.sessionKey === sessionKey) ?? null;
-const bySlug = (slug: string) => FIXTURE_SESSIONS.find((f) => f.slug === slug)!;
+export const fixtureFor = (sessionKey: number) => FIXTURE_SESSIONS.find((session) => session.sessionKey === sessionKey) ?? null;
+const bySlug = (slug: string) => FIXTURE_SESSIONS.find((session) => session.slug === slug)!;
 
 const file = <T,>(slug: string, name: string) => readFixture<T>(`openf1/${slug}/${name}.json`);
 
-async function fixtureOutline(f: FixtureSession) {
-  const source = f.outline ? f : f.outlineFrom ? bySlug(f.outlineFrom) : null;
+async function fixtureOutline(session: FixtureSession) {
+  const source = session.outline ? session : session.outlineFrom ? bySlug(session.outlineFrom) : null;
   if (!source?.outline) return null;
   const laps = await file<Lap[]>(source.slug, "laps");
-  const lap = laps.find((l) => l.driver_number === source.outline!.driver && l.lap_number === source.outline!.lap);
+  const lap = laps.find((lap) => lap.driver_number === source.outline!.driver && lap.lap_number === source.outline!.lap);
   if (!lap) return null;
   return outlineFrom(lap, await file<LocationRow[]>(source.slug, `location.${source.outline.file}`));
 }
@@ -65,29 +65,29 @@ export async function fixtureMeta(
   sessionKey: number,
   extras: { multiviewer: MultiViewerCircuit | null; learned: LearnedSectors | null },
 ): Promise<SessionMeta | null> {
-  const f = fixtureFor(sessionKey);
-  if (!f) return null;
+  const fixture = fixtureFor(sessionKey);
+  if (!fixture) return null;
   const [session, meeting, drivers, laps, raceControl, positions, pits, results, outline] = await Promise.all([
-    file<Session>(f.slug, "session"),
-    file<Meeting>(f.slug, "meeting"),
-    file<Driver[]>(f.slug, "drivers"),
-    file<Lap[]>(f.slug, "laps"),
-    file<RaceControl[]>(f.slug, "race_control"),
-    file<PositionRow[]>(f.slug, "position"),
-    file<PitRow[]>(f.slug, "pit"),
-    file<SessionResult[]>(f.slug, "session_result"),
-    fixtureOutline(f),
+    file<Session>(fixture.slug, "session"),
+    file<Meeting>(fixture.slug, "meeting"),
+    file<Driver[]>(fixture.slug, "drivers"),
+    file<Lap[]>(fixture.slug, "laps"),
+    file<RaceControl[]>(fixture.slug, "race_control"),
+    file<PositionRow[]>(fixture.slug, "position"),
+    file<PitRow[]>(fixture.slug, "pit"),
+    file<SessionResult[]>(fixture.slug, "session_result"),
+    fixtureOutline(fixture),
   ]);
-  const intervals = (await Promise.all(f.windows.map((w) => file<IntervalRow[]>(f.slug, `intervals.${w.name}`)))).flat();
-  const stints = session.session_type === "Race" ? await file<Stint[]>(f.slug, "stints").catch(() => undefined) : undefined;
+  const intervals = (await Promise.all(fixture.windows.map((chunkWindow) => file<IntervalRow[]>(fixture.slug, `intervals.${chunkWindow.name}`)))).flat();
+  const stints = session.session_type === "Race" ? await file<Stint[]>(fixture.slug, "stints").catch(() => undefined) : undefined;
   let qualifying: SessionMeta["qualifying"] = null;
-  if (f.qualifying) {
-    const q = bySlug(f.qualifying);
+  if (fixture.qualifying) {
+    const session = bySlug(fixture.qualifying);
     const [qs, ql, qrc, qr] = await Promise.all([
-      file<Session>(q.slug, "session"),
-      file<Lap[]>(q.slug, "laps"),
-      file<RaceControl[]>(q.slug, "race_control"),
-      file<SessionResult[]>(q.slug, "session_result"),
+      file<Session>(session.slug, "session"),
+      file<Lap[]>(session.slug, "laps"),
+      file<RaceControl[]>(session.slug, "race_control"),
+      file<SessionResult[]>(session.slug, "session_result"),
     ]);
     qualifying = { sessionKey: qs.session_key, sessionName: qs.session_name, laps: ql, raceControl: qrc, results: qr };
   }
@@ -110,23 +110,23 @@ export async function fixtureMeta(
     source: "fixtures",
   });
   // Only the recorded windows have telemetry.
-  meta.windows = f.windows.map((w, index) => ({ index, from: Date.parse(w.from), to: Date.parse(w.to) }));
+  meta.windows = fixture.windows.map((chunkWindow, index) => ({ index, from: Date.parse(chunkWindow.from), to: Date.parse(chunkWindow.to) }));
   return meta;
 }
 
 export async function fixtureChunk(sessionKey: number, index: number): Promise<TelemetryChunk | null> {
-  const f = fixtureFor(sessionKey);
-  const w = f?.windows[index];
-  if (!f || !w) return null;
-  const [location, carData] = await Promise.all([file<LocationRow[]>(f.slug, `location.${w.name}`), file<CarDataRow[]>(f.slug, `car_data.${w.name}`)]);
-  return encodeChunk(index, Date.parse(w.from), Date.parse(w.to), location, carData);
+  const session = fixtureFor(sessionKey);
+  const chunkWindow = session?.windows[index];
+  if (!session || !chunkWindow) return null;
+  const [location, carData] = await Promise.all([file<LocationRow[]>(session.slug, `location.${chunkWindow.name}`), file<CarDataRow[]>(session.slug, `car_data.${chunkWindow.name}`)]);
+  return encodeChunk(index, Date.parse(chunkWindow.from), Date.parse(chunkWindow.to), location, carData);
 }
 
 export async function fixtureSessions(): Promise<Session[]> {
-  return Promise.all(FIXTURE_SESSIONS.map((f) => file<Session>(f.slug, "session")));
+  return Promise.all(FIXTURE_SESSIONS.map((session) => file<Session>(session.slug, "session")));
 }
 
 export async function fixtureMeetings(): Promise<Meeting[]> {
-  const all = await Promise.all(FIXTURE_SESSIONS.map((f) => file<Meeting>(f.slug, "meeting")));
-  return all.filter((m, i) => all.findIndex((x) => x.meeting_key === m.meeting_key) === i);
+  const all = await Promise.all(FIXTURE_SESSIONS.map((session) => file<Meeting>(session.slug, "meeting")));
+  return all.filter((candidate, index) => all.findIndex((meeting) => meeting.meeting_key === candidate.meeting_key) === index);
 }

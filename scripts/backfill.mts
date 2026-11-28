@@ -24,7 +24,7 @@ const { FIRST_YEAR } = await import("@/lib/session/catalog");
 type SessionMeta = import("@/lib/session/types").SessionMeta;
 
 const index = sessionIndex();
-const stored = [...(await index.complete())].sort((a, b) => a - b);
+const stored = [...(await index.complete())].sort((first, second) => first - second);
 console.log(`${stored.length} stored sessions`);
 
 let written = 0;
@@ -61,15 +61,15 @@ if (process.argv.includes("--standings")) {
   const now = Date.now();
   for (let year = FIRST_YEAR; year <= new Date().getUTCFullYear(); year++) {
     const catalog = await getCatalog(year);
-    for (const m of catalog.meetings) {
-      for (const s of m.sessions) {
-        if ((s.name !== "Race" && s.name !== "Sprint") || !s.available || Date.parse(s.dateEnd) > now) continue;
-        if ((await cachedStandings(s.sessionKey))?.people) continue;
-        const standings = await standingsAfter(s.sessionKey, s.dateEnd).catch((e: unknown) => {
-          console.log(`${s.sessionKey} ${m.name} ${s.name}: FAILED ${e instanceof Error ? e.message : e}`);
+    for (const meeting of catalog.meetings) {
+      for (const session of meeting.sessions) {
+        if ((session.name !== "Race" && session.name !== "Sprint") || !session.available || Date.parse(session.dateEnd) > now) continue;
+        if ((await cachedStandings(session.sessionKey))?.people) continue;
+        const standings = await standingsAfter(session.sessionKey, session.dateEnd).catch((error: unknown) => {
+          console.log(`${session.sessionKey} ${meeting.name} ${session.name}: FAILED ${error instanceof Error ? error.message : error}`);
           return null;
         });
-        if (standings) console.log(`${s.sessionKey} ${m.name} ${s.name}: standings, ${standings.drivers.length} drivers`);
+        if (standings) console.log(`${session.sessionKey} ${meeting.name} ${session.name}: standings, ${standings.drivers.length} drivers`);
       }
     }
   }

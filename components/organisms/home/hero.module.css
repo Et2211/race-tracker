@@ -1,0 +1,17 @@
+/* The big card at the top of the homepage: words on the left, a circuit on the right. */
+.hero {
+  flex: 1.6 1 560px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 16px;
+  align-items: center;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(225, 6, 0, 0.16), transparent 55%), var(--panel);
+  overflow: hidden;
+}
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+.copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* The heading takes the panel heading's font and size (26px); see globals.css history. */
+.title { line-height: 0.95; letter-spacing: 0.01em; }
+.sub { margin: 0; font-size: 18px; font-weight: 600; }
+.meta { margin: 0; }
+.figure { margin: 0; position: relative; }

@@ -41,8 +41,8 @@ function viewer(store: LiveStore, session: number, staleness: number, held: bool
     async open() {
       const status = await store.status(session);
       const all = await store.rowsSince(session, 0);
-      for (const r of all) rows.set(`${r.topic}|${r.key}`, r.rev);
-      for (const b of await store.bucketsSince(session, 0)) seconds.set(b.second, b.rev);
+      for (const row of all) rows.set(`${row.topic}|${row.key}`, row.rev);
+      for (const bucket of await store.bucketsSince(session, 0)) seconds.set(bucket.second, bucket.rev);
       cursors = { rows: status.lastRev, buckets: status.lastBucketRev };
     },
     async poll(buckets = 30) {
@@ -55,8 +55,8 @@ function viewer(store: LiveStore, session: number, staleness: number, held: bool
           after = plan.next;
           continue;
         }
-        for (const r of plan.rows) rows.set(`${r.topic}|${(r.payload as { key: string }).key}`, r.rev);
-        for (const c of tick.chunks.filter((x) => x.rev > cursors!.buckets)) seconds.set(c.chunk.from / 1000, c.rev);
+        for (const row of plan.rows) rows.set(`${row.topic}|${(row.payload as { key: string }).key}`, row.rev);
+        for (const chunk of tick.chunks.filter((chunk) => chunk.rev > cursors!.buckets)) seconds.set(chunk.chunk.from / 1000, chunk.rev);
         cursors = plan.cursors;
         if (plan.next === null) return;
         after = plan.next;
@@ -73,13 +73,13 @@ async function stored(store: LiveStore, session: number) {
   for (let rev = 0; ; ) {
     const page = await store.rowsSince(session, rev);
     if (!page.length) break;
-    for (const r of page) rows.set(`${r.topic}|${r.key}`, r.rev);
+    for (const row of page) rows.set(`${row.topic}|${row.key}`, row.rev);
     rev = page[page.length - 1].rev;
   }
   for (let rev = 0; ; ) {
     const page = await store.bucketsSince(session, rev);
     if (!page.length) break;
-    for (const b of page) seconds.set(b.second, b.rev);
+    for (const bucket of page) seconds.set(bucket.second, bucket.rev);
     rev = page[page.length - 1].rev;
   }
   return { rows, seconds };
@@ -106,24 +106,24 @@ describe("the shared live tick", () => {
       second++;
       vi.setSystemTime(Date.now() + 1000); // a second passes: the instance's copy expires
     };
-    for (let i = 0; i < 20; i++) await write();
+    for (let index = 0; index < 20; index++) await write();
     const viewers = [viewer(store, session, 0, held), viewer(store, session, 2, held), viewer(store, session, 2, held)];
-    for (const v of viewers) await v.open();
-    for (let i = 0; i < 60; i++) {
+    for (const viewer of viewers) await viewer.open();
+    for (let index = 0; index < 60; index++) {
       await write();
       // A relay fills a gap: ninety earlier seconds improved at once, far more than one answer holds.
-      if (i === 30) await store.putBuckets(session, Array.from({ length: 90 }, (_, k) => bucket(t0 - 100 + k, 5)));
+      if (index === 30) await store.putBuckets(session, Array.from({ length: 90 }, (_, offset) => bucket(t0 - 100 + offset, 5)));
       // The others poll only every 15 seconds, as if on a slow connection or a tab in the background.
-      for (const [n, v] of viewers.entries()) if (n === 0 || i % 15 === 0) await v.poll(8);
+      for (const [viewerIndex, viewer] of viewers.entries()) if (viewerIndex === 0 || index % 15 === 0) await viewer.poll(8);
     }
-    for (const v of viewers) {
-      v.settle();
-      await v.poll(8);
+    for (const viewer of viewers) {
+      viewer.settle();
+      await viewer.poll(8);
     }
     const truth = await stored(store, session);
-    for (const v of viewers) {
-      expect(v.rows).toEqual(truth.rows);
-      expect(v.seconds).toEqual(truth.seconds);
+    for (const viewer of viewers) {
+      expect(viewer.rows).toEqual(truth.rows);
+      expect(viewer.seconds).toEqual(truth.seconds);
     }
     // The viewer reading every tick never fell outside the window; the slow ones did, and caught up.
     expect(viewers[0].behindCount).toBe(0);
@@ -135,7 +135,7 @@ describe("the shared live tick", () => {
     const store = liveStore();
     const session = 900_002;
     await store.clear(session);
-    for (let s = 0; s < 40; s++) await store.putBuckets(session, [bucket(1_800_000_000 + s, 10)]);
+    for (let index = 0; index < 40; index++) await store.putBuckets(session, [bucket(1_800_000_000 + index, 10)]);
     const tick = await buildTick(store, session, null);
     expect(tick.chunks.length).toBe(TICK_WINDOW_S);
     expect(tick.more).toBe(false);

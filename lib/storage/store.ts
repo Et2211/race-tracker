@@ -33,9 +33,9 @@ class DiskStore implements Store {
   async getRaw(key: string) {
     try {
       return await readFile(this.file(key));
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
-      throw e;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
     }
   }
   async putRaw(key: string, gz: Buffer) {
@@ -49,10 +49,10 @@ class DiskStore implements Store {
     const dir = path.resolve(this.root, folder);
     const names = await readdir(dir).catch(() => [] as string[]);
     const out: StoredFile[] = [];
-    for (const n of names) {
-      if (!n.endsWith(".gz")) continue;
-      const s = await stat(path.join(dir, n));
-      out.push({ name: n.slice(0, -3), bytes: s.size, at: s.mtimeMs });
+    for (const fileName of names) {
+      if (!fileName.endsWith(".gz")) continue;
+      const stats = await stat(path.join(dir, fileName));
+      out.push({ name: fileName.slice(0, -3), bytes: stats.size, at: stats.mtimeMs });
     }
     return out;
   }
@@ -81,16 +81,16 @@ class SupabaseStore implements Store {
     for (let offset = 0; ; offset += 1000) {
       const { data, error } = await supabase().storage.from(BUCKET).list(folder, { limit: 1000, offset });
       if (error) throw error;
-      for (const f of data) {
-        if (!f.name.endsWith(".gz")) continue;
-        out.push({ name: f.name.slice(0, -3), bytes: Number((f.metadata as { size?: number } | null)?.size ?? 0), at: Date.parse(f.updated_at ?? f.created_at ?? "") || 0 });
+      for (const row of data) {
+        if (!row.name.endsWith(".gz")) continue;
+        out.push({ name: row.name.slice(0, -3), bytes: Number((row.metadata as { size?: number } | null)?.size ?? 0), at: Date.parse(row.updated_at ?? row.created_at ?? "") || 0 });
       }
       if (data.length < 1000) return out;
     }
   }
   async remove(keys: string[]) {
-    for (let i = 0; i < keys.length; i += 100) {
-      const { error } = await supabase().storage.from(BUCKET).remove(keys.slice(i, i + 100).map((k) => `${k}.gz`));
+    for (let index = 0; index < keys.length; index += 100) {
+      const { error } = await supabase().storage.from(BUCKET).remove(keys.slice(index, index + 100).map((key) => `${key}.gz`));
       if (error) throw error;
     }
   }

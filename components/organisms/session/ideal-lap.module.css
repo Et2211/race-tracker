@@ -1,0 +1,7 @@
+/* The best sectors of the session put together, and who set each. */
+.ideal { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.total { font-family: var(--mono); font-size: 22px; font-weight: 600; margin-top: 2px; }
+.parts {
+  display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted);
+  & b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+}

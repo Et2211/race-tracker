@@ -80,8 +80,8 @@ export function storedSessionMeta(sessionKey: number): Promise<SessionMeta | nul
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.meta;
   const meta = readMeta(sessionKey);
   metaMemo.set(sessionKey, { at: Date.now(), meta });
-  meta.then((m) => {
-    if (!m) metaMemo.delete(sessionKey); // not stored yet: ask again next time
+  meta.then((meta) => {
+    if (!meta) metaMemo.delete(sessionKey); // not stored yet: ask again next time
   });
   return meta;
 }
@@ -222,11 +222,11 @@ async function downloadMeta(sessionKey: number): Promise<SessionMeta> {
   let qualifying: SessionMeta["qualifying"] = null;
   let qualifyingLaps: Lap[] = [];
   if (isRace) {
-    const q = qualifyingFor(session, await openf1<Session>("sessions", { meeting_key: session.meeting_key }));
-    if (q) {
-      const t = await timing(q.session_key);
-      qualifying = { sessionKey: q.session_key, sessionName: q.session_name, ...t };
-      qualifyingLaps = t.laps;
+    const qualifyingSession = qualifyingFor(session, await openf1<Session>("sessions", { meeting_key: session.meeting_key }));
+    if (qualifyingSession) {
+      const qualifyingTiming = await timing(qualifyingSession.session_key);
+      qualifying = { sessionKey: qualifyingSession.session_key, sessionName: qualifyingSession.session_name, ...qualifyingTiming };
+      qualifyingLaps = qualifyingTiming.laps;
     }
   }
 
@@ -271,7 +271,7 @@ async function downloadMeta(sessionKey: number): Promise<SessionMeta> {
   if (!keep) {
     practiceMemo.set(sessionKey, { at: Date.now(), meta });
     // Kept so the next viewer, on any server, doesn't download it again; a failed write only costs that.
-    if (keepPractice(session)) await writeJson(practiceMetaKey(sessionKey), meta).catch((e: unknown) => console.warn(`[download] session ${sessionKey}: practice not kept: ${e instanceof Error ? e.message : e}`));
+    if (keepPractice(session)) await writeJson(practiceMetaKey(sessionKey), meta).catch((error: unknown) => console.warn(`[download] session ${sessionKey}: practice not kept: ${error instanceof Error ? error.message : error}`));
     return meta;
   }
   const bytes = await writeJson(metaKey(sessionKey), meta);
@@ -283,9 +283,9 @@ async function downloadMeta(sessionKey: number): Promise<SessionMeta> {
 async function fetchRange<T>(endpoint: string, sessionKey: number, from: number, to: number, depth = 0): Promise<T[]> {
   try {
     return await openf1<T>(endpoint, { session_key: sessionKey, "date>=": new Date(from).toISOString(), "date<": new Date(to).toISOString() });
-  } catch (e) {
+  } catch (error) {
     // OpenF1 rejects large ranges with 422; split and retry.
-    if (!(e instanceof TooMuchDataError) || depth >= 4) throw e;
+    if (!(error instanceof TooMuchDataError) || depth >= 4) throw error;
     const mid = Math.floor((from + to) / 2);
     return [...(await fetchRange<T>(endpoint, sessionKey, from, mid, depth + 1)), ...(await fetchRange<T>(endpoint, sessionKey, mid, to, depth + 1))];
   }
@@ -310,16 +310,16 @@ async function downloadWindow(meta: SessionMeta, index: number): Promise<Telemet
   const keep = meta.kind !== "practice"; // practice: kept for a while in its own folder, not counted
   const existing = await readChunk(meta, index);
   if (existing) return existing;
-  const w = meta.windows[index];
-  if (!w) throw new Error(`No window ${index}`);
+  const chunkWindow = meta.windows[index];
+  if (!chunkWindow) throw new Error(`No window ${index}`);
   // Both at once: OpenF1 takes seconds to answer each, and the shared schedule keeps the pace.
   const [location, carData] = await Promise.all([
-    fetchRange<LocationRow>("location", meta.session.session_key, w.from, w.to),
-    fetchRange<CarDataRow>("car_data", meta.session.session_key, w.from, w.to),
+    fetchRange<LocationRow>("location", meta.session.session_key, chunkWindow.from, chunkWindow.to),
+    fetchRange<CarDataRow>("car_data", meta.session.session_key, chunkWindow.from, chunkWindow.to),
   ]);
-  const chunk = encodeChunk(index, w.from, w.to, location, carData);
+  const chunk = encodeChunk(index, chunkWindow.from, chunkWindow.to, location, carData);
   if (!keep) {
-    if (keepPractice(meta.session)) await writeJson(practiceChunkKey(meta.session.session_key, index), chunk).catch((e: unknown) => console.warn(`[download] session ${meta.session.session_key}: practice window ${index} not kept: ${e instanceof Error ? e.message : e}`));
+    if (keepPractice(meta.session)) await writeJson(practiceChunkKey(meta.session.session_key, index), chunk).catch((error: unknown) => console.warn(`[download] session ${meta.session.session_key}: practice window ${index} not kept: ${error instanceof Error ? error.message : error}`));
     return chunk;
   }
   const bytes = await writeJson(key, chunk);

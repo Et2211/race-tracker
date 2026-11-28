@@ -1,0 +1,6 @@
+@layer molecules {
+  .track { width: 100%; height: auto; max-height: 260px; }
+  .glow { fill: none; stroke: var(--red); stroke-opacity: 0.25; stroke-width: 26; stroke-linejoin: round; stroke-linecap: round; }
+  .line { fill: none; stroke: var(--text); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+  .start { fill: var(--red); stroke: var(--panel); stroke-width: 4; }
+}

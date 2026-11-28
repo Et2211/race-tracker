@@ -1,0 +1,3 @@
+@layer atoms {
+  .bar { width: 4px; height: 24px; border-radius: 2px; flex: none; }
+}

@@ -1,0 +1,5 @@
+/* The dashboard under its toolbar: map beside the side column, then the timing, then driver focus. */
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.top { align-items: flex-start; }
+.side { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 640px) { .side { flex-basis: 100%; } }

@@ -1,0 +1,7 @@
+/* A car that stopped, with the evidence. */
+.car { background: var(--inset); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.carHead { display: flex; align-items: center; gap: 12px; }
+.who { flex: 1; min-width: 0; }
+.tagline { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--yellow); }
+.taglineOther { color: var(--muted); }
+.evidence { font-family: var(--mono); font-size: 13px; color: #c9cfd9; line-height: 1.5; }

@@ -1,0 +1,5 @@
+/* The drivers' and constructors' tables side by side, stacked when narrow. */
+.tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+/* A driver or team: colour, name and number in a row (what the timing tables' driver button looks like). */
+.entry { background: none; border: 0; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 36px; width: 100%; }
+.points { font-weight: 600; }

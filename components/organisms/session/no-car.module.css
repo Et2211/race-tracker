@@ -1,0 +1,3 @@
+/* When there is no car to show: what was checked. */
+.verdict { font-size: 16px; font-weight: 600; }
+.why { font-size: 14px; margin-top: 4px; line-height: 1.45; }

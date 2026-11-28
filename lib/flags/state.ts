@@ -34,7 +34,7 @@ export const STALE_AFTER_MS = 10 * 60_000;
 const GROUP_WINDOW_MS = 5000;
 
 /** Fold race-control messages up to time `t` into the flags in force at `t`. Rows must be sorted by date. */
-export function flagStateAt(raceControl: RaceControl[], t: number): FlagState {
+export function flagStateAt(raceControl: RaceControl[], time: number): FlagState {
   const sectors = new Map<number, SectorFlag & { lap: number | null }>();
   // Declared through a cast so TypeScript does not narrow it to null across loop iterations.
   let safetyCar = null as SafetyCarState;
@@ -42,7 +42,7 @@ export function flagStateAt(raceControl: RaceControl[], t: number): FlagState {
 
   for (const row of raceControl) {
     const at = Date.parse(row.date);
-    if (at > t) break;
+    if (at > time) break;
     if (row.scope === "Sector" && row.sector !== null) {
       if (row.flag === "YELLOW" || row.flag === "DOUBLE YELLOW") {
         // An upgrade from yellow to double yellow keeps the original time.
@@ -72,24 +72,24 @@ export function flagStateAt(raceControl: RaceControl[], t: number): FlagState {
     }
   }
 
-  const active = [...sectors.values()].sort((a, b) => a.since - b.since || a.sector - b.sector);
+  const active = [...sectors.values()].sort((first, second) => first.since - second.since || first.sector - second.sector);
   const groups: (FlagGroup & { last: number })[] = [];
-  for (const f of active) {
-    const group = groups.find((g) => Math.abs(f.since - g.last) <= GROUP_WINDOW_MS && g.sectors.some((s) => Math.abs(s - f.sector) === 1));
+  for (const flag of active) {
+    const group = groups.find((group) => Math.abs(flag.since - group.last) <= GROUP_WINDOW_MS && group.sectors.some((sector) => Math.abs(sector - flag.sector) === 1));
     if (!group) {
-      groups.push({ flag: f.flag, sector: f.sector, sectors: [f.sector], since: f.since, lap: f.lap, last: f.since });
+      groups.push({ flag: flag.flag, sector: flag.sector, sectors: [flag.sector], since: flag.since, lap: flag.lap, last: flag.since });
       continue;
     }
-    group.sectors.push(f.sector);
-    group.last = f.since;
-    const stronger = f.flag === "DOUBLE YELLOW" && group.flag === "YELLOW";
-    if (stronger || (f.flag === group.flag && f.sector > group.sector)) group.sector = f.sector;
-    if (stronger) group.flag = f.flag;
+    group.sectors.push(flag.sector);
+    group.last = flag.since;
+    const stronger = flag.flag === "DOUBLE YELLOW" && group.flag === "YELLOW";
+    if (stronger || (flag.flag === group.flag && flag.sector > group.sector)) group.sector = flag.sector;
+    if (stronger) group.flag = flag.flag;
   }
 
   return {
     sectorFlags: active.map(({ sector, flag, since }) => ({ sector, flag, since })),
-    groups: groups.map((g) => ({ flag: g.flag, sector: g.sector, sectors: [...g.sectors].sort((a, b) => a - b), since: g.since, lap: g.lap })),
+    groups: groups.map((group) => ({ flag: group.flag, sector: group.sector, sectors: [...group.sectors].sort((first, second) => first - second), since: group.since, lap: group.lap })),
     safetyCar,
     red,
   };
@@ -97,9 +97,9 @@ export function flagStateAt(raceControl: RaceControl[], t: number): FlagState {
 
 /** The race-control lines worth showing in the log, newest first. Blue flags are left out as noise. */
 /** Race-control messages up to `t`, newest first, at most `limit` (Infinity for all). Blue flags are left out. */
-export function logAt(raceControl: RaceControl[], t: number, limit: number): RaceControl[] {
+export function logAt(raceControl: RaceControl[], time: number, limit: number): RaceControl[] {
   return raceControl
-    .filter((row) => Date.parse(row.date) <= t && row.flag !== "BLUE")
+    .filter((row) => Date.parse(row.date) <= time && row.flag !== "BLUE")
     .slice(-limit)
     .reverse();
 }

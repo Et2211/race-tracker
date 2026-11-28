@@ -1,0 +1,8 @@
+/* The flag, and when it was raised. */
+:global(.split).head { align-items: center; }
+.raised { font-size: 14px; }
+:global(.note).sub { margin-top: 4px; }
+:global(.note).stale { color: var(--yellow); margin-top: 4px; }
+.involved { display: flex; flex-direction: column; gap: 10px; }
+.confidence { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+:global(.note).confidenceNote { flex: 1 1 200px; }

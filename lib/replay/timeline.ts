@@ -7,9 +7,9 @@ export function lapStarts(laps: Lap[]): Map<number, number> {
   const out = new Map<number, number>();
   for (const lap of laps) {
     if (!lap.date_start) continue;
-    const t = Date.parse(lap.date_start);
+    const time = Date.parse(lap.date_start);
     const current = out.get(lap.lap_number);
-    if (current === undefined || t < current) out.set(lap.lap_number, t);
+    if (current === undefined || time < current) out.set(lap.lap_number, time);
   }
   return out;
 }
@@ -22,9 +22,9 @@ export function jumpTargets(kind: SessionKind, laps: Lap[], raceControl: RaceCon
   if (kind === "qualifying") {
     const prefix = sessionName.startsWith("Sprint") ? "SQ" : "Q";
     const starts = phaseStarts(raceControl);
-    return ([1, 2, 3] as Phase[]).filter((p) => starts[p] !== undefined).map((p) => ({ label: `${prefix}${p}`, t: starts[p]! }));
+    return ([1, 2, 3] as Phase[]).filter((phase) => starts[phase] !== undefined).map((phase) => ({ label: `${prefix}${phase}`, t: starts[phase]! }));
   }
-  return [...lapStarts(laps)].sort((a, b) => a[0] - b[0]).map(([n, t]) => ({ label: `Lap ${n}`, t }));
+  return [...lapStarts(laps)].sort((first, second) => first[0] - second[0]).map(([lap, time]) => ({ label: `Lap ${lap}`, t: time }));
 }
 
-export const clamp = (t: number, span: { start: number; end: number }) => Math.min(span.end, Math.max(span.start, t));
+export const clamp = (time: number, span: { start: number; end: number }) => Math.min(span.end, Math.max(span.start, time));

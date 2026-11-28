@@ -12,8 +12,8 @@ describe("live clock", () => {
 
   it("places the clock inside the margins when it opens", () => {
     // Opening, with no delay yet, puts the clock 10 s past the data: it is set 3.75 s behind it at once.
-    const d = smoothedDelay(100_000, 0, 90_000);
-    expect(90_000 - (100_000 - d)).toBe(3750);
+    const delay = smoothedDelay(100_000, 0, 90_000);
+    expect(90_000 - (100_000 - delay)).toBe(3750);
     // A delay already behind the data is left alone (a synced stream's delay stays put).
     expect(smoothedDelay(100_000, 40_000, 90_000)).toBe(40_000);
   });
@@ -22,16 +22,16 @@ describe("live clock", () => {
     // Half a second behind the data (closer than the low margin): over a 100 ms frame the delay
     // grows by 20 ms, so the clock runs at 0.8x rather than jumping back.
     const before = liveTime(100_000, 10_500, 90_000, null);
-    const d = smoothedDelay(100_100, 10_500, 90_000, 100, 0);
-    expect(d).toBe(10_520);
-    expect(liveTime(100_100, d, 90_000, null) - before).toBe(80);
+    const smoothed = smoothedDelay(100_100, 10_500, 90_000, 100, 0);
+    expect(smoothed).toBe(10_520);
+    expect(liveTime(100_100, smoothed, 90_000, null) - before).toBe(80);
     // Frame after frame, a clock that runs into the data (nothing new for 5 s) stands still there and never goes backwards.
     let delay = 10_500, last = -Infinity;
     for (let now = 100_000; now < 105_000; now += 16) {
       delay = smoothedDelay(now, delay, 90_000, 16, 0);
-      const t = liveTime(now, delay, 90_000, null);
-      expect(t).toBeGreaterThanOrEqual(last);
-      last = t;
+      const time = liveTime(now, delay, 90_000, null);
+      expect(time).toBeGreaterThanOrEqual(last);
+      last = time;
     }
   });
 

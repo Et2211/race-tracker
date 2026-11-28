@@ -103,7 +103,7 @@ export function useLiveClock(newest: number | null, enabled: boolean) {
         return;
       }
       resumed = null;
-      setDelay((d) => smoothedDelay(wall, d, latest, elapsed, goalRef.current));
+      setDelay((delay) => smoothedDelay(wall, delay, latest, elapsed, goalRef.current));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -113,7 +113,7 @@ export function useLiveClock(newest: number | null, enabled: boolean) {
     };
   }, [enabled, pausedAt]);
 
-  const t = now === null ? (pausedAt ?? latest ?? 0) : liveTime(now, delay, latest, pausedAt);
+  const time = now === null ? (pausedAt ?? latest ?? 0) : liveTime(now, delay, latest, pausedAt);
 
   const seek = useCallback(
     (to: number) => {
@@ -126,34 +126,34 @@ export function useLiveClock(newest: number | null, enabled: boolean) {
   );
   const setPlaying = useCallback(
     (playing: boolean) => {
-      if (!playing && pausedAt === null) setPausedAt(t);
+      if (!playing && pausedAt === null) setPausedAt(time);
       if (playing && pausedAt !== null) {
         // Resume as far behind as the pause left it: never race to catch up (a video paused
         // alongside would fall out of step). Synced, the new delay becomes the one to hold.
-        const d = Math.max(0, Date.now() - pausedAt);
-        setDelay(d);
+        const delay = Math.max(0, Date.now() - pausedAt);
+        setDelay(delay);
         setPausedAt(null);
         setFollowing(false);
-        if (holding) setTarget(d);
+        if (holding) setTarget(delay);
       }
     },
-    [pausedAt, t, holding],
+    [pausedAt, time, holding],
   );
   /** Show session time `to` now, running, and remember the delay to come back to. */
   const syncTo = useCallback((to: number) => {
-    const d = Math.max(0, Date.now() - to);
+    const delay = Math.max(0, Date.now() - to);
     setFollowing(false);
     setHolding(true);
     setPausedAt(null);
-    setDelay(d);
-    setTarget(d);
+    setDelay(delay);
+    setTarget(delay);
   }, []);
   /** Move the time shown by `ms` (positive: later), and the synced delay with it. */
   const nudge = useCallback(
     (ms: number) => {
       if (pausedAt !== null) setPausedAt(pausedAt + ms);
-      setDelay((d) => Math.max(0, d - ms));
-      setTarget((d) => (d === null ? d : Math.max(0, d - ms)));
+      setDelay((delay) => Math.max(0, delay - ms));
+      setTarget((delay) => (delay === null ? delay : Math.max(0, delay - ms)));
     },
     [pausedAt],
   );
@@ -165,7 +165,7 @@ export function useLiveClock(newest: number | null, enabled: boolean) {
   }, [target]);
 
   return {
-    t,
+    t: time,
     playing: pausedAt === null,
     setPlaying,
     speed: 1 as Speed,
@@ -174,7 +174,7 @@ export function useLiveClock(newest: number | null, enabled: boolean) {
     syncTo,
     nudge,
     /** Milliseconds between the time shown and the newest data. */
-    behind: latest !== null ? Math.max(0, latest - t) : 0,
+    behind: latest !== null ? Math.max(0, latest - time) : 0,
     synced: target !== null,
     /** True while following the newest data (nothing to come back to). */
     following: following && pausedAt === null,

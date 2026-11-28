@@ -25,27 +25,27 @@ export async function GET(req: Request) {
   try {
     const due = only ? [{ session_key: Number(only), meeting_name: "", session_name: "", download_attempts: 0, date_end: "", year: 0 }] : await dueSessions();
     const results = [];
-    for (const s of due) {
+    for (const session of due) {
       const left = BUDGET_MS - (Date.now() - started);
       if (left < 60_000) break; // not enough time to make progress; the next run carries on
       try {
-        if (!only) await startAttempt(s.session_key, s.download_attempts);
-        const r = await downloadSession(s.session_key, left);
-        if (!only) await finishAttempt(s.session_key, s.download_attempts, r.complete ? null : `Stopped after ${r.stored} of ${r.windows} windows (time limit); continues next run`);
+        if (!only) await startAttempt(session.session_key, session.download_attempts);
+        const result = await downloadSession(session.session_key, left);
+        if (!only) await finishAttempt(session.session_key, session.download_attempts, result.complete ? null : `Stopped after ${result.stored} of ${result.windows} windows (time limit); continues next run`);
         // A race or sprint changes the championship: fetch the table now (3 OpenF1 requests).
-        if (r.complete && s.date_end && (s.session_name === "Race" || s.session_name === "Sprint")) await standingsAfter(s.session_key, s.date_end).catch(() => null);
+        if (result.complete && session.date_end && (session.session_name === "Race" || session.session_name === "Sprint")) await standingsAfter(session.session_key, session.date_end).catch(() => null);
         // The homepage's season summary: winners, outlines, standings.
-        if (r.complete && s.year) await refreshSeason(s.year).catch(() => undefined);
-        results.push({ ...r, name: `${s.meeting_name} ${s.session_name}`.trim() });
-        if (!r.complete) break;
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        if (!only) await finishAttempt(s.session_key, s.download_attempts, message).catch(() => undefined);
-        results.push({ sessionKey: s.session_key, error: message });
+        if (result.complete && session.year) await refreshSeason(session.year).catch(() => undefined);
+        results.push({ ...result, name: `${session.meeting_name} ${session.session_name}`.trim() });
+        if (!result.complete) break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (!only) await finishAttempt(session.session_key, session.download_attempts, message).catch(() => undefined);
+        results.push({ sessionKey: session.session_key, error: message });
       }
     }
     return Response.json({ due: due.length, results, seconds: Math.round((Date.now() - started) / 1000) });
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

@@ -1,0 +1,2 @@
+/* A red flag's border, over the alert's yellow. */
+.red { border-color: var(--red); }

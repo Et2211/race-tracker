@@ -1,0 +1,4 @@
+@layer molecules {
+  .tile { display: flex; flex-direction: column; gap: 4px; }
+  .value { font-family: var(--cond); font-size: 26px; font-weight: 600; line-height: 1.1; }
+}

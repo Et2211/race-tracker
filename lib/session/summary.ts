@@ -31,11 +31,11 @@ export type SessionSummary = {
 /** A circuit outline for small drawings, in the same 600 × 410 box as the track map. */
 export type CircuitShape = { circuitKey: number; name: string; year: number; path: string; startX: number; startY: number };
 
-const resultStatus = (r: SessionResult) => (r.dsq ? "DSQ" : r.dns ? "DNS" : r.dnf ? "DNF" : null);
+const resultStatus = (sessionResult: SessionResult) => (sessionResult.dsq ? "DSQ" : sessionResult.dns ? "DNS" : sessionResult.dnf ? "DNF" : null);
 
 function gapText(gap: SessionResult["gap_to_leader"]): string | null {
   // Qualifying results carry one gap per phase; the last one given is the deciding phase.
-  const value = Array.isArray(gap) ? [...gap].reverse().find((g) => g !== null && g !== undefined) ?? null : gap;
+  const value = Array.isArray(gap) ? [...gap].reverse().find((gap) => gap !== null && gap !== undefined) ?? null : gap;
   if (value === null || value === undefined || value === 0) return null;
   return typeof value === "number" ? `+${value.toFixed(3)}` : String(value);
 }
@@ -48,10 +48,10 @@ function countIncidents(meta: SessionMeta): SessionSummary["incidents"] {
     else if (row.category === "SafetyCar" && row.message.startsWith("VSC DEPLOYED")) counts.vsc++;
     else if (row.flag === "RED") counts.red++;
     else if (row.scope === "Sector" && (row.flag === "YELLOW" || row.flag === "DOUBLE YELLOW")) {
-      for (const g of flagStateAt(meta.raceControl, Date.parse(row.date)).groups) {
-        if (seen.has(g.since)) continue;
-        seen.add(g.since);
-        if (g.flag === "DOUBLE YELLOW") counts.doubleYellow++;
+      for (const group of flagStateAt(meta.raceControl, Date.parse(row.date)).groups) {
+        if (seen.has(group.since)) continue;
+        seen.add(group.since);
+        if (group.flag === "DOUBLE YELLOW") counts.doubleYellow++;
         else counts.yellow++;
       }
     }
@@ -60,7 +60,7 @@ function countIncidents(meta: SessionMeta): SessionSummary["incidents"] {
 }
 
 export function summarize(meta: SessionMeta): SessionSummary {
-  const ordered = [...meta.results].sort((a, b) => (a.position ?? 99) - (b.position ?? 99));
+  const ordered = [...meta.results].sort((first, second) => (first.position ?? 99) - (second.position ?? 99));
   let fastest: SessionSummary["fastestLap"] = null;
   for (const lap of meta.laps) {
     if (lap.lap_duration === null || lap.is_pit_out_lap) continue;
@@ -77,15 +77,15 @@ export function summarize(meta: SessionMeta): SessionSummary {
     sessionName: meta.session.session_name,
     kind: meta.kind,
     dateStart: meta.session.date_start,
-    drivers: meta.drivers.map((d) => ({
-      number: d.driver_number,
-      code: d.name_acronym,
-      name: d.last_name ?? d.full_name,
-      team: d.team_name ?? "",
-      colour: d.team_colour ? `#${d.team_colour}` : "#9AA3B2",
+    drivers: meta.drivers.map((driver) => ({
+      number: driver.driver_number,
+      code: driver.name_acronym,
+      name: driver.last_name ?? driver.full_name,
+      team: driver.team_name ?? "",
+      colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
     })),
-    classification: ordered.map((r) => ({ driver: r.driver_number, position: r.position, gap: gapText(r.gap_to_leader), status: resultStatus(r) })),
-    laps: meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((l) => l.lap_number)) : null,
+    classification: ordered.map((sessionResult) => ({ driver: sessionResult.driver_number, position: sessionResult.position, gap: gapText(sessionResult.gap_to_leader), status: resultStatus(sessionResult) })),
+    laps: meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((lap) => lap.lap_number)) : null,
     // In a race the fastest lap is a curiosity; in qualifying the classification already says it.
     fastestLap: meta.kind === "race" ? fastest : null,
     incidents: countIncidents(meta),
@@ -97,7 +97,7 @@ export function circuitShape(meta: SessionMeta): CircuitShape | null {
   if (!meta.outline) return null;
   const transform = fitOutline(meta.outline, meta.rotation);
   // Every third point is plenty for a drawing a few hundred pixels wide.
-  const points = meta.outline.points.filter((_, i, all) => i % 3 === 0 || i === all.length - 1).map((p) => toMap(transform, p));
+  const points = meta.outline.points.filter((_, index, all) => index % 3 === 0 || index === all.length - 1).map((point) => toMap(transform, point));
   const start = toMap(transform, meta.outline.points[0]);
   return { circuitKey: meta.session.circuit_key, name: meta.session.circuit_short_name, year: meta.session.year, path: `${toPath(points)} Z`, startX: start.x, startY: start.y };
 }

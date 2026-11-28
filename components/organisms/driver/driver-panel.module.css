@@ -1,0 +1,4 @@
+.panel { flex: 1 1 100%; gap: 14px; }
+/* The selected driver beside the heading. */
+.driver { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }

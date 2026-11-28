@@ -1,0 +1,6 @@
+@layer molecules {
+  .field {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
+    & select { background: var(--inset); color: var(--text); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 8px; font: inherit; min-height: 36px; }
+  }
+}

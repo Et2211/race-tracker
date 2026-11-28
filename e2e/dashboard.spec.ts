@@ -18,7 +18,7 @@ test("home has no detectable accessibility violations and fits the screen", asyn
   await page.goto("/?season=2026"); // a fixed season: the default is the current year
   await expect(page.getByRole("heading", { name: "2026 calendar" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
   const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(sw).toBeLessThanOrEqual(cw);
 });
@@ -52,7 +52,7 @@ test("race replay shows the lap-5 yellow, the stopped car and the race-control l
 test("play, speed, jump forwards and backwards keep the dashboard consistent", async ({ page }) => {
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
   await loaded(page);
-  const label = page.locator(".clock-label");
+  const label = page.locator("[data-clock-label]");
   await expect(label).toContainText("Replay lap 6");
 
   await page.getByRole("button", { name: "16×", exact: true }).click();
@@ -92,7 +92,7 @@ test("the dashboard has no detectable accessibility violations", async ({ page }
   await page.goto("/session/11412?t=2026-11-08T17:28:05Z");
   await loaded(page);
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 });
 
 test("the page fits the screen without sideways scrolling", async ({ page }) => {
@@ -123,8 +123,8 @@ test("clicking a driver selects it; clicking elsewhere or pressing Escape clears
 
 /** Animations currently running on rows of the table whose name matches. */
 const rowAnimations = (page: Page, table: string) =>
-  page.evaluate((name) => document.getAnimations().filter((a) => {
-    const el = (a.effect as KeyframeEffect | null)?.target;
+  page.evaluate((name) => document.getAnimations().filter((animation) => {
+    const el = (animation.effect as KeyframeEffect | null)?.target;
     return el instanceof HTMLTableRowElement && el.closest("table")?.querySelector("caption")?.textContent?.includes(name);
   }).length, table);
 
@@ -139,7 +139,7 @@ test("race rows slide when positions change during playback, and snap on a jump"
 
   await expect.poll(() => rowAnimations(page, "Race order")).toBe(0); // the slide has finished
   await page.getByLabel("Jump to").selectOption({ label: "Lap 30" });
-  await expect(page.locator(".clock-label")).toContainText("Replay lap 30");
+  await expect(page.locator("[data-clock-label]")).toContainText("Replay lap 30");
   expect(await rowAnimations(page, "Race order")).toBe(0);
 });
 
@@ -158,11 +158,11 @@ test("rows do not animate when the system asks for reduced motion", async ({ pag
   await page.getByRole("button", { name: "2×", exact: true }).click();
   await page.getByRole("button", { name: "Play", exact: true }).click();
   let seen = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let index = 0; index < 40; index++) {
     seen += await rowAnimations(page, "Race order");
     await page.waitForTimeout(100);
   }
-  await expect(page.locator(".clock-label")).not.toContainText("13:12:20");
+  await expect(page.locator("[data-clock-label]")).not.toContainText("13:12:20");
   expect(seen).toBe(0);
 });
 
@@ -175,7 +175,7 @@ test("sync to video jumps to lights out, plays at normal speed and ends when the
   await expect(page.getByRole("status").filter({ hasText: "Synced at lights out." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Playback speed" }).getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".clock-label")).toContainText("Replay lap 1");
+  await expect(page.locator("[data-clock-label]")).toContainText("Replay lap 1");
   await page.getByRole("button", { name: "+5 s" }).click();
   await expect(page.getByText("Synced to video")).toBeVisible();
   await page.getByRole("group", { name: "Playback speed" }).getByRole("button", { name: "4×" }).click();
@@ -264,21 +264,21 @@ test("driver focus shows the selected driver's race so far", async ({ page }) =>
   await panel.getByText("Places gained and lost", { exact: true }).click();
   await expect(panel.getByText("#12 ANT")).toBeVisible();
   const results = await new AxeBuilder({ page }).include("#driver-focus").analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 
   // Race pace: #12 against the car ahead, #1.
   await panel.getByRole("button", { name: "Race pace" }).click();
   await expect(panel.getByLabel("Compare with")).toHaveValue("1");
   await expect(panel.getByRole("table", { name: "ANT stints" })).toContainText("Mediums");
   const pace = await new AxeBuilder({ page }).include("#driver-focus").analyze();
-  expect(pace.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(pace.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 
   // Gaps: lap by lap at the line, as a table too.
   await panel.getByRole("button", { name: "Gaps" }).click();
   await panel.getByText("Gaps as a table").click();
   await expect(panel.getByRole("region", { name: "Gaps lap by lap" }).getByRole("row").nth(1)).toContainText("P");
   const gaps = await new AxeBuilder({ page }).include("#driver-focus").analyze();
-  expect(gaps.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(gaps.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 
   // Lap comparison: #12's best lap so far against the fastest by anyone else. The fixtures only
   // record car data around two incidents, so the page says this lap has none.
@@ -287,14 +287,14 @@ test("driver focus shows the selected driver's race so far", async ({ page }) =>
   await expect(panel.getByRole("table", { name: "Lap comparison by sector" })).toContainText("Sector 3");
   await expect(panel.getByText(/No car data was recorded for this lap/).first()).toBeVisible();
   const laps = await new AxeBuilder({ page }).include("#driver-focus").analyze();
-  expect(laps.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(laps.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 
   // Corners: the same two laps, so the same message.
   await panel.getByRole("button", { name: "Corners" }).click();
   await expect(panel.getByLabel("ANT lap")).toBeVisible();
   await expect(panel.getByText(/No car data was recorded for this lap/).first()).toBeVisible();
   const corners = await new AxeBuilder({ page }).include("#driver-focus").analyze();
-  expect(corners.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(corners.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 });
 
 test("a chart can be read by tapping it on a phone, without selecting text", async ({ page }, info) => {
@@ -305,15 +305,15 @@ test("a chart can be read by tapping it on a phone, without selecting text", asy
   await page.getByRole("table", { name: /Race order/ }).locator('[data-driver="12"]').first().click();
   await panel.getByRole("button", { name: "Race pace" }).click();
 
-  const chart = panel.locator(".chart-wrap");
+  const chart = panel.locator("[data-chart-frame]");
   await expect(chart).toHaveCSS("user-select", "none");
-  const area = (await chart.locator(".chart-hit").boundingBox())!;
-  const x = area.x + area.width / 2;
-  await page.touchscreen.tap(x, area.y + area.height / 2);
+  const area = (await chart.locator("[data-chart-hit]").boundingBox())!;
+  const centreX = area.x + area.width / 2;
+  await page.touchscreen.tap(centreX, area.y + area.height / 2);
 
   // The point stays up after the finger lifts, and the tooltip sits over the line it describes
   // (the chart is wider than the screen, so its tooltip is placed against the chart, not the screen).
-  const tooltip = chart.locator(".tooltip");
+  const tooltip = chart.locator("[data-chart-tooltip]");
   await expect(tooltip).toBeVisible();
   const box = (await tooltip.boundingBox())!;
   const line = (await chart.locator("svg line[stroke-dasharray='3 3']").last().boundingBox())!;
@@ -351,7 +351,7 @@ test("the footer links to feedback and privacy; the privacy and not-found pages 
       await expect(page.getByRole("link", { name: "← All sessions" })).toBeVisible();
     }
     const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.map((v) => `${path} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+    expect(results.violations.map((violation) => `${path} ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
     const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
     expect(sw, path).toBeLessThanOrEqual(cw);
   }
@@ -364,23 +364,23 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await expect(page.getByRole("heading", { name: "Car pace" })).toBeVisible();
   // The recorded fixtures hold two qualifying sessions (Madrid and São Paulo): eleven teams, ranked.
   await expect(page.getByRole("list", { name: /Typical gap to the fastest car/ }).getByRole("listitem")).toHaveCount(11);
-  await expect(page.locator("figure.multiple")).toHaveCount(11);
+  await expect(page.locator("[data-team-chart]")).toHaveCount(11);
   // Pointing at a round reads it out below the chart without changing any chart's height.
-  const heights = () => page.locator("figure.multiple").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const heights = () => page.locator("[data-team-chart]").evaluateAll((els) => els.map((element) => element.getBoundingClientRect().height));
   const before = await heights();
-  await page.locator("figure.multiple").first().scrollIntoViewIfNeeded();
-  const hit = await page.locator("figure.multiple").first().locator("rect.chart-hit").boundingBox();
+  await page.locator("[data-team-chart]").first().scrollIntoViewIfNeeded();
+  const hit = await page.locator("[data-team-chart]").first().locator("rect[data-chart-hit]").boundingBox();
   await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
-  await expect(page.locator("figure.multiple").first().getByRole("status")).toContainText(/R2 · /);
+  await expect(page.locator("[data-team-chart]").first().getByRole("status")).toContainText(/R2 · /);
   expect(await heights()).toEqual(before);
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
-  const first = await page.locator("figure.multiple .multiple-name").first().innerText();
+  const first = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();
   const dialog = page.getByRole("dialog", { name: first });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("img")).toBeVisible();
   const inDialog = await new AxeBuilder({ page }).include("dialog").analyze();
-  expect(inDialog.violations.map((v) => `dialog ${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(inDialog.violations.map((violation) => `dialog ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();
@@ -389,7 +389,7 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await page.getByText("Gap to the fastest car by round, as a table").click();
   await expect(page.getByRole("region", { name: "Gap to the fastest car by round" }).getByRole("row")).toHaveCount(12);
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
   const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(sw).toBeLessThanOrEqual(cw);
   // A year outside 2023 to now: the not-found page (sent after the page has started streaming, so with status 200).

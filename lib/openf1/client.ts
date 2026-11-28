@@ -29,7 +29,7 @@ let backoffUntil = 0;
 export class TooMuchDataError extends Error {}
 export class RateLimitedError extends Error {}
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** ±25%, so instances that failed together do not all retry together. */
 const jitter = (ms: number) => Math.round(ms * (0.75 + Math.random() * 0.5));
 
@@ -68,8 +68,8 @@ type Params = Record<string, string | number>;
 export function query(params: Params): string {
   return Object.entries(params)
     .map(([key, value]) => {
-      const m = /^(.*?)(>=|<=|>|<)?$/.exec(key)!;
-      return `${encodeURIComponent(m[1])}${m[2] ?? "="}${encodeURIComponent(String(value))}`;
+      const match = /^(.*?)(>=|<=|>|<)?$/.exec(key)!;
+      return `${encodeURIComponent(match[1])}${match[2] ?? "="}${encodeURIComponent(String(value))}`;
     })
     .join("&");
 }
@@ -121,9 +121,9 @@ async function request<T>(endpoint: string, params: Params, attempts: number): P
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (res.ok) data = await res.json(); // the body is covered by the timeout too
-    } catch (e) {
+    } catch (error) {
       // Network failure (DNS, reset connection) or no answer in time: worth another go.
-      const reason = e instanceof Error && e.name === "TimeoutError" ? `no answer in ${TIMEOUT_MS / 1000} s` : e instanceof Error ? e.message : String(e);
+      const reason = error instanceof Error && error.name === "TimeoutError" ? `no answer in ${TIMEOUT_MS / 1000} s` : error instanceof Error ? error.message : String(error);
       if (last) throw new Error(`OpenF1 unreachable for ${endpoint}: ${reason}`);
       await sleep(backoff);
       continue;

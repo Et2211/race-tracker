@@ -49,15 +49,15 @@ export function neutralisedPeriods(raceControl: RaceControl[]): [number, number]
   const out: [number, number][] = [];
   let open: number | null = null;
   let red: number | null = null;
-  for (const r of raceControl) {
-    const at = Date.parse(r.date);
-    if (r.category === "SafetyCar" && /^(VSC|SAFETY CAR) DEPLOYED/.test(r.message)) open ??= at;
-    else if (open !== null && r.scope === "Track" && (r.flag === "CLEAR" || r.flag === "GREEN")) {
+  for (const message of raceControl) {
+    const at = Date.parse(message.date);
+    if (message.category === "SafetyCar" && /^(VSC|SAFETY CAR) DEPLOYED/.test(message.message)) open ??= at;
+    else if (open !== null && message.scope === "Track" && (message.flag === "CLEAR" || message.flag === "GREEN")) {
       out.push([open, at]);
       open = null;
     }
-    if (r.flag === "RED" || r.message === "SESSION ABORTED") red ??= at;
-    else if (red !== null && r.message === "SESSION STARTED") {
+    if (message.flag === "RED" || message.message === "SESSION ABORTED") red ??= at;
+    else if (red !== null && message.message === "SESSION STARTED") {
       out.push([red, at]);
       red = null;
     }
@@ -69,69 +69,69 @@ export function neutralisedPeriods(raceControl: RaceControl[]): [number, number]
 
 const median = (xs: number[]) => {
   if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  const sorted = [...xs].sort((first, second) => first - second);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 
 function slope(points: { x: number; y: number }[]): number | null {
   if (points.length < MIN_TREND_LAPS) return null;
-  const xs = points.map((p) => p.x);
+  const xs = points.map((point) => point.x);
   if (Math.max(...xs) - Math.min(...xs) < MIN_TREND_SPAN) return null;
-  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const my = points.reduce((a, p) => a + p.y, 0) / points.length;
+  const mx = xs.reduce((total, value) => total + value, 0) / xs.length;
+  const my = points.reduce((total, point) => total + point.y, 0) / points.length;
   let num = 0;
   let den = 0;
-  for (const p of points) {
-    num += (p.x - mx) * (p.y - my);
-    den += (p.x - mx) ** 2;
+  for (const point of points) {
+    num += (point.x - mx) * (point.y - my);
+    den += (point.x - mx) ** 2;
   }
   return den ? num / den : null;
 }
 
-export function driverPace(laps: Lap[], stints: Stint[] | null, raceControl: RaceControl[], pits: PitRow[], neutral: [number, number][], driver: number, t: number): { laps: PaceLap[]; stints: StintPace[] } {
-  const deleted = deletedLaps(raceControl.filter((r) => Date.parse(r.date) <= t));
+export function driverPace(laps: Lap[], stints: Stint[] | null, raceControl: RaceControl[], pits: PitRow[], neutral: [number, number][], driver: number, time: number): { laps: PaceLap[]; stints: StintPace[] } {
+  const deleted = deletedLaps(raceControl.filter((message) => Date.parse(message.date) <= time));
   const mine = laps
-    .filter((l) => l.driver_number === driver && l.date_start && l.lap_duration !== null && Date.parse(l.date_start) + l.lap_duration * 1000 <= t)
-    .sort((a, b) => a.lap_number - b.lap_number);
-  const pitLaps = new Set(pits.filter((p) => p.driver_number === driver && Date.parse(p.date) <= t).map((p) => p.lap_number));
-  const outLaps = new Set(mine.filter((l) => l.is_pit_out_lap).map((l) => l.lap_number));
-  const myStints = (stints ?? []).filter((s) => s.driver_number === driver && s.lap_start !== null).sort((a, b) => a.stint_number - b.stint_number);
+    .filter((lap) => lap.driver_number === driver && lap.date_start && lap.lap_duration !== null && Date.parse(lap.date_start) + lap.lap_duration * 1000 <= time)
+    .sort((first, second) => first.lap_number - second.lap_number);
+  const pitLaps = new Set(pits.filter((pit) => pit.driver_number === driver && Date.parse(pit.date) <= time).map((pit) => pit.lap_number));
+  const outLaps = new Set(mine.filter((lap) => lap.is_pit_out_lap).map((lap) => lap.lap_number));
+  const myStints = (stints ?? []).filter((stint) => stint.driver_number === driver && stint.lap_start !== null).sort((first, second) => first.stint_number - second.stint_number);
 
-  const best = Math.min(...mine.filter((l) => l.lap_number > 1).map((l) => l.lap_duration!));
-  const paceLaps: PaceLap[] = mine.map((l) => {
-    const start = Date.parse(l.date_start!);
-    const end = start + l.lap_duration! * 1000;
+  const best = Math.min(...mine.filter((lap) => lap.lap_number > 1).map((lap) => lap.lap_duration!));
+  const paceLaps: PaceLap[] = mine.map((lap) => {
+    const start = Date.parse(lap.date_start!);
+    const end = start + lap.lap_duration! * 1000;
     // The stint the lap belongs to: the last one started by then (a stint's end isn't known until it ends).
-    const stint = myStints.filter((s) => s.lap_start! <= l.lap_number).at(-1) ?? null;
+    const stint = myStints.filter((stint) => stint.lap_start! <= lap.lap_number).at(-1) ?? null;
     const status: PaceLap["status"] =
-      l.lap_number === 1 ? "first" : pitLaps.has(l.lap_number) || outLaps.has(l.lap_number + 1) ? "in" : l.is_pit_out_lap ? "out" : neutral.some(([a, b]) => start < b && end > a) ? "neutralised" : l.lap_duration! > best * SLOW_RATIO ? "slow" : "clean";
+      lap.lap_number === 1 ? "first" : pitLaps.has(lap.lap_number) || outLaps.has(lap.lap_number + 1) ? "in" : lap.is_pit_out_lap ? "out" : neutral.some(([from, to]) => start < to && end > from) ? "neutralised" : lap.lap_duration! > best * SLOW_RATIO ? "slow" : "clean";
     return {
-      lap: l.lap_number,
-      time: l.lap_duration!,
+      lap: lap.lap_number,
+      time: lap.lap_duration!,
       end,
       stint: stint?.stint_number ?? null,
       compound: stint?.compound ?? null,
-      age: stint && stint.tyre_age_at_start !== null ? stint.tyre_age_at_start + (l.lap_number - stint.lap_start!) : null,
+      age: stint && stint.tyre_age_at_start !== null ? stint.tyre_age_at_start + (lap.lap_number - stint.lap_start!) : null,
       status,
-      deleted: isDeleted(l, deleted),
+      deleted: isDeleted(lap, deleted),
     };
   });
 
   const stintPace: StintPace[] = [];
-  for (const s of myStints) {
-    const inStint = paceLaps.filter((p) => p.stint === s.stint_number);
+  for (const stint of myStints) {
+    const inStint = paceLaps.filter((paceLap) => paceLap.stint === stint.stint_number);
     if (!inStint.length) continue;
-    const clean = inStint.filter((p) => p.status === "clean");
+    const clean = inStint.filter((paceLap) => paceLap.status === "clean");
     stintPace.push({
-      stint: s.stint_number,
-      compound: s.compound,
-      fromLap: s.lap_start!,
+      stint: stint.stint_number,
+      compound: stint.compound,
+      fromLap: stint.lap_start!,
       toLap: inStint.at(-1)!.lap,
       laps: inStint.length,
       cleanLaps: clean.length,
-      median: median(clean.map((p) => p.time)),
-      trend: slope(clean.filter((p) => p.age !== null).map((p) => ({ x: p.age!, y: p.time }))),
+      median: median(clean.map((paceLap) => paceLap.time)),
+      trend: slope(clean.filter((paceLap) => paceLap.age !== null).map((paceLap) => ({ x: paceLap.age!, y: paceLap.time }))),
     });
   }
   return { laps: paceLaps, stints: stintPace };

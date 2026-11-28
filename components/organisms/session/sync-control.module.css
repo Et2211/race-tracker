@@ -1,0 +1,15 @@
+/* No box of its own: the button sits in the toolbar row and the body opens as a full-width line of it. */
+.sync {
+  display: contents;
+  & > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+  & > summary::-webkit-details-marker { display: none; }
+  &[open] > summary { border-color: var(--red); }
+}
+.body { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; background: var(--inset); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.label { font-size: 14px; }
+/* The one big button: press it as the moment happens on the video. */
+.now { background: var(--red); color: #fff; border: 0; border-radius: 8px; font-weight: 700; min-height: 40px; padding: 0 22px; cursor: pointer; font-size: 15px; }
+.now:hover { filter: brightness(1.12); }
+.now:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.nudge { display: inline-flex; align-items: center; gap: 8px; }

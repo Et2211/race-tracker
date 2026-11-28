@@ -9,7 +9,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/catalog/[year]"
   }
   try {
     return Response.json(await getCatalog(year));
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

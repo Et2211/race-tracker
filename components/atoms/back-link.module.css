@@ -1,0 +1,10 @@
+@layer atoms {
+  .back {
+    color: var(--muted);
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    margin-bottom: 6px;
+    &:hover { color: var(--text); }
+  }
+}

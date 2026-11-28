@@ -1,0 +1,108 @@
+"use client";
+
+import { useEffect, useMemo } from "react";
+import { buildSnapshot, buildStatic } from "@/lib/dashboard/snapshot";
+import { currentTarget, qualifyingPrefix, scrubberText } from "@/lib/dashboard/labels";
+import { useCarDots } from "@/lib/dashboard/use-car-dots";
+import { useDriverSelection } from "@/lib/hooks/use-driver-selection";
+import { useThrottled } from "@/lib/replay/use-clock";
+import type { SessionLoader } from "@/lib/replay/session-loader";
+import { usePlayback } from "@/lib/replay/use-playback";
+import { jumpTargets } from "@/lib/replay/timeline";
+import type { SessionMeta } from "@/lib/session/types";
+import { PageMasthead } from "@/components/organisms/page-masthead";
+import { SiteFooter } from "@/components/organisms/site-footer";
+import { DriverPanel } from "@/components/organisms/driver/driver-panel";
+import { DashboardLayout } from "@/components/templates/dashboard-layout";
+import { FlagPanels } from "./flag-panels";
+import { QualifyingPanel } from "./qualifying-panel";
+import { RacePanel } from "./race-panel";
+import { ReplayToolbar } from "./replay-toolbar";
+import { StatusPills } from "./status-pills";
+import { TrackMapPanel } from "./track-map-panel";
+import { WatchPanel } from "./watch-panel";
+
+const NO_LAPS: SessionMeta["laps"] = [];
+
+/**
+ * The session dashboard once its data has arrived. Tables, flags and inference are worked out a few
+ * times a second (`slowTime`), the car dots every frame.
+ */
+export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { loader: SessionLoader; meta: SessionMeta; initialTime: number | null; onPlayhead: (time: number) => void; live: boolean }) {
+  // Live, the session object changes every second; these only change when their inputs do.
+  const staticLaps = live ? NO_LAPS : meta.laps; // live shows no lap total
+  const view = useMemo(
+    () => buildStatic({ drivers: meta.drivers, kind: meta.kind, laps: staticLaps, outline: meta.outline, rotation: meta.rotation }),
+    [meta.drivers, meta.kind, staticLaps, meta.outline, meta.rotation],
+  );
+  const targets = useMemo(() => jumpTargets(meta.kind, meta.laps, meta.raceControl, meta.session.session_name), [meta.kind, meta.laps, meta.raceControl, meta.session.session_name]);
+  const playback = usePlayback({ meta, loader, live, initialTime });
+  const time = playback.clock.t;
+  const slowTime = useThrottled(time, 200);
+  const { telemetry, version } = loader;
+  const snapshot = useMemo(() => buildSnapshot(meta, view, telemetry, slowTime), [meta, view, telemetry, slowTime, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cars = useCarDots(telemetry, view.transform, time, version, snapshot.retired);
+
+  // Tell the loader where the playhead is (to the minute) so it downloads that window first.
+  const playheadMinute = Math.floor(slowTime / 60_000);
+  useEffect(() => onPlayhead(playheadMinute * 60_000), [playheadMinute, onPlayhead]);
+
+  const { selected, select } = useDriverSelection();
+  const target = currentTarget(targets, meta.kind, time);
+  const prefix = qualifyingPrefix(meta.session.session_name);
+  const year = meta.session.year;
+  // The index fills in place; `version` changes as it does.
+  const loadedRanges = useMemo(() => telemetry.ranges(), [telemetry, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickerCurrent = useMemo(() => ({ year, meetingKey: meta.meeting.meeting_key, sessionKey: meta.session.session_key }), [year, meta.meeting.meeting_key, meta.session.session_key]);
+  // Screen readers hear the position when it changes meaningfully, not every second of playback.
+  const scrubText = scrubberText({ kind: meta.kind, beforeStart: snapshot.beforeStart, lap: snapshot.lap, sessionName: meta.session.session_name, targetLabel: target?.label, time: slowTime });
+
+  return (
+    <DashboardLayout
+      masthead={
+        <PageMasthead
+          back
+          title={meta.meeting.meeting_name}
+          sub={`${meta.session.circuit_short_name} · ${meta.session.session_name} · ${year}`}
+          aside={<StatusPills session={meta.session} kind={meta.kind} live={live} finished={playback.finished} snapshot={snapshot} totalLaps={view.totalLaps} target={target} />}
+        />
+      }
+      footer={
+        <SiteFooter>
+          Data: OpenF1 (unofficial, not affiliated with Formula 1; CC BY-NC-SA 4.0). Track outline drawn from OpenF1 car positions; marshal-sector limits from MultiViewer circuit data where available. Stopped-car detection is calculated here from car speed and position, not reported by the stewards. Lap data has no deleted-lap flag; laps are removed using race-control deletion messages.
+        </SiteFooter>
+      }
+      toolbar={
+        <ReplayToolbar
+          meta={meta}
+          live={live}
+          playback={playback}
+          snapshot={snapshot}
+          targets={targets}
+          target={target}
+          prefix={prefix}
+          slowTime={slowTime}
+          pickerCurrent={pickerCurrent}
+          loadedRanges={loadedRanges}
+          scrubText={scrubText}
+          progress={loader.progress}
+          onRetryChunks={loader.retryChunks}
+        />
+      }
+      map={<TrackMapPanel meta={meta} view={view} snapshot={snapshot} cars={cars} selected={selected} onSelect={select} prefix={prefix} progress={loader.progress} />}
+      side={
+        <>
+          <FlagPanels view={view} snapshot={snapshot} />
+          {snapshot.watch && <WatchPanel view={view} year={year} watch={snapshot.watch} selected={selected} onSelect={select} />}
+        </>
+      }
+      timing={
+        <>
+          {snapshot.qualifying && <QualifyingPanel meta={meta} view={view} qualifying={snapshot.qualifying} time={snapshot.t} selected={selected} onSelect={select} prefix={prefix} />}
+          {snapshot.race && <RacePanel sessionName={meta.session.session_name} view={view} rows={snapshot.race} snapshot={snapshot} selected={selected} onSelect={select} />}
+        </>
+      }
+      focus={<DriverPanel meta={meta} view={view} selected={selected} time={slowTime} live={live} telemetry={telemetry} version={version} />}
+    />
+  );
+}

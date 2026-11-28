@@ -1,0 +1,24 @@
+/* One round on the season calendar. */
+.round {
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.next { border-color: var(--red); box-shadow: 0 0 0 1px var(--red) inset; }
+/* Cancelled rounds: struck through and quieter, but text keeps its normal contrast. */
+.cancelled { background: transparent; border-style: dashed; }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.number { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--red-text); }
+.dates, .circuit { margin: 0; font-size: 13px; color: var(--muted); }
+.name { margin: 0; font-family: var(--cond); font-weight: 600; font-size: 20px; line-height: 1.1; }
+.cancelled .name { text-decoration: line-through; color: var(--muted); }
+.foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .round { transition: border-color 150ms ease, transform 150ms ease; }
+  .round:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+}

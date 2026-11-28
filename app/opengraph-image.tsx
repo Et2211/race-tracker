@@ -23,8 +23,8 @@ export default function Image() {
         </div>
         <div style={{ display: "flex", marginTop: "auto" }}>
           <svg width={trace.width} height={trace.height} viewBox={`0 0 ${trace.width} ${trace.height}`}>
-            {[0.25, 0.5, 0.75].map((f) => (
-              <line key={f} x1={0} x2={trace.width} y1={trace.height * f} y2={trace.height * f} stroke="#262c37" strokeWidth={2} />
+            {[0.25, 0.5, 0.75].map((fraction) => (
+              <line key={fraction} x1={0} x2={trace.width} y1={trace.height * fraction} y2={trace.height * fraction} stroke="#262c37" strokeWidth={2} />
             ))}
             <path d={tracePath(trace.width, trace.height, 24)} fill="none" stroke="#e10600" strokeWidth={6} strokeLinejoin="round" strokeLinecap="round" />
           </svg>

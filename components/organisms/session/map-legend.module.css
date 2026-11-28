@@ -1,0 +1,7 @@
+/* A short line in a sector's colour, or a dot like a car's. */
+.line { width: 16px; height: 4px; border-radius: 2px; }
+.flagged { height: 8px; background: repeating-linear-gradient(90deg, var(--yellow) 0 5px, transparent 5px 8px); }
+.dot { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; }
+.stopped { background: var(--dot); border: 3px solid var(--yellow); }
+.selected { width: 14px; height: 14px; border: 2px solid var(--red); }
+.team { background: var(--dot); border: 2px solid var(--muted); }

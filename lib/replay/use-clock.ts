@@ -13,11 +13,11 @@ const NO_SKIPS: [number, number][] = [];
  * stops at the end of the span. Playing from the end starts again from the beginning.
  */
 export function useClock(span: { start: number; end: number }, initial: number | null, skips: [number, number][] = NO_SKIPS) {
-  const [t, setT] = useState<number>(() => Math.min(span.end, Math.max(span.start, initial ?? span.start)));
+  const [time, setT] = useState<number>(() => Math.min(span.end, Math.max(span.start, initial ?? span.start)));
   const [playing, setPlayingState] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   // The current time for the animation loop and handlers, which must not wait for a render.
-  const now = useRef(t);
+  const now = useRef(time);
 
   useEffect(() => {
     if (!playing) return;
@@ -27,7 +27,7 @@ export function useClock(span: { start: number; end: number }, initial: number |
       const elapsed = last === null ? 0 : wall - last;
       last = wall;
       let next = now.current + elapsed * speed;
-      const skip = skips.find(([a, b]) => next >= a && next < b);
+      const skip = skips.find(([from, to]) => next >= from && next < to);
       if (skip) next = skip[1];
       if (next >= span.end) {
         now.current = span.end;
@@ -45,23 +45,23 @@ export function useClock(span: { start: number; end: number }, initial: number |
 
   const seek = useCallback(
     (to: number) => {
-      const v = Math.min(span.end, Math.max(span.start, to));
-      now.current = v;
-      setT(v);
+      const value = Math.min(span.end, Math.max(span.start, to));
+      now.current = value;
+      setT(value);
     },
     [span],
   );
   const setPlaying = useCallback(
-    (p: boolean) => {
-      if (p && now.current >= span.end) {
+    (playing: boolean) => {
+      if (playing && now.current >= span.end) {
         now.current = span.start;
         setT(span.start);
       }
-      setPlayingState(p);
+      setPlayingState(playing);
     },
     [span],
   );
-  return { t, playing, setPlaying, speed, setSpeed, seek };
+  return { t: time, playing, setPlaying, speed, setSpeed, seek };
 }
 
 /** A value that follows `value` but updates at most every `ms` milliseconds of real time. */

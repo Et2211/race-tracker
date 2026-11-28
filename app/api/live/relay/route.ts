@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const sessionKey = Number.isInteger(forced) && forced > 0 ? forced : (await store.sessionNow())?.session_key;
   if (!sessionKey) return Response.json({ skipped: "No session is on" });
   after(async () => {
-    const report = await runRelay({ sessionKey, durationMs: RELAY_MS, store, log: (line) => console.info(`[live ${sessionKey}] ${line}`) }).catch((e: unknown) => ({ error: e instanceof Error ? e.message : String(e) }));
+    const report = await runRelay({ sessionKey, durationMs: RELAY_MS, store, log: (line) => console.info(`[live ${sessionKey}] ${line}`) }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }));
     console.info(`[live ${sessionKey}] relay finished`, JSON.stringify(report));
   });
   return Response.json({ started: sessionKey, seconds: RELAY_MS / 1000 }, { status: 202 });

@@ -31,19 +31,19 @@ const MAX_MARKER_OFFSET = 300; // decimetres
  * markers do not fit this outline: too far off the line or not in lap order (layout changed).
  */
 export function sectorsFromMultiViewer(outline: Outline, file: MultiViewerCircuit): MarshalSectors | null {
-  const markers = [...(file.marshalSectors ?? [])].sort((a, b) => a.number - b.number);
+  const markers = [...(file.marshalSectors ?? [])].sort((first, second) => first.number - second.number);
   if (markers.length < 3) return null;
   const starts: Record<number, number> = {};
   const arcs: number[] = [];
-  for (const m of markers) {
-    const { s, offset } = project(outline, m.trackPosition);
+  for (const marker of markers) {
+    const { s: arc, offset } = project(outline, marker.trackPosition);
     if (offset > MAX_MARKER_OFFSET) return null;
-    starts[m.number] = s;
-    arcs.push(s);
+    starts[marker.number] = arc;
+    arcs.push(arc);
   }
   // In lap order, allowing one wrap past the start line (marker 1 often sits just before it).
   let wraps = 0;
-  for (let i = 1; i < arcs.length; i++) if (arcs[i] < arcs[i - 1]) wraps++;
+  for (let index = 1; index < arcs.length; index++) if (arcs[index] < arcs[index - 1]) wraps++;
   if (arcs[arcs.length - 1] > arcs[0]) {
     if (wraps > 0) return null;
   } else if (wraps > 1) {

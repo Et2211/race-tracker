@@ -14,9 +14,9 @@ export async function GET(req: Request, ctx: RouteContext<"/api/live/[key]/telem
   await connection();
   const live = await liveContext(ctx.params);
   if (!live) return Response.json({ error: "Not a session" }, { status: 404, headers: noStore });
-  const q = new URL(req.url).searchParams;
-  const from = Number(q.get("from"));
-  const to = Number(q.get("to"));
+  const params = new URL(req.url).searchParams;
+  const from = Number(params.get("from"));
+  const to = Number(params.get("to"));
   if (!Number.isInteger(from) || !Number.isInteger(to) || to <= from || to - from > MAX_RANGE_S) {
     return Response.json({ error: `Give ?from=<s>&to=<s> at most ${MAX_RANGE_S} s apart` }, { status: 400, headers: noStore });
   }
@@ -25,5 +25,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/live/[key]/telem
   // Browsers add `&at=<revision they have read up to>`, unused here but part of the cached URL:
   // a copy is shared only by viewers at that revision, and was made after it, so it holds every
   // improvement up to it; later ones come through the tick.
-  return Response.json({ chunks: rows.map((r) => piece(r.second, r.data)) }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
+  return Response.json({ chunks: rows.map((row) => piece(row.second, row.data)) }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
 }

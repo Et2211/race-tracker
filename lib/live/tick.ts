@@ -21,8 +21,8 @@ export const MEMO_MS = 500;
 
 /** One stored second as a telemetry piece the dashboard loads like a stored session's window. */
 export function piece(second: number, data: string): TelemetryChunk {
-  const b = decodeBucket(second, data);
-  return encodeChunk(second, second * 1000, (second + 1) * 1000, b.location, b.carData);
+  const bucket = decodeBucket(second, data);
+  return encodeChunk(second, second * 1000, (second + 1) * 1000, bucket.location, bucket.carData);
 }
 
 type Status = LiveStatusView;
@@ -32,8 +32,8 @@ function tickOf(from: number, head: number, top: number, rows: LiveRowRead[], se
     from,
     head,
     more: head < top,
-    rows: rows.filter((r) => r.rev <= head).sort((a, b) => a.rev - b.rev).map(({ topic, payload, rev }) => ({ topic, payload, rev })),
-    chunks: seconds.filter((b) => b.rev <= head).sort((a, b) => a.rev - b.rev).map((b) => ({ rev: b.rev, chunk: piece(b.second, b.data) })),
+    rows: rows.filter((row) => row.rev <= head).sort((first, second) => first.rev - second.rev).map(({ topic, payload, rev }) => ({ topic, payload, rev })),
+    chunks: seconds.filter((second) => second.rev <= head).sort((earlier, later) => earlier.rev - later.rev).map((second) => ({ rev: second.rev, chunk: piece(second.second, second.data) })),
     status,
   };
 }
@@ -69,13 +69,13 @@ type Held = { floor: number; head: number; rows: Map<string, LiveRowRead>; secon
 const held = new Map<number, Held>();
 const memo = new Map<number, { at: number; tick: Promise<Tick<Status>> }>();
 
-function hold(h: Held, rows: LiveRowRead[], seconds: LiveBucketRead[], top: number) {
-  for (const r of rows) {
-    const id = `${r.topic}|${r.key}`;
-    if (r.rev <= top && r.rev > (h.rows.get(id)?.rev ?? -1)) h.rows.set(id, r);
+function hold(held: Held, rows: LiveRowRead[], seconds: LiveBucketRead[], top: number) {
+  for (const row of rows) {
+    const id = `${row.topic}|${row.key}`;
+    if (row.rev <= top && row.rev > (held.rows.get(id)?.rev ?? -1)) held.rows.set(id, row);
   }
-  for (const b of seconds) if (b.rev <= top && b.rev > (h.seconds.get(b.second)?.rev ?? -1)) h.seconds.set(b.second, b);
-  h.head = Math.max(h.head, top);
+  for (const second of seconds) if (second.rev <= top && second.rev > (held.seconds.get(second.second)?.rev ?? -1)) held.seconds.set(second.second, second);
+  held.head = Math.max(held.head, top);
 }
 
 async function windowTick(store: LiveStore, sessionKey: number, buckets: number): Promise<Tick<Status>> {
@@ -83,15 +83,15 @@ async function windowTick(store: LiveStore, sessionKey: number, buckets: number)
   const from = await store.windowStart(sessionKey, TICK_WINDOW_S);
   const status = await statusView(sessionKey, store);
   const top = Math.max(status.lastRev, status.lastBucketRev);
-  const h = held.get(key);
-  if (h && h.floor <= from && h.head <= top) {
-    const [rows, seconds] = await Promise.all([store.rowsSince(sessionKey, h.head), store.bucketsSince(sessionKey, h.head, buckets)]);
+  const heldEntry = held.get(key);
+  if (heldEntry && heldEntry.floor <= from && heldEntry.head <= top) {
+    const [rows, seconds] = await Promise.all([store.rowsSince(sessionKey, heldEntry.head), store.bucketsSince(sessionKey, heldEntry.head, buckets)]);
     if (rows.length < LIVE_PAGE && seconds.length < buckets) {
-      hold(h, rows, seconds, top);
-      for (const [id, r] of h.rows) if (r.rev <= from) h.rows.delete(id);
-      for (const [s, b] of h.seconds) if (b.rev <= from) h.seconds.delete(s);
-      h.floor = Math.max(h.floor, from);
-      return tickOf(from, top, top, [...h.rows.values()], [...h.seconds.values()], status);
+      hold(heldEntry, rows, seconds, top);
+      for (const [id, row] of heldEntry.rows) if (row.rev <= from) heldEntry.rows.delete(id);
+      for (const [second, bucket] of heldEntry.seconds) if (bucket.rev <= from) heldEntry.seconds.delete(second);
+      heldEntry.floor = Math.max(heldEntry.floor, from);
+      return tickOf(from, top, top, [...heldEntry.rows.values()], [...heldEntry.seconds.values()], status);
     }
   }
   // Nothing held yet, the window moved past what is held, or too much changed at once: read it whole.

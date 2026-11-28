@@ -1,0 +1,16 @@
+/* Each team's typical gap as a bar, fastest first. */
+.ranking {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
+  & li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
+}
+.name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar {
+  height: 8px; background: var(--inset); border-radius: 4px; overflow: hidden;
+  & span { display: block; height: 100%; background: var(--text); border-radius: 0 4px 4px 0; }
+}
+.value { text-align: right; }
+.extra { font-size: 12px; }
+@media (max-width: 520px) {
+  .ranking li { grid-template-columns: minmax(90px, 120px) 1fr 52px; }
+  .extra { display: none; }
+}

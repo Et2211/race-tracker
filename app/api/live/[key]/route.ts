@@ -30,7 +30,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/live/[key]">) {
   try {
     const [{ meta, rev }, status] = await Promise.all([liveMeta(live.store, live.sessionKey), statusView(live.sessionKey)]);
     return Response.json({ meta, rev, status }, { headers: OPENING });
-  } catch (e) {
-    return errorJson(e);
+  } catch (error) {
+    return errorJson(error);
   }
 }

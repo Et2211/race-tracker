@@ -8,9 +8,9 @@ describe("flagStateAt", () => {
   const madrid = raceControl("2026-madrid-race");
 
   it("groups a yellow with its warning sector and names the higher sector as the incident", () => {
-    const s = flagStateAt(madrid, at("2026-09-13T13:12:26Z"));
-    expect(s.groups).toHaveLength(1);
-    expect(s.groups[0]).toMatchObject({ flag: "YELLOW", sector: 23, sectors: [22, 23], lap: 5 });
+    const state = flagStateAt(madrid, at("2026-09-13T13:12:26Z"));
+    expect(state.groups).toHaveLength(1);
+    expect(state.groups[0]).toMatchObject({ flag: "YELLOW", sector: 23, sectors: [22, 23], lap: 5 });
   });
 
   it("clears a sector on its CLEAR message", () => {
@@ -32,7 +32,7 @@ describe("flagStateAt", () => {
   });
 
   it("ends sector flags at the chequered flag", () => {
-    const end = madrid.find((r) => r.flag === "CHEQUERED")!;
+    const end = madrid.find((message) => message.flag === "CHEQUERED")!;
     expect(flagStateAt(madrid, Date.parse(end.date) + 1000).sectorFlags).toEqual([]);
   });
 });

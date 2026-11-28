@@ -47,8 +47,8 @@ const stopFake = () => {
 };
 await new Promise<void>((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error("the fake OpenF1 did not start")), 60_000);
-  fake.stdout!.on("data", (d: Buffer) => {
-    if (d.toString().includes("fake OpenF1 on")) {
+  fake.stdout!.on("data", (chunk: Buffer) => {
+    if (chunk.toString().includes("fake OpenF1 on")) {
       clearTimeout(timer);
       resolve();
     }
@@ -68,7 +68,7 @@ try {
   const { accessToken } = await import("@/lib/openf1/auth");
   const store = liveStore();
   const SESSION = 11369;
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // Three relays, 25 s each, started 12 s apart: always at least one connected, hand-overs overlap.
   // TEST_RELAY_MS shortens them, to check this test notices gaps between relays.
@@ -99,8 +99,8 @@ try {
         after = plan.next;
         continue;
       }
-      for (const r of plan.rows) viewer.rows.set(`${r.topic}|${rowKey(r.topic as RowTopic, r.payload)}`, JSON.stringify(r.payload));
-      for (const c of tick.chunks.filter((x) => x.rev > viewer.cursors.buckets)) viewer.seconds.set(c.chunk.from / 1000, JSON.stringify(c.chunk));
+      for (const row of plan.rows) viewer.rows.set(`${row.topic}|${rowKey(row.topic as RowTopic, row.payload)}`, JSON.stringify(row.payload));
+      for (const chunk of tick.chunks.filter((chunk) => chunk.rev > viewer.cursors.buckets)) viewer.seconds.set(chunk.chunk.from / 1000, JSON.stringify(chunk.chunk));
       viewer.cursors = plan.cursors;
       if (plan.next === null) return;
       viewer.continued++;
@@ -110,12 +110,12 @@ try {
   };
   let polling: Promise<unknown> = Promise.resolve();
   const viewing = setInterval(() => {
-    polling = polling.then(poll).catch((e: unknown) => failures.push(`viewer: ${e instanceof Error ? e.message : e}`));
+    polling = polling.then(poll).catch((error: unknown) => failures.push(`viewer: ${error instanceof Error ? error.message : error}`));
   }, 2000);
 
   const relay = (at: number, ms: number) => async () => {
     await sleep(at);
-    return runRelay({ sessionKey: SESSION, durationMs: ms, store, log: (l) => console.log(`  relay@${at / 1000}s: ${l}`) });
+    return runRelay({ sessionKey: SESSION, durationMs: ms, store, log: (line) => console.log(`  relay@${at / 1000}s: ${line}`) });
   };
   const reports = await Promise.all([relay(0, RELAY_MS)(), relay(12_000, RELAY_MS)(), relay(24_000, RELAY_MS)()]);
   // Nobody connected for 20 s; then a relay that must notice and fill the gap.
@@ -127,8 +127,8 @@ try {
   cdnStale = 0; // writes have stopped: the CDN's copies expire
   await poll();
   check(viewer.continued > 0, `the viewer followed continuations when a tick could not hold everything (${viewer.continued} times; fell behind ${viewer.behind} times)`);
-  console.log(`relays ran for ${Math.round((Date.now() - started) / 1000)} s; messages: ${reports.map((r) => r.messages).join(", ")}`);
-  check(reports.every((r) => r.error === null), "every relay ended without an error");
+  console.log(`relays ran for ${Math.round((Date.now() - started) / 1000)} s; messages: ${reports.map((report) => report.messages).join(", ")}`);
+  check(reports.every((report) => report.error === null), "every relay ended without an error");
 
   // Car data: compare each stored second with the source.
   const status = await store.status(SESSION);
@@ -143,24 +143,24 @@ try {
   const source = new Map<number, number>();
   for (const endpoint of ["location", "car_data"]) {
     for (const row of await rest<{ date: string }>(endpoint, `&date>=${from}&date<${to}`)) {
-      const s = Math.floor(Date.parse(row.date) / 1000);
-      source.set(s, (source.get(s) ?? 0) + 1);
+      const second = Math.floor(Date.parse(row.date) / 1000);
+      source.set(second, (source.get(second) ?? 0) + 1);
     }
   }
-  const stored = new Map((await store.bucketsBetween(SESSION, status.firstSecond!, status.lastSecond! + 1)).map((b) => [b.second, b]));
-  const missing = [...source.keys()].filter((s) => !stored.has(s));
-  check(missing.length === 0, `no second of car data missing (${source.size} seconds in the source, ${missing.length} missing${missing.length ? `: ${missing.slice(0, 5).map((s) => new Date(s * 1000).toISOString().slice(11, 19)).join(", ")}` : ""})`);
+  const stored = new Map((await store.bucketsBetween(SESSION, status.firstSecond!, status.lastSecond! + 1)).map((bucket) => [bucket.second, bucket]));
+  const missing = [...source.keys()].filter((second) => !stored.has(second));
+  check(missing.length === 0, `no second of car data missing (${source.size} seconds in the source, ${missing.length} missing${missing.length ? `: ${missing.slice(0, 5).map((second) => new Date(second * 1000).toISOString().slice(11, 19)).join(", ")}` : ""})`);
   let wrong = 0;
-  for (const [s, b] of stored) {
-    const d = decodeBucket(s, b.data);
-    if (d.location.length + d.carData.length !== (source.get(s) ?? 0)) wrong++;
+  for (const [second, storedBucket] of stored) {
+    const bucket = decodeBucket(second, storedBucket.data);
+    if (bucket.location.length + bucket.carData.length !== (source.get(second) ?? 0)) wrong++;
   }
   check(wrong === 0, `every stored second holds exactly the source's samples (${wrong} of ${stored.size} differ)`);
 
   // The viewer saw everything, including seconds filled in behind its cursor.
   const { piece } = await import("@/lib/live/tick");
   const allStored = await store.bucketsBetween(SESSION, status.firstSecond!, status.lastSecond! + 1);
-  const viewerMissing = allStored.filter((b) => viewer.seconds.get(b.second) !== JSON.stringify(piece(b.second, b.data))).length;
+  const viewerMissing = allStored.filter((bucket) => viewer.seconds.get(bucket.second) !== JSON.stringify(piece(bucket.second, bucket.data))).length;
   check(viewerMissing === 0, `the viewer received every stored second in its final version (${allStored.length} seconds, ${viewerMissing} missing or stale)`);
 
   // Laps: each finished lap once, final version.
@@ -171,23 +171,23 @@ try {
     if (page.length === 0) break;
     rev = page[page.length - 1].rev;
   }
-  const viewerStale = rows.filter((r) => viewer.rows.get(`${r.topic}|${r.key}`) !== JSON.stringify(r.payload)).length;
+  const viewerStale = rows.filter((row) => viewer.rows.get(`${row.topic}|${row.key}`) !== JSON.stringify(row.payload)).length;
   check(viewerStale === 0, `the viewer received every stored record in its final version (${rows.length} records, ${viewerStale} missing or stale)`);
-  const laps = rows.filter((r) => r.topic === "laps");
-  check(new Set(laps.map((r) => r.key)).size === laps.length, `each lap stored once (${laps.length} laps)`);
+  const laps = rows.filter((row) => row.topic === "laps");
+  check(new Set(laps.map((lap) => lap.key)).size === laps.length, `each lap stored once (${laps.length} laps)`);
   const sourceLaps = await rest<{ driver_number: number; lap_number: number; date_start: string; lap_duration: number | null }>("laps", "");
   const cutoff = Date.now() - 6_000; // finished comfortably before the last relay stopped
-  const finished = sourceLaps.filter((l) => l.lap_duration !== null && Date.parse(l.date_start) + l.lap_duration * 1000 < cutoff && Date.parse(l.date_start) + l.lap_duration * 1000 > started);
-  const byKey = new Map(laps.map((r) => [r.key, r.payload as { lap_duration: number | null }]));
-  const stale = finished.filter((l) => byKey.get(`${l.driver_number}|${l.lap_number}`)?.lap_duration !== l.lap_duration);
+  const finished = sourceLaps.filter((sourceLap) => sourceLap.lap_duration !== null && Date.parse(sourceLap.date_start) + sourceLap.lap_duration * 1000 < cutoff && Date.parse(sourceLap.date_start) + sourceLap.lap_duration * 1000 > started);
+  const byKey = new Map(laps.map((lap) => [lap.key, lap.payload as { lap_duration: number | null }]));
+  const stale = finished.filter((lap) => byKey.get(`${lap.driver_number}|${lap.lap_number}`)?.lap_duration !== lap.lap_duration);
   check(finished.length > 0 && stale.length === 0, `laps finished during the test are stored in their final version (${finished.length} laps, ${stale.length} stale)`);
-} catch (e) {
-  failures.push(e instanceof Error ? e.message : String(e));
-  console.error(e);
+} catch (error) {
+  failures.push(error instanceof Error ? error.message : String(error));
+  console.error(error);
 } finally {
   if (SUPABASE) {
     const { liveStore } = await import("@/lib/live/store");
-    await liveStore().clear(11369).catch((e: unknown) => console.error("could not clear the test rows", e));
+    await liveStore().clear(11369).catch((error: unknown) => console.error("could not clear the test rows", error));
   }
   stopFake();
 }

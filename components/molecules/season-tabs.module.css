@@ -1,0 +1,9 @@
+@layer molecules {
+  /* A row of season tabs (2026, 2025 …), with an optional link at the far end. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .end { margin-left: auto; }
+}

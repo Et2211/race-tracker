@@ -13,8 +13,8 @@ nextEnv.loadEnvConfig(process.cwd());
 const { accessToken, openf1Credentials, BASE } = await import("@/lib/openf1/auth");
 const { connectFeed, MQTT_URLS } = await import("@/lib/live/relay");
 
-const i = process.argv.indexOf("--seconds");
-const seconds = i >= 0 ? Number(process.argv[i + 1]) : 60;
+const position = process.argv.indexOf("--seconds");
+const seconds = position >= 0 ? Number(process.argv[position + 1]) : 60;
 const credentials = openf1Credentials();
 if (!credentials) throw new Error("Set OPENF1_USERNAME and OPENF1_PASSWORD in .env.local");
 
@@ -35,11 +35,11 @@ client.on("message", (topic, buf) => {
   counts.set(topic, (counts.get(topic) ?? 0) + 1);
   if (!examples.has(topic)) examples.set(topic, buf.toString("utf8").slice(0, 300));
 });
-await new Promise((r) => setTimeout(r, seconds * 1000));
+await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 await client.endAsync();
 
 if (counts.size === 0) console.log("No messages. Normal outside a live session; during one, check the account has real-time access.");
-for (const [topic, n] of [...counts].sort((a, b) => b[1] - a[1])) {
-  console.log(`\n${topic}: ${n} messages (${(n / seconds).toFixed(1)}/s)`);
+for (const [topic, count] of [...counts].sort((first, second) => second[1] - first[1])) {
+  console.log(`\n${topic}: ${count} messages (${(count / seconds).toFixed(1)}/s)`);
   console.log(`  e.g. ${examples.get(topic)}`);
 }

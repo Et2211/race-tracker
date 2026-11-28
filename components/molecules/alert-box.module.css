@@ -1,0 +1,5 @@
+@layer molecules {
+  .box { box-sizing: border-box; }
+  @media (prefers-reduced-motion: no-preference) { .box { transition: border-color 300ms ease; } }
+  .body { display: flex; flex-direction: column; gap: inherit; min-width: 0; }
+}

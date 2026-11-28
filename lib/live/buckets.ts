@@ -14,11 +14,11 @@ export const LATE_MS = 4000;
 
 export const secondOf = (date: string) => Math.floor(Date.parse(date) / 1000);
 
-export function encodeBucket(b: Bucket): StoredBucket {
-  const base = b.second * 1000;
-  const loc = b.location.map((r) => [r.driver_number, Date.parse(r.date) - base, r.x, r.y]);
-  const car = b.carData.map((r) => [r.driver_number, Date.parse(r.date) - base, r.speed, r.throttle, r.brake, r.n_gear, r.rpm]);
-  return { second: b.second, samples: loc.length + car.length, data: gzipSync(JSON.stringify({ loc, car })).toString("base64") };
+export function encodeBucket(bucket: Bucket): StoredBucket {
+  const base = bucket.second * 1000;
+  const loc = bucket.location.map((locationRow) => [locationRow.driver_number, Date.parse(locationRow.date) - base, locationRow.x, locationRow.y]);
+  const car = bucket.carData.map((carDataRow) => [carDataRow.driver_number, Date.parse(carDataRow.date) - base, carDataRow.speed, carDataRow.throttle, carDataRow.brake, carDataRow.n_gear, carDataRow.rpm]);
+  return { second: bucket.second, samples: loc.length + car.length, data: gzipSync(JSON.stringify({ loc, car })).toString("base64") };
 }
 
 export function decodeBucket(second: number, data: string): Bucket {
@@ -27,7 +27,7 @@ export function decodeBucket(second: number, data: string): Bucket {
   const iso = (ms: number) => new Date(base + ms).toISOString();
   return {
     second,
-    location: loc.map(([driver_number, ms, x, y]) => ({ driver_number, date: iso(ms), x, y, z: 0 })),
+    location: loc.map(([driver_number, ms, pointX, pointY]) => ({ driver_number, date: iso(ms), x: pointX, y: pointY, z: 0 })),
     carData: car.map(([driver_number, ms, speed, throttle, brake, n_gear, rpm]) => ({ driver_number, date: iso(ms), speed, throttle, brake, n_gear, rpm })),
   };
 }
@@ -56,32 +56,32 @@ export class BucketCollector {
   add(kind: "location" | "car_data", row: LocationRow | CarDataRow, receivedAt = Date.now()) {
     const ms = Date.parse(row.date);
     const second = Math.floor(ms / 1000);
-    const n = this.newest.get(kind);
-    this.newest.set(kind, { sample: Math.max(n?.sample ?? 0, ms), seenAt: receivedAt });
+    const newest = this.newest.get(kind);
+    this.newest.set(kind, { sample: Math.max(newest?.sample ?? 0, ms), seenAt: receivedAt });
     if (this.firstSample === null) this.firstSample = second + 1;
     if (second < this.start!) return;
-    let b = this.open.get(second);
-    if (!b) {
-      b = { second, location: [], carData: [] };
-      this.open.set(second, b);
+    let bucket = this.open.get(second);
+    if (!bucket) {
+      bucket = { second, location: [], carData: [] };
+      this.open.set(second, bucket);
     }
-    if (kind === "location") b.location.push(row as LocationRow);
-    else b.carData.push(row as CarDataRow);
+    if (kind === "location") bucket.location.push(row as LocationRow);
+    else bucket.carData.push(row as CarDataRow);
   }
 
   /** Seconds every active data type has moved LATE_MS past, oldest first. */
   takeClosed(now = Date.now()): Bucket[] {
-    const active = [...this.newest.values()].filter((n) => now - n.seenAt < QUIET_MS);
+    const active = [...this.newest.values()].filter((newest) => now - newest.seenAt < QUIET_MS);
     if (active.length === 0) return [];
-    const closeBefore = Math.min(...active.map((n) => n.sample)) - LATE_MS;
+    const closeBefore = Math.min(...active.map((newest) => newest.sample)) - LATE_MS;
     const out: Bucket[] = [];
-    for (const [second, b] of this.open) {
+    for (const [second, bucket] of this.open) {
       if ((second + 1) * 1000 <= closeBefore) {
-        out.push(b);
+        out.push(bucket);
         this.open.delete(second);
       }
     }
-    return out.sort((a, b) => a.second - b.second);
+    return out.sort((earlier, later) => earlier.second - later.second);
   }
 
   /** Seconds still open (for the end of a relay: put back nothing, the next relay has them). */
@@ -100,11 +100,11 @@ export class BucketCollector {
 export function bucketsFromRows(location: LocationRow[], carData: CarDataRow[]): Bucket[] {
   const map = new Map<number, Bucket>();
   const get = (second: number) => {
-    let b = map.get(second);
-    if (!b) map.set(second, (b = { second, location: [], carData: [] }));
-    return b;
+    let bucket = map.get(second);
+    if (!bucket) map.set(second, (bucket = { second, location: [], carData: [] }));
+    return bucket;
   };
-  for (const r of location) get(secondOf(r.date)).location.push(r);
-  for (const r of carData) get(secondOf(r.date)).carData.push(r);
-  return [...map.values()].sort((a, b) => a.second - b.second);
+  for (const locationRow of location) get(secondOf(locationRow.date)).location.push(locationRow);
+  for (const carDataRow of carData) get(secondOf(carDataRow.date)).carData.push(carDataRow);
+  return [...map.values()].sort((earlier, later) => earlier.second - later.second);
 }

@@ -1,0 +1,19 @@
+/* The top of every page: back link, site name, title, a line under it, and an optional side (status pills). */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+  & h1 { margin: 4px 0 0; font-family: var(--cond); font-size: 46px; line-height: 1; font-weight: 700; letter-spacing: 0.01em; }
+  & p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
+}
+.home {
+  color: inherit;
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+@media (max-width: 640px) {
+  .masthead h1 { font-size: 36px; }
+}

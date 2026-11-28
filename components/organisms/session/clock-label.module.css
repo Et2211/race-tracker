@@ -1,0 +1,4 @@
+.label {
+  font-size: 14px; color: var(--muted); white-space: nowrap;
+  & strong { color: var(--text); font-weight: 600; }
+}

@@ -9,10 +9,10 @@ const laps = fixture<Lap[]>("2026-sao-paulo-qualifying", "laps");
 const at = (hms: string) => Date.parse(`2026-11-07T${hms}Z`);
 /** The clock as shown: to the second. */
 const clock = (hms: string) => {
-  const c = qualifyingClock(rc, at(hms), false, 2026);
-  if ("remainingMs" in c) return { ...c, remainingMs: Math.round(c.remainingMs / 1000) * 1000 };
-  if ("startsAt" in c && c.startsAt !== null) return { ...c, startsAt: Math.round(c.startsAt / 1000) * 1000 };
-  return c;
+  const clock = qualifyingClock(rc, at(hms), false, 2026);
+  if ("remainingMs" in clock) return { ...clock, remainingMs: Math.round(clock.remainingMs / 1000) * 1000 };
+  if ("startsAt" in clock && clock.startsAt !== null) return { ...clock, startsAt: Math.round(clock.startsAt / 1000) * 1000 };
+  return clock;
 };
 
 describe("qualifying clock", () => {
@@ -43,7 +43,7 @@ describe("qualifying clock", () => {
 describe("quiet stretches", () => {
   it("cover the Q1 red flag and the breaks between phases, and nothing while cars run", () => {
     const quiet = quietStretches(rc, laps);
-    const inQuiet = (hms: string) => quiet.some(([a, b]) => at(hms) >= a && at(hms) < b);
+    const inQuiet = (hms: string) => quiet.some(([from, to]) => at(hms) >= from && at(hms) < to);
     expect(inQuiet("18:30:00")).toBe(true); // Q1 red flag
     expect(inQuiet("19:47:00")).toBe(true); // break before Q2
     expect(inQuiet("20:10:00")).toBe(true); // break before Q3
@@ -61,7 +61,7 @@ const row = (date: string, message: string, flag: string | null = null): RaceCon
 });
 const red = (date: string) => [row(date, "SESSION ABORTED"), row(date, "RED FLAG", "RED")];
 const finished = (date: string) => [row(date, "CHEQUERED FLAG", "CHEQUERED"), row(date, "SESSION FINISHED")];
-const seconds = (c: ReturnType<typeof practiceClock>) => (c && "remainingMs" in c ? { ...c, remainingMs: Math.round(c.remainingMs / 1000) } : c);
+const seconds = (clock: ReturnType<typeof practiceClock>) => (clock && "remainingMs" in clock ? { ...clock, remainingMs: Math.round(clock.remainingMs / 1000) } : clock);
 
 describe("practice clock", () => {
   // Montréal FP1: three red flags, extended by 4 and then a further 15 minutes; finished at 17:49.
@@ -116,10 +116,10 @@ describe("practice clock", () => {
   });
 
   it("says so rather than inventing a time when cars run well past the end", () => {
-    const s = { date_start: "2026-09-12T10:30:00+00:00", date_end: "2026-09-12T11:30:00+00:00", gmt_offset: "02:00:00" };
+    const session = { date_start: "2026-09-12T10:30:00+00:00", date_end: "2026-09-12T11:30:00+00:00", gmt_offset: "02:00:00" };
     const rc = [row("2026-09-12T10:30:00Z", "SESSION STARTED")];
-    expect(seconds(practiceClock(s, rc, Date.parse("2026-09-12T11:30:10Z")))).toEqual({ state: "running", remainingMs: 0 });
-    expect(practiceClock(s, rc, Date.parse("2026-09-12T11:35:00Z"))).toEqual({ state: "overrun" });
+    expect(seconds(practiceClock(session, rc, Date.parse("2026-09-12T11:30:10Z")))).toEqual({ state: "running", remainingMs: 0 });
+    expect(practiceClock(session, rc, Date.parse("2026-09-12T11:35:00Z"))).toEqual({ state: "overrun" });
   });
 
   it("leaves pre-season testing days alone", () => {

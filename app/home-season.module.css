@@ -1,0 +1,2 @@
+/* The hero (or next session) beside the latest race, stacking when narrow. */
+.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }

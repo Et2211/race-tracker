@@ -43,8 +43,8 @@ export function planTick<Status>(cursors: Cursors, tick: Tick<Status>): TickPlan
   const oldest = Math.min(cursors.rows, cursors.buckets);
   if (oldest < tick.from) return { behind: true, next: oldest };
   return {
-    rows: tick.rows.filter((r) => r.rev > cursors.rows),
-    chunks: tick.chunks.filter((c) => c.rev > cursors.buckets).map((c) => c.chunk),
+    rows: tick.rows.filter((row) => row.rev > cursors.rows),
+    chunks: tick.chunks.filter((chunk) => chunk.rev > cursors.buckets).map((chunk) => chunk.chunk),
     cursors: { rows: Math.max(cursors.rows, tick.head), buckets: Math.max(cursors.buckets, tick.head) },
     next: tick.more ? tick.head : null,
     status: tick.status,

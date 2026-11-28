@@ -18,12 +18,12 @@ const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KE
 const ROOT = process.env.STORE_DIR ?? path.join(process.cwd(), ".cache", "store", "sessions");
 const CAP = Number(process.env.STORE_CAP_MB ?? 900) * 1024 * 1024;
 
-const wanted = process.argv.slice(2).filter((a) => /^\d+$/.test(a));
-const keys = (wanted.length ? wanted : readdirSync(ROOT)).filter((k) => /^\d+$/.test(k));
+const wanted = process.argv.slice(2).filter((arg) => /^\d+$/.test(arg));
+const keys = (wanted.length ? wanted : readdirSync(ROOT)).filter((key) => /^\d+$/.test(key));
 const { data: existing, error: e0 } = await db.from("stored_sessions").select("session_key, bytes");
 if (e0) throw e0;
-let used = existing.reduce((sum, r) => sum + Number(r.bytes), 0);
-const have = new Set(existing.map((r) => r.session_key as number));
+let used = existing.reduce((sum, row) => sum + Number(row.bytes), 0);
+const have = new Set(existing.map((row) => row.session_key as number));
 
 for (const key of keys) {
   const dir = path.join(ROOT, key);
@@ -33,15 +33,15 @@ for (const key of keys) {
   }
   const metaGz = readFileSync(path.join(dir, "meta.json.gz"));
   const meta = JSON.parse(gunzipSync(metaGz).toString("utf8"));
-  const chunks = meta.windows.map((w: { index: number }) => path.join(dir, `chunk-${w.index}.json.gz`));
+  const chunks = meta.windows.map((chunkWindow: { index: number }) => path.join(dir, `chunk-${chunkWindow.index}.json.gz`));
   let files: [string, Buffer][];
   try {
-    files = [[`sessions/${key}/meta.json.gz`, metaGz], ...chunks.map((f: string, i: number) => [`sessions/${key}/chunk-${i}.json.gz`, readFileSync(f)] as [string, Buffer])];
+    files = [[`sessions/${key}/meta.json.gz`, metaGz], ...chunks.map((chunk: string, index: number) => [`sessions/${key}/chunk-${index}.json.gz`, readFileSync(chunk)] as [string, Buffer])];
   } catch {
     console.log(`${key}: not every window is downloaded locally; skipped`);
     continue;
   }
-  const bytes = files.reduce((sum, [, b]) => sum + b.length, 0);
+  const bytes = files.reduce((sum, [, buffer]) => sum + buffer.length, 0);
   if (used + bytes > CAP) {
     console.log(`${key}: would pass the ${Math.round(CAP / 1048576)} MB cap; stopping`);
     break;

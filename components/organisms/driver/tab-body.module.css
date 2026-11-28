@@ -1,0 +1,2 @@
+/* A driver focus tab: its parts stacked. */
+.body { display: flex; flex-direction: column; gap: 14px; }
