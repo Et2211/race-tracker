@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import { neutralisedPeriods } from "@/lib/driver/pace";
 import { driverSummary } from "@/lib/driver/summary";
-import { passingAid } from "@/lib/timing/battles";
+import { passingAid } from "@/lib/timing/passing-aid";
 import type { TelemetryIndex } from "@/lib/session/telemetry";
 import type { SessionMeta } from "@/lib/session/types";
 import { panelClass } from "@/components/atoms/panel";

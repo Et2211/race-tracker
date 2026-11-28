@@ -1,6 +1,6 @@
 import type { Lap, PitRow, PositionRow, RaceControl, Stint } from "@/lib/openf1/types";
 import type { SessionKind } from "@/lib/session/types";
-import { tyreState, type TyreState } from "@/lib/timing/battles";
+import { tyreState, type TyreState } from "@/lib/driver/tyres";
 import { deletedLaps, isDeleted } from "@/lib/timing/qualifying";
 import type { Pass } from "./passes";
 

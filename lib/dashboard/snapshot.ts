@@ -1,4 +1,3 @@
-import { battlesAt } from "@/lib/timing/battles";
 import { flagStateAt, logTone, STALE_AFTER_MS, type FlagGroup } from "@/lib/flags/state";
 import { isRetiredAt, retirements } from "@/lib/incident/retired";
 import { incidentsNear, namedIncidents, type NamedIncident } from "@/lib/incident/messages";
@@ -279,15 +278,6 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
   }
 
   const start = runningStart(meta);
-  let watch: Snapshot["watch"] = null;
-  if (race && time >= start && !finished) {
-    const note = state.red
-      ? "Red flag: the race is stopped."
-      : state.safetyCar
-        ? `${state.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}: gaps are frozen or bunched up until the restart.`
-        : null;
-    watch = { battles: note ? [] : battlesAt(meta.laps, race.map((raceRow) => raceRow.driver), time, { stints: meta.stints ?? null }), note };
-  }
   return {
     t: time,
     time: formatClock(time),
@@ -305,7 +295,6 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
     classification: finished && race && meta.results.length ? classificationDifferences(race, meta.results) : null,
     leader: race?.[0]?.driver ?? null,
     trend,
-    watch,
     qualifying: qualifyingView(meta, time),
     // Every message so far, newest first; the panel scrolls.
     log: logUpTo(meta, isRace, start, time),

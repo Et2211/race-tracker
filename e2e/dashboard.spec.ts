@@ -23,18 +23,6 @@ test("home has no detectable accessibility violations and fits the screen", asyn
   expect(sw).toBeLessThanOrEqual(cw);
 });
 
-test("worth watching names the close pair and selects the chasing car", async ({ page }) => {
-  // Lap 30 of the 2026 Madrid race: Lindblad (#41) 1.3 s behind Colapinto (#43) for P10.
-  await page.goto("/session/11369?t=2026-09-13T13:53:01Z");
-  await loaded(page);
-  const panel = page.getByRole("region", { name: "Worth watching" });
-  const row = panel.getByRole("button", { name: /#41 on .*#43 for P10/ });
-  await expect(row).toBeVisible();
-  await row.click();
-  await expect(row).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.getByRole("link", { name: /Open F1 TV/ })).toHaveAttribute("target", "_blank");
-});
-
 test("race replay shows the lap-5 yellow, the stopped car and the race-control log", async ({ page }) => {
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
   await loaded(page);
@@ -180,16 +168,6 @@ test("sync to video jumps to lights out, plays at normal speed and ends when the
   await expect(page.getByText("Synced to video")).toBeVisible();
   await page.getByRole("group", { name: "Playback speed" }).getByRole("button", { name: "4×" }).click();
   await expect(page.getByText("Sync to video", { exact: true })).toBeVisible();
-});
-
-test("worth watching marks a car on fresher tyres catching one still to stop as strategy", async ({ page }) => {
-  // Lap 35 of the 2026 Madrid race: #63 is 1.1 s behind #30 on tyres 28 laps fresher; #30 has not stopped.
-  await page.goto("/session/11369?t=2026-09-13T14:01:37Z");
-  await loaded(page);
-  const row = page.getByRole("region", { name: "Worth watching" }).getByRole("button", { name: /#63 on .*#30 for P/ });
-  await expect(row).toContainText("Strategy");
-  await expect(row).toContainText("Not a straight fight");
-  await expect(row).toContainText("has not stopped yet");
 });
 
 test("retired cars leave the map once they have stopped", async ({ page }) => {

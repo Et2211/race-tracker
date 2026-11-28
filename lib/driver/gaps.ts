@@ -4,7 +4,7 @@ import type { Lap } from "@/lib/openf1/types";
  * The gaps around a driver lap by lap, measured at the line: when they finished lap N, how long
  * before them the car directly ahead on the same lap had crossed, how long after them the car
  * directly behind on the same lap crossed, and how far back the leader was. This is the gap at
- * the line that the timing screens show, and the same measure "Worth watching" uses. Lapped cars
+ * the line that the timing screens show. Lapped cars
  * are on a different lap and so never count as the car ahead or behind.
  *
  * Only crossings up to `t` are used, so the car behind on the latest lap appears once it has
