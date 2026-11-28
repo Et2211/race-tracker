@@ -224,7 +224,9 @@ a:focus-visible {
 .multiple-head .muted { margin-left: auto; font-size: 12px; }
 .multiple-name { font-weight: 600; }
 .chart-canvas.multiple-canvas { min-width: 0; }
-.multiple-readout { margin: 2px 0 4px; min-height: 1.5em; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A fixed line, so pointing at a round never changes the chart's height (or its neighbours'). */
+.multiple-readout { margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.multiple-readout .num { font-size: inherit; line-height: inherit; }
 .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .rank li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
 .rank-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

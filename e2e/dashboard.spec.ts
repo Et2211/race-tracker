@@ -365,6 +365,14 @@ test("the season page shows car pace for every team, has no detectable accessibi
   // The recorded fixtures hold two qualifying sessions (Madrid and São Paulo): eleven teams, ranked.
   await expect(page.getByRole("list", { name: /Typical gap to the fastest car/ }).getByRole("listitem")).toHaveCount(11);
   await expect(page.locator("figure.multiple")).toHaveCount(11);
+  // Pointing at a round reads it out below the chart without changing any chart's height.
+  const heights = () => page.locator("figure.multiple").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const before = await heights();
+  await page.locator("figure.multiple").first().scrollIntoViewIfNeeded();
+  const hit = await page.locator("figure.multiple").first().locator("rect.chart-hit").boundingBox();
+  await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
+  await expect(page.locator("figure.multiple").first().getByRole("status")).toContainText(/R2 · /);
+  expect(await heights()).toEqual(before);
   await page.getByText("Gap to the fastest car by round, as a table").click();
   await expect(page.getByRole("region", { name: "Gap to the fastest car by round" }).getByRole("row")).toHaveCount(12);
   const results = await new AxeBuilder({ page }).analyze();
