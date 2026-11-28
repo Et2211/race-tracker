@@ -1,0 +1,2 @@
+.table { min-width: 620px; }
+.team { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }

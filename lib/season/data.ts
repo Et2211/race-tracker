@@ -11,19 +11,21 @@ import { raceDigest, type RaceDigest } from "./race-digest";
 import { racecraft, type Racecraft } from "./racecraft";
 import { stewards, stewardsDigest, type Stewards, type StewardsDigest } from "./stewards";
 import { qualifyingRace, type QualifyingRace } from "./qualifying-race";
+import { pitCrews, pitDigest, type PitCrews, type PitDigest } from "./pit-crews";
 
 /**
  * A season's analysis, built from stored sessions only (never downloads, never asks OpenF1), in
  * two layers so it stays cheap as features are added:
  *  - small digests per session, made once from its metadata: qualifying at
  *    `season/digest/v2/<key>.json`, races at `season/race-digest/v2/<key>.json`, and each
- *    session's stewards' record at `season/stewards-digest/v1/<key>.json`;
- *  - the season (`season/v5/<year>.json`), rebuilt from digests when a new session is stored, and
+ *    session's stewards' record at `season/stewards-digest/v1/<key>.json`, and each race's pit
+ *    stops at `season/pit-digest/v1/<key>.json`;
+ *  - the season (`season/v6/<year>.json`), rebuilt from digests when a new session is stored, and
  *    for the current season at most every few hours.
  * Earlier versions' files are left as they were.
  */
 export type SeasonData = {
-  version: 5;
+  version: 6;
   year: number;
   builtAt: string;
   pace: CarPace;
@@ -31,6 +33,7 @@ export type SeasonData = {
   racecraft: Racecraft;
   stewards: Stewards;
   qualifyingRace: QualifyingRace;
+  pitCrews: PitCrews;
   /** Qualifying and race sessions it was built from, to tell when it is out of date. */
   basis: number[];
 };
@@ -44,7 +47,8 @@ const digestKey = (sessionKey: number) => `season/digest/v2/${sessionKey}.json`;
 /** Race digests v2 (with racecraft) live apart from v1's, which shared the qualifying path, so neither overwrites the other. */
 const raceDigestKey = (sessionKey: number) => `season/race-digest/v2/${sessionKey}.json`;
 const stewardsDigestKey = (sessionKey: number) => `season/stewards-digest/v1/${sessionKey}.json`;
-const seasonKey = (year: number) => `season/v5/${year}.json`;
+const pitDigestKey = (sessionKey: number) => `season/pit-digest/v1/${sessionKey}.json`;
+const seasonKey = (year: number) => `season/v6/${year}.json`;
 const STALE_MS = 6 * 60 * 60_000;
 
 /** The session's stored metadata; in fixture mode the recorded one. Null if it isn't stored. */
@@ -67,6 +71,7 @@ async function digestOf<T extends { version: number }>(key: string, sessionKey: 
 
 const qualifyingDigestFor = (sessionKey: number) => digestOf<QualifyingDigest>(digestKey(sessionKey), sessionKey, 2, (meta) => qualifyingDigest(meta.session, meta.drivers, meta.results));
 const raceDigestFor = (sessionKey: number) => digestOf<RaceDigest>(raceDigestKey(sessionKey), sessionKey, 2, (meta) => raceDigest(meta));
+const pitDigestFor = (sessionKey: number) => digestOf<PitDigest>(pitDigestKey(sessionKey), sessionKey, 1, (meta) => pitDigest(meta.session, meta.drivers, meta.pits));
 const stewardsDigestFor = (kind: StewardsDigest["kind"]) => (sessionKey: number) =>
   digestOf<StewardsDigest>(stewardsDigestKey(sessionKey), sessionKey, 1, (meta) => stewardsDigest(meta.session, kind, meta.drivers, meta.results, meta.raceControl));
 
@@ -89,7 +94,7 @@ function roundsOf(catalog: Catalog) {
 }
 
 async function buildSeason(catalog: Catalog): Promise<SeasonData> {
-  return seasonFrom(catalog, qualifyingDigestFor, raceDigestFor, stewardsDigestFor);
+  return seasonFrom(catalog, qualifyingDigestFor, raceDigestFor, stewardsDigestFor, pitDigestFor);
 }
 
 /** The sessions a season is built from. */
@@ -101,16 +106,18 @@ export async function seasonFrom(
   qualifyingOf: (sessionKey: number) => Promise<QualifyingDigest | null>,
   raceOf: (sessionKey: number) => Promise<RaceDigest | null>,
   stewardsOf: (kind: StewardsDigest["kind"]) => (sessionKey: number) => Promise<StewardsDigest | null>,
+  pitsOf: (sessionKey: number) => Promise<PitDigest | null>,
 ): Promise<SeasonData> {
   const rounds = roundsOf(catalog);
-  const [qualifying, races, qualifyingStewards, raceStewards] = await Promise.all([
+  const [qualifying, races, qualifyingStewards, raceStewards, pits] = await Promise.all([
     Promise.all(rounds.map((round) => (round.qualifying ? qualifyingOf(round.qualifying.sessionKey) : null))),
     Promise.all(rounds.map((round) => (round.race ? raceOf(round.race.sessionKey) : null))),
     Promise.all(rounds.map((round) => (round.qualifying ? stewardsOf("qualifying")(round.qualifying.sessionKey) : null))),
     Promise.all(rounds.map((round) => (round.race ? stewardsOf("race")(round.race.sessionKey) : null))),
+    Promise.all(rounds.map((round) => (round.race ? pitsOf(round.race.sessionKey) : null))),
   ]);
   return {
-    version: 5,
+    version: 6,
     year: catalog.year,
     builtAt: new Date().toISOString(),
     pace: carPace(rounds.map((round, index) => ({ round: round.round, label: round.label, digest: qualifying[index] }))),
@@ -118,6 +125,7 @@ export async function seasonFrom(
     racecraft: racecraft(rounds.map((round, index) => ({ round: round.round, label: round.label, race: races[index] }))),
     stewards: stewards(rounds.map((round, index) => ({ round: round.round, label: round.label, qualifying: qualifyingStewards[index], race: raceStewards[index] }))),
     qualifyingRace: qualifyingRace(rounds.map((_, index) => ({ qualifying: qualifying[index], race: races[index] }))),
+    pitCrews: pitCrews(rounds.map((round, index) => ({ round: round.round, label: round.label, pits: pits[index] }))),
     basis: basisOf(catalog),
   };
 }
@@ -130,7 +138,7 @@ async function seasonFor(catalog: Catalog): Promise<SeasonData> {
   const basis = basisOf(catalog);
   const stored = await readJson<SeasonData>(seasonKey(catalog.year));
   const current = catalog.year >= new Date().getUTCFullYear();
-  const fresh = stored?.version === 5 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
+  const fresh = stored?.version === 6 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
   if (fresh) return stored;
   // One build per season at a time on this server; others wait for it.
   let pending = building.get(catalog.year);
