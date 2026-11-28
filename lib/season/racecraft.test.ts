@@ -41,7 +41,7 @@ describe("racecraft in a race digest (2026 Madrid)", () => {
 describe("racecraft through a season", () => {
   const counts = (track: number, pit = 0, retirement = 0) => ({ track, pit, retirement });
   const race = (drivers: Partial<RaceDigest["drivers"][number]>[]): RaceDigest => ({
-    version: 2,
+    version: 3,
     sessionKey: 1,
     meetingKey: 1,
     date: "",

@@ -59,7 +59,7 @@ export function driverSeasons(rounds: DriverSeasonInput[]): DriverSeason[] {
       const inQualifying = qualifying?.drivers.find((driver) => driver.number === number) ?? null;
       const inRace = race?.drivers.find((driver) => driver.number === number) ?? null;
       const season = seasonFor((inRace ?? inQualifying)!);
-      if (inRace) season.name = inRace.name;
+      if (inRace?.name) season.name = inRace.name;
       const stewards = [qualifyingStewards, raceStewards].map((digest) => digest?.drivers.find((driver) => driver.number === number) ?? null);
       season.rounds.push({
         round,

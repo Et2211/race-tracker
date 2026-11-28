@@ -14,7 +14,7 @@ import { retirements } from "@/lib/incident/retired";
 export type PassCounts = Record<Pass["kind"], number>;
 
 export type RaceDigest = {
-  version: 2;
+  version: 3;
   sessionKey: number;
   meetingKey: number;
   /** When the race started, ISO. */
@@ -104,7 +104,7 @@ export function raceDigest(race: RaceInput): RaceDigest {
   // The end of each driver's own lap 1: the start of their lap 2.
   const lapTwoStart = new Map(race.laps.filter((lap) => lap.lap_number === 2 && lap.date_start).map((lap) => [lap.driver_number, Date.parse(lap.date_start!)]));
   return {
-    version: 2,
+    version: 3,
     sessionKey: race.session.session_key,
     meetingKey: race.session.meeting_key,
     date: race.session.date_start,
@@ -118,7 +118,7 @@ export function raceDigest(race: RaceInput): RaceDigest {
         return {
           number: result.driver_number,
           code: driver.name_acronym,
-          name: driver.first_name && driver.last_name ? `${driver.first_name} ${driver.last_name}` : driver.full_name,
+          name: driver.first_name && driver.last_name ? `${driver.first_name} ${driver.last_name}` : driver.full_name || driver.name_acronym,
           team: driver.team_name!,
           colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
           position: status === "finished" ? result.position : null,

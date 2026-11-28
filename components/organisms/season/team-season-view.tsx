@@ -22,7 +22,7 @@ export function TeamSeasonView({ data, team, year }: { data: SeasonData; team: s
       <AnalysisSection id="team-summary-title" title={<>Season so far</>}>
         <TeamDriversList drivers={drivers} colour={colour} year={year} />
         <StatTiles>
-          <StatTile label="Car pace" value={pace?.median != null ? gapPct(pace.median) : "–"} sub={pace ? `Typically, behind the fastest car in qualifying${pace.fastest ? ` · fastest ${pace.fastest}×` : ""}` : "No qualifying stored"} />
+          <StatTile label="Car pace" value={pace?.median == null ? "–" : pace.median === 0 ? "Fastest" : gapPct(pace.median)} sub={pace ? `Typically, behind the fastest car in qualifying${pace.fastest ? ` · fastest ${pace.fastest}×` : ""}` : "No qualifying stored"} />
           <StatTile label="Pit stops" value={String(pits?.stops ?? 0)} sub={pits ? `Typically ${tenths(pits.stationary.median)} stationary` : undefined} />
           <StatTile label="Best stop" value={tenths(pits?.stationary.best?.seconds ?? null)} sub={pits?.stationary.best ? `${pits.stationary.best.code}, R${pits.stationary.best.round} ${pits.stationary.best.label}` : undefined} />
           <StatTile label="Penalties" value={String(stewards?.penalties ?? 0)} sub={`${stewards?.incidents ?? 0} incidents investigated`} />

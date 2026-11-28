@@ -1,5 +1,5 @@
 import type { BestStop, PitCrews } from "@/lib/season/pit-crews";
-import { tenths } from "@/lib/season/pit-crews-words";
+import { signedTenths, tenths } from "@/lib/season/pit-crews-words";
 import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
 import { teamHref } from "@/lib/season/links";
@@ -14,7 +14,7 @@ export function PitCrewsTable({ pitCrews, year }: { pitCrews: PitCrews; year: nu
   return (
     <ScrollRegion label="Pit stops by team">
       <table className={`timing ${styles.table}`}>
-        <caption className="sr-only">Pit stops by team, {year}: stops, typical and best stationary time, and typical and best pit lane time</caption>
+        <caption className="sr-only">Pit stops by team, {year}: stops, typical and best stationary time, and time in the pit lane against the field</caption>
         <thead>
           <tr>
             <th scope="col" className="left">Team</th>
@@ -22,8 +22,7 @@ export function PitCrewsTable({ pitCrews, year }: { pitCrews: PitCrews; year: nu
             <th scope="col" title="Median stationary time">Stationary</th>
             <th scope="col" title="Quickest stationary time">Best</th>
             <th scope="col" title="Stops with a stationary time">Timed</th>
-            <th scope="col" title="Median time in the pit lane, entry to exit">Pit lane</th>
-            <th scope="col" title="Quickest time in the pit lane">Best</th>
+            <th scope="col" title="Time in the pit lane against the race's median, typically: + slower, − quicker">Pit lane vs field</th>
           </tr>
         </thead>
         <tbody>
@@ -39,8 +38,7 @@ export function PitCrewsTable({ pitCrews, year }: { pitCrews: PitCrews; year: nu
               <td className="num strong">{tenths(team.stationary.median)}</td>
               <td className="num" title={bestTitle(team.stationary.best)}>{tenths(team.stationary.best?.seconds ?? null)}</td>
               <td className="num muted">{team.stationary.count} of {team.stops}</td>
-              <td className="num">{tenths(team.lane.median)}</td>
-              <td className="num" title={bestTitle(team.lane.best)}>{tenths(team.lane.best?.seconds ?? null)}</td>
+              <td className="num" title={`${team.lane.count} stops`}>{signedTenths(team.lane.median)}</td>
             </tr>
           ))}
         </tbody>

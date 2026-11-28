@@ -22,7 +22,7 @@ const racer = (number: number, grid: number | null, position: number | null, sta
   passes: { made: { track: 0, pit: 0, retirement: 0 }, lost: { track: 0, pit: 0, retirement: 0 } },
 });
 const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 2, sessionKey: 1, meetingKey: 1, date: "", drivers });
-const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 2, sessionKey: 2, meetingKey: 1, date: "", drivers });
+const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 3, sessionKey: 2, meetingKey: 1, date: "", drivers });
 
 describe("qualifying against the race", () => {
   it("averages qualifying, grid and finish, and counts retirements apart", () => {
