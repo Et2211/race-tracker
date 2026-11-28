@@ -1,0 +1,4 @@
+.table { min-width: 640px; }
+.driver { display: inline-flex; align-items: center; gap: 8px; }
+.netCell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.net { min-width: 3ch; text-align: right; }
