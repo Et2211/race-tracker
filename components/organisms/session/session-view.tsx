@@ -20,7 +20,6 @@ import { RacePanel } from "./race-panel";
 import { ReplayToolbar } from "./replay-toolbar";
 import { StatusPills } from "./status-pills";
 import { TrackMapPanel } from "./track-map-panel";
-import { WatchPanel } from "./watch-panel";
 
 const NO_LAPS: SessionMeta["laps"] = [];
 
@@ -93,7 +92,6 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
       side={
         <>
           <FlagPanels view={view} snapshot={snapshot} />
-          {snapshot.watch && <WatchPanel view={view} year={year} watch={snapshot.watch} selected={selected} onSelect={select} />}
         </>
       }
       timing={
