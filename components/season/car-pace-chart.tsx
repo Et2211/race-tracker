@@ -152,10 +152,11 @@ function TeamPanel({ team, pace, onExpand }: { team: TeamPace; pace: CarPace; on
 /** A team's chart near full size, as a modal dialog: Escape, the close button or a click outside closes it. */
 function PaceDialog({ team, pace, onClose }: { team: TeamPace; pace: CarPace; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // No close() on cleanup: React's development double-mount would close it straight away, and the
+  // "close" event would then unmount it. Taking the element out of the page ends the modal anyway.
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
   }, []);
   return (
     <dialog
