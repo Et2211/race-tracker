@@ -28,12 +28,12 @@ export function LiveStatusLine({ status, behind, synced, following, onCatchUp }:
     <div role="status" className={styles.status}>
       <LiveDot tone={tone === "ok" ? "live" : tone} />
       <strong>Live</strong>
-      <span className="muted">{text}</span>
+      {text && <span className="muted">{text}</span>}
       {!following && seconds >= 3 && (
-        <span className="muted">
-          · {seconds} s behind{synced ? " (synced to your stream)" : ""}{" "}
+        <>
           <button className={buttonClass("seg")} onClick={onCatchUp}>{synced ? "Back to your stream" : "Back to live"}</button>
-        </span>
+          <span className={`muted ${styles.behind}`}>{seconds} s behind{synced ? " (synced to your stream)" : ""}</span>
+        </>
       )}
     </div>
   );

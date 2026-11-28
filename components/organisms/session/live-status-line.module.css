@@ -1,2 +1,5 @@
 /* The live feed's state, in the toolbar. */
 .status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+/* "12 s behind": room for up to "999 s behind" (5.4em at this size) and digits all the same width,
+   so what follows on the line doesn't shift as the number counts up or down. */
+.behind { display: inline-block; min-width: 5.5em; font-variant-numeric: tabular-nums; }
