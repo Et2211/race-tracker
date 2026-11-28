@@ -6,6 +6,7 @@ export const SEASON_VIEWS = [
   { id: "qualifying", label: "Qualifying vs race" },
   { id: "tyres", label: "Tyres" },
   { id: "wear", label: "Tyre wear" },
+  { id: "undercuts", label: "Undercuts" },
   { id: "pits", label: "Pit stops" },
   { id: "stewards", label: "Stewards" },
 ] as const;
