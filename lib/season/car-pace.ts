@@ -149,3 +149,6 @@ export function lineSegments(values: (number | null)[], x: (i: number) => number
   if (run.length) out.push(run.join(" "));
   return out;
 }
+
+/** A team in one round: the gap to the fastest car and its time, each null when it set none. */
+export type PacePoint = { round: PaceRound; gap: number | null; time: number | null };

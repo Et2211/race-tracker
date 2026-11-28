@@ -28,8 +28,3 @@ export function Hero({ titleId, eyebrow, title, sub, meta, figure, children }: {
     </section>
   );
 }
-
-/** A driver's racing number beside their name in a hero heading. */
-export function HeroNumber({ children }: { children: React.ReactNode }) {
-  return <span className={styles.number}>{children}</span>;
-}

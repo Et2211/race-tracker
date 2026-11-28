@@ -1,5 +1,5 @@
-import { Eyebrow } from "@/components/atoms/eyebrow";
 import styles from "./chart.module.css";
+import { TooltipTitle } from "./tooltip-title";
 
 /** Where a tooltip sits across the chart, as a %: over the point, but never closer than `edge` % to either side. */
 export const tooltipLeft = (x: number, width: number, edge = 16) => Math.min(100 - edge, Math.max(edge, (x / width) * 100));
@@ -12,13 +12,4 @@ export function ChartTooltip({ left, title, children }: { left: number; title: R
       {children}
     </div>
   );
-}
-
-function TooltipTitle({ children }: { children: React.ReactNode }) {
-  return <div style={{ marginBottom: 4 }}><Eyebrow>{children}</Eyebrow></div>;
-}
-
-/** One line of a tooltip: a colour mark, a name and a value. */
-export function TooltipRow({ style, children }: { style?: React.CSSProperties; children: React.ReactNode }) {
-  return <div className={styles.row} style={style}>{children}</div>;
 }

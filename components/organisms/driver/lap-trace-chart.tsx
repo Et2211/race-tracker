@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
 import { ChartTable } from "@/components/molecules/chart/chart-table";
-import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { ChartTooltip, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { TooltipRow } from "@/components/molecules/chart/tooltip-row";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
-import { Legend, LegendLine } from "@/components/molecules/legend";
+import { Legend } from "@/components/molecules/legend";
+import { LegendLine } from "@/components/molecules/legend-line";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import { valueAt, type deltaTrace, type LapOption } from "@/lib/driver/lap-compare";
 import type { Corner } from "@/lib/driver/corners";

@@ -3,24 +3,14 @@
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
-import { gapPct, lapTime, lineSegments, roundTicks, typicalGap, type CarPace, type PaceRound, type TeamPace } from "@/lib/season/car-pace";
+import { lineSegments, roundTicks, typicalGap, type CarPace, type TeamPace, type PacePoint } from "@/lib/season/car-pace";
 import styles from "./pace-chart.module.css";
+import { RoundResult } from "./round-result";
 
 /** The chart's frame: the small multiples, and the larger one in the dialog. */
 export type Frame = { w: number; h: number; left: number; right: number; top: number; bottom: number; font: number; ticks: number; everyRound: boolean };
 export const SMALL: Frame = { w: 300, h: 150, left: 36, right: 292, top: 10, bottom: 124, font: 10, ticks: 2, everyRound: false };
 export const LARGE: Frame = { w: 960, h: 400, left: 52, right: 944, top: 14, bottom: 360, font: 12, ticks: 4, everyRound: true };
-
-type Point = { round: PaceRound; gap: number | null; time: number | null };
-
-/** What a team did in one round, in words. */
-function RoundResult({ point }: { point: Point }) {
-  if (point.round.fastest === null) return <>no qualifying stored</>;
-  if (point.gap === null || point.time === null) return <>no time</>;
-  const time = <span className="num">{lapTime(point.time)}</span>;
-  if (point.gap === 0) return <>fastest car · {time}</>;
-  return <><span className="num">{gapPct(point.gap)}</span> behind · {time}</>;
-}
 
 /** One team's line over the others', zero (the fastest car) at the top, with the round under the pointer read out below. */
 export function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace; frame: Frame }) {
@@ -39,7 +29,7 @@ export function PaceChart({ team, pace, frame }: { team: TeamPace; pace: CarPace
     const f = (e.clientX - box.left) / box.width;
     setHover(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))));
   };
-  const h: Point | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
+  const h: PacePoint | null = hover === null ? null : { round: rounds[hover], gap: team.gaps[hover], time: team.times[hover] };
   const mark = frame.font / 2.5;
 
   return (

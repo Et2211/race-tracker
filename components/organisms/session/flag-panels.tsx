@@ -1,7 +1,8 @@
 import { memo } from "react";
 import type { Snapshot } from "@/lib/dashboard/model";
 import type { StaticView } from "@/lib/dashboard/snapshot";
-import { AlertBox, AlertTitle } from "@/components/molecules/alert-box";
+import { AlertBox } from "@/components/molecules/alert-box";
+import { AlertTitle } from "@/components/molecules/alert-title";
 import { Badge } from "@/components/atoms/badge";
 import { FlagCard } from "./flag-card";
 import { RaceControlLog } from "./race-control-log";

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
-import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { ChartTooltip, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { TooltipRow } from "@/components/molecules/chart/tooltip-row";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { PaceLap, StintPace } from "@/lib/driver/pace";

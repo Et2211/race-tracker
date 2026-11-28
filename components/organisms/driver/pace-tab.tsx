@@ -8,10 +8,12 @@ import { Swatch } from "@/components/atoms/swatch";
 import { ChartTable } from "@/components/molecules/chart/chart-table";
 import { InsetCard } from "@/components/molecules/inset-card";
 import { LabelledSelect } from "@/components/molecules/labelled-select";
-import { Legend, LegendLine } from "@/components/molecules/legend";
+import { Legend } from "@/components/molecules/legend";
+import { LegendLine } from "@/components/molecules/legend-line";
 import { MiniTable } from "@/components/molecules/mini-table";
 import { lastLapOf, LapTimeChart, type PaceSeries } from "./lap-time-chart";
-import { TabBody, TabColumns } from "./tab-layout";
+import { TabBody } from "./tab-layout";
+import { TabColumns } from "./tab-columns";
 
 export type { PaceSeries };
 

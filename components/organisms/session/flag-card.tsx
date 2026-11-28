@@ -1,14 +1,13 @@
-import type { FlagView, StoppedCarView } from "@/lib/dashboard/model";
+import type { FlagView } from "@/lib/dashboard/model";
 import type { StaticView } from "@/lib/dashboard/snapshot";
-import { AlertTitle } from "@/components/molecules/alert-box";
+import { AlertTitle } from "@/components/molecules/alert-title";
 import { Badge } from "@/components/atoms/badge";
 import { Chip } from "@/components/atoms/chip";
-import { TeamBar } from "@/components/atoms/team-bar";
 import styles from "./flag-card.module.css";
+import { NoCar } from "./no-car";
+import { StoppedCarCard } from "./stopped-car-card";
 
 const sectorList = (f: FlagView) => (f.alsoSectors.length ? `Also shown in sector ${f.alsoSectors.join(", ")}.` : "");
-
-const ROLE: Record<StoppedCarView["role"], string> = { first: "STOPPED FIRST", stopped: "STOPPED", elsewhere: "STOPPED ELSEWHERE", contact: "POSSIBLE CONTACT", named: "NAMED BY RACE CONTROL" };
 
 /** A yellow flag: where, since when, and which cars may be involved, with how sure that is. */
 export function FlagCard({ flag, view }: { flag: FlagView; view: StaticView }) {
@@ -45,31 +44,5 @@ export function FlagCard({ flag, view }: { flag: FlagView; view: StaticView }) {
       </div>
       <p className="note">Estimated from car data, not from the stewards. Says who stopped, not who was at fault.</p>
     </>
-  );
-}
-
-function NoCar({ verdict, why }: { verdict: string; why: string }) {
-  return (
-    <div className="inset">
-      <div className={styles.verdict}>{verdict}</div>
-      <div className={`muted ${styles.why}`}>{why}</div>
-    </div>
-  );
-}
-
-/** A car that may be involved: who, why (stopped first, contact…), and the evidence from its data. */
-function StoppedCarCard({ car, view }: { car: StoppedCarView; view: StaticView }) {
-  const d = view.drivers[car.driver];
-  return (
-    <div className={styles.car}>
-      <div className={styles.carHead}>
-        <TeamBar colour={d?.colour ?? "transparent"} />
-        <div className={styles.who}>
-          <span className="code">#{car.driver} {d?.code}</span> <span className="name">{d?.name}</span>
-        </div>
-        <span className={car.role === "first" || car.role === "stopped" ? styles.tagline : `${styles.tagline} ${styles.taglineOther}`}>{ROLE[car.role]}</span>
-      </div>
-      {car.evidence.map((line) => <div key={line} className={styles.evidence}>{line}</div>)}
-    </div>
   );
 }

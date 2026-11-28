@@ -17,8 +17,3 @@ export function AlertBox({ alert, className, label, children }: { alert: boolean
     </section>
   );
 }
-
-/** An alert's headline, in large condensed type. */
-export function AlertTitle({ children }: { children: React.ReactNode }) {
-  return <div className={styles.title}>{children}</div>;
-}

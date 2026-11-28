@@ -10,8 +10,3 @@ export function StatTile({ label, value, sub }: { label: string; value: string; 
     </div>
   );
 }
-
-/** Tiles in a row, wrapping as the panel narrows. */
-export function StatTiles({ children }: { children: React.ReactNode }) {
-  return <div className={styles.tiles}>{children}</div>;
-}

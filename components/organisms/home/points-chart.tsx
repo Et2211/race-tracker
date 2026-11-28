@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
 import { ChartTable } from "@/components/molecules/chart/chart-table";
-import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { ChartTooltip, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { TooltipRow } from "@/components/molecules/chart/tooltip-row";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { Progression } from "@/lib/home/data";
 import { panelClass } from "@/components/atoms/panel";

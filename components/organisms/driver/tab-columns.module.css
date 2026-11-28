@@ -1,0 +1,2 @@
+/* Cards side by side, one under another on a narrow screen. */
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }

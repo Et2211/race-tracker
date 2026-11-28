@@ -8,11 +8,6 @@ export function Panel({ tone, className, ...rest }: Props) {
   return <section className={cx(styles.panel, tone === "alert" && styles.alert, className)} {...rest} />;
 }
 
-/** The line under a panel's heading. */
-export function Lede({ children }: { children: React.ReactNode }) {
-  return <p className={styles.lede}>{children}</p>;
-}
-
 /** The smaller panel heading size, for side panels. */
 export const smallHeading = styles.small;
 

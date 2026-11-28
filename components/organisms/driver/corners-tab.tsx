@@ -2,12 +2,10 @@ import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { CornerRow, CornerSet } from "@/lib/driver/corners";
 import type { LapOption } from "@/lib/driver/lap-compare";
 import type { TraceState } from "@/lib/driver/lap-trace";
-import { brakeDistance as m, signedSeconds as signed, speedText as kmh } from "@/lib/driver/words";
-import { InsetCard } from "@/components/molecules/inset-card";
-import { ScrollRegion } from "@/components/molecules/scroll-region";
 import { LapPickers } from "./lap-pickers";
 import { TabBody } from "./tab-layout";
-import styles from "./corners-tab.module.css";
+import { CornerSummary } from "./corner-summary";
+import { CornerTable } from "./corner-table";
 
 /** Two laps corner by corner: where each braked, the slowest and exit speeds, and the time gained. */
 export function CornersTab({
@@ -61,72 +59,5 @@ export function CornersTab({
       )}
       {!b && <p className="note">Pick a lap to compare with.</p>}
     </TabBody>
-  );
-}
-
-type Code = (n: number) => string;
-
-/** In words: where the time between the two laps came from, and the corners that made the most. */
-function CornerSummary({ rows, a, b, nameA, code }: { rows: CornerRow[]; a: LapOption; b: LapOption; nameA: string; code: Code }) {
-  // Only when every corner has a time: otherwise the corners don't add up to the lap.
-  if (!rows.every((r) => r.gain !== null)) return null;
-  const total = rows.reduce((sum, r) => sum + r.gain!, 0);
-  const lapGain = b.time - a.time;
-  const ranked = [...rows].sort((x, y) => y.gain! - x.gain!);
-  const best = ranked.filter((r) => r.gain! > 0.02).slice(0, 3);
-  const worst = ranked.filter((r) => r.gain! < -0.02).slice(-3).reverse();
-  return (
-    <InsetCard>
-      <p style={{ margin: 0 }}>
-        Through the corners {nameA} was {total >= 0 ? "quicker" : "slower"} by <strong>{Math.abs(total).toFixed(2)} s</strong>
-        {Math.abs(lapGain - total) >= 0.01 ? (
-          <>, and {lapGain - total >= 0 ? "gained" : "lost"} {Math.abs(lapGain - total).toFixed(2)} s on the straights between them</>
-        ) : null}
-        , {lapGain >= 0 ? `${Math.abs(lapGain).toFixed(3)} s quicker` : `${Math.abs(lapGain).toFixed(3)} s slower`} over the lap.
-      </p>
-      {(best.length > 0 || worst.length > 0) && (
-        <p className="note" style={{ marginTop: 6 }}>
-          {best.length > 0 && <>Most gained by {code(a.driver)}: {best.map((r) => `${r.corner.label} (${r.gain!.toFixed(2)} s)`).join(", ")}. </>}
-          {worst.length > 0 && <>Most gained by {code(b.driver)}: {worst.map((r) => `${r.corner.label} (${(-r.gain!).toFixed(2)} s)`).join(", ")}.</>}
-        </p>
-      )}
-    </InsetCard>
-  );
-}
-
-/** Each corner: braking point, slowest and exit speed for both laps, and the time gained. */
-function CornerTable({ rows, a, b, nameA, nameB, code }: { rows: CornerRow[]; a: LapOption; b: LapOption; nameA: string; nameB: string; code: Code }) {
-  return (
-    <ScrollRegion label="Corner by corner">
-      <table className={`timing ${styles.corners}`}>
-        <caption className="sr-only">Corner by corner, {nameA} against {nameB}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="left" rowSpan={2}>Corner</th>
-            <th scope="colgroup" colSpan={2}>Braking before</th>
-            <th scope="colgroup" colSpan={2}>Slowest, km/h</th>
-            <th scope="colgroup" colSpan={2}>Exit, km/h</th>
-            <th scope="col" rowSpan={2}>{code(a.driver)} gained</th>
-          </tr>
-          <tr>
-            {[0, 1, 2].flatMap((i) => [<th key={`a${i}`} scope="col">{code(a.driver)}</th>, <th key={`b${i}`} scope="col">{code(b.driver)}</th>])}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.corner.label}>
-              <th scope="row" className="left">{r.corner.label}</th>
-              <td className="num">{m(r.a.brakeBefore)}</td>
-              <td className="num">{m(r.b?.brakeBefore ?? null)}</td>
-              <td className="num">{kmh(r.a.slowest)}</td>
-              <td className="num">{kmh(r.b?.slowest ?? null)}</td>
-              <td className="num">{kmh(r.a.exit)}</td>
-              <td className="num">{kmh(r.b?.exit ?? null)}</td>
-              <td className={`num ${r.gain !== null && Math.abs(r.gain) >= 0.05 ? "strong" : ""}`}>{r.gain === null ? "–" : signed(r.gain)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollRegion>
   );
 }

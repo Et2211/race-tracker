@@ -1,0 +1,2 @@
+/* The dialog's heading: the team's colour and name in a row (its size comes from the dialog). */
+.dialogTitle { display: flex; align-items: center; gap: 8px; }

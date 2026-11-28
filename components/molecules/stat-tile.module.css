@@ -1,5 +1,4 @@
 @layer molecules {
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
   .tile { display: flex; flex-direction: column; gap: 4px; }
   .value { font-family: var(--cond); font-size: 26px; font-weight: 600; line-height: 1.1; }
 }

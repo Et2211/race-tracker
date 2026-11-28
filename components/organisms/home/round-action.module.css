@@ -1,0 +1,8 @@
+/* The round's main button: red to watch, dashed when there is nothing to watch yet. */
+.action {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
+  background: var(--red); color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; min-height: 40px;
+  &:hover { filter: brightness(1.12); }
+  &:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+}
+.off { background: transparent; color: var(--muted); border: 1px dashed var(--border-strong); font-weight: 600; }

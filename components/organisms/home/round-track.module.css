@@ -1,0 +1,9 @@
+/* The circuit's outline: brighter for the next round, faint for a cancelled one. */
+.figure { position: relative; }
+.track { width: 100%; height: 86px; }
+.track path { fill: none; stroke: var(--muted); stroke-width: 9; stroke-linejoin: round; }
+.track.next path { stroke: var(--text); }
+.track.cancelled path { stroke: var(--border-strong); }
+/* No outline yet: an empty box, dropped on a phone. */
+.placeholder { border: 1px dashed var(--border); border-radius: 8px; }
+@media (max-width: 600px) { .placeholder { display: none; } }

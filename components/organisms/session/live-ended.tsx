@@ -5,15 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { NotLive } from "@/lib/live/not-live";
 import { useNow } from "@/lib/hooks/use-now";
+import { localTime } from "@/lib/live/local-time";
 import { buttonClass } from "@/components/atoms/button";
 import styles from "./live-status.module.css";
-
-/** A time in the viewer's own time zone, with the day when it is not today. */
-function when(ms: number, now: number): string {
-  const d = new Date(ms);
-  const sameDay = d.toDateString() === new Date(now).toDateString();
-  return d.toLocaleString(undefined, sameDay ? { hour: "2-digit", minute: "2-digit" } : { weekday: "long", hour: "2-digit", minute: "2-digit" });
-}
 
 /**
  * A live link that cannot open live: before live timing opens, it waits and connects by itself;
@@ -37,7 +31,7 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
     return (
       <>
         <h2>This session has ended</h2>
-        <p className="note">{replayReady ? "Opening the replay…" : now !== null ? `The replay will be ready at ${when(why.replayAt, now)}. This page will open it then.` : ""}</p>
+        <p className="note">{replayReady ? "Opening the replay…" : now !== null ? `The replay will be ready at ${localTime(why.replayAt, now)}. This page will open it then.` : ""}</p>
         <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
       </>
     );
@@ -46,7 +40,7 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
     return (
       <>
         <h2>This session hasn&apos;t started yet</h2>
-        <p className="note">{now !== null ? `Live timing opens at ${when(why.opensAt, now)}, 20 minutes before the start. This page will connect by itself.` : ""}</p>
+        <p className="note">{now !== null ? `Live timing opens at ${localTime(why.opensAt, now)}, 20 minutes before the start. This page will connect by itself.` : ""}</p>
         <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
       </>
     );
@@ -56,20 +50,5 @@ export function NotLivePanel({ why, sessionKey, onRetry }: { why: NotLive; sessi
       <h2>This session isn&apos;t live right now</h2>
       <Link href="/" className={buttonClass("tab", styles.back)}>← All sessions</Link>
     </>
-  );
-}
-
-/** In place of the live status once the session is over: when the replay is ready, a link to it. */
-export function FinishedLine({ sessionKey, replayAt }: { sessionKey: number; replayAt: number }) {
-  const now = useNow(10_000);
-  return (
-    <div role="status" className={styles.status}>
-      <strong>Session finished</strong>
-      {now !== null && (now >= replayAt ? (
-        <Link href={`/session/${sessionKey}`} className={buttonClass("seg")}>Watch the replay →</Link>
-      ) : (
-        <span className="muted">Replay ready at {when(replayAt, now)}</span>
-      ))}
-    </div>
   );
 }

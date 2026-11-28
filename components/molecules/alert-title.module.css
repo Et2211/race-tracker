@@ -1,0 +1,4 @@
+@layer molecules {
+  /* The headline: "Session stopped", "Marshal sector 7". */
+  .title { font-family: var(--cond); font-size: 30px; font-weight: 600; line-height: 1.1; }
+}

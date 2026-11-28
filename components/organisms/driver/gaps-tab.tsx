@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
 import { ChartTable } from "@/components/molecules/chart/chart-table";
-import { ChartTooltip, TooltipRow, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { ChartTooltip, tooltipLeft } from "@/components/molecules/chart/chart-tooltip";
+import { TooltipRow } from "@/components/molecules/chart/tooltip-row";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { StaticView } from "@/lib/dashboard/snapshot";
 import type { GapLap } from "@/lib/driver/gaps";
 import { TeamBar } from "@/components/atoms/team-bar";
-import { Legend, LegendBand, LegendLine } from "@/components/molecules/legend";
+import { Legend } from "@/components/molecules/legend";
+import { LegendBand } from "@/components/molecules/legend-band";
+import { LegendLine } from "@/components/molecules/legend-line";
 import { TabBody } from "./tab-layout";
 
 const W = 860;

@@ -4,12 +4,3 @@ import styles from "./event-list.module.css";
 export function EventList({ children }: { children: React.ReactNode }) {
   return <ul className={styles.list}>{children}</ul>;
 }
-
-export function EventItem({ when, children }: { when: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li>
-      <span className={styles.when}>{when}</span>
-      <span>{children}</span>
-    </li>
-  );
-}

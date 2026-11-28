@@ -1,0 +1,49 @@
+import type { Lap } from "@/lib/openf1/types";
+import type { Pass } from "@/lib/driver/passes";
+import { lapAt, type DriverSummary } from "@/lib/driver/summary";
+import { EventList } from "@/components/molecules/event-list";
+import { EventItem } from "@/components/molecules/event-item";
+import { InsetCard } from "@/components/molecules/inset-card";
+import { MiniTable } from "@/components/molecules/mini-table";
+
+function placesBy(made: Pass[], lost: Pass[], kind: Pass["kind"]): { gained: number; lost: number } {
+  return { gained: made.filter((p) => p.kind === kind).length, lost: lost.filter((p) => p.kind === kind).length };
+}
+
+/** Places gained and lost, by cause, and the latest passes. */
+export function PlacesCard({ summary: s, driver, laps, code }: { summary: DriverSummary; driver: number; laps: Lap[]; code: (n: number) => string }) {
+  const rows: [string, Pass["kind"]][] = [["Passes on track", "track"], ["Around pit stops", "pit"], ["Cars retiring", "retirement"]];
+  const recent = [...s.passes.made.map((p) => ({ p, gained: true })), ...s.passes.lost.map((p) => ({ p, gained: false }))].sort((a, b) => b.p.t - a.p.t).slice(0, 8);
+  return (
+    <InsetCard title="Places gained and lost">
+      <MiniTable caption="Places gained and lost by cause">
+        <thead>
+          <tr>
+            <th scope="col" className="left">How</th>
+            <th scope="col">Gained</th>
+            <th scope="col">Lost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, kind]) => {
+            const n = placesBy(s.passes.made, s.passes.lost, kind);
+            return <tr key={kind}><th scope="row" className="left">{label}</th><td className="num">{n.gained}</td><td className="num">{n.lost}</td></tr>;
+          })}
+        </tbody>
+      </MiniTable>
+      {recent.length > 0 && (
+        <EventList>
+          {recent.map(({ p, gained }) => (
+            <EventItem key={`${p.t}-${p.by}-${p.of}`} when={<>L{lapAt(laps, driver, p.t) ?? "?"}</>}>
+              {gained ? `Passed ${code(p.of)}` : `Passed by ${code(p.by)}`}
+              {p.kind === "pit" ? " around a pit stop" : p.kind === "retirement" ? " (retiring)" : ""}
+            </EventItem>
+          ))}
+        </EventList>
+      )}
+      <p className="note" style={{ marginTop: 8 }}>
+        From the position feed: a pass is a change of order between two cars. Within a minute of either car&apos;s pit stop it counts as the stop.
+      </p>
+    </InsetCard>
+  );
+}

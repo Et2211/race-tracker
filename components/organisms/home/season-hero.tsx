@@ -1,5 +1,6 @@
 import type { HomeData } from "@/lib/home/data";
-import { Hero, HeroNumber } from "./hero";
+import { Hero } from "./hero";
+import { HeroNumber } from "@/components/organisms/home/hero-number";
 
 /** A finished season's card: its champion (once the standings are in), rounds and constructors' champion. */
 export function SeasonHero({ year, meetings, standings }: { year: number; meetings: HomeData["meetings"]; standings: HomeData["standings"] }) {

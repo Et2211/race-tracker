@@ -16,3 +16,12 @@ export function formatSector(seconds: number | null | undefined): string {
 export function formatClock(ms: number): string {
   return new Date(ms).toISOString().slice(11, 19);
 }
+
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+
+/** A session clock's time left: m:ss, or h:mm:ss from an hour up, rounded up as session clocks are. */
+export function formatCountdown(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)}:${twoDigits(Math.floor(seconds / 60) % 60)}:${twoDigits(seconds % 60)}`;
+  return `${Math.floor(seconds / 60)}:${twoDigits(seconds % 60)}`;
+}
