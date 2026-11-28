@@ -217,6 +217,25 @@ a:focus-visible {
 .footer a:hover { color: var(--text); }
 .site-links { white-space: nowrap; }
 
+/* Season analysis: one small chart per team, and the ranked list above them */
+.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.multiple { margin: 0; background: var(--inset); border-radius: 10px; padding: 10px 10px 4px; min-width: 0; }
+.multiple-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.multiple-head .muted { margin-left: auto; font-size: 12px; }
+.multiple-name { font-weight: 600; }
+.chart-canvas.multiple-canvas { min-width: 0; }
+.rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rank li { display: grid; grid-template-columns: minmax(110px, 170px) 1fr 58px minmax(0, 80px); align-items: center; gap: 10px; font-size: 14px; }
+.rank-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-bar { height: 8px; background: var(--inset); border-radius: 4px; overflow: hidden; }
+.rank-bar span { display: block; height: 100%; background: var(--text); border-radius: 0 4px 4px 0; }
+.rank-value { text-align: right; }
+.rank-extra { font-size: 12px; }
+@media (max-width: 520px) {
+  .rank li { grid-template-columns: minmax(90px, 120px) 1fr 52px; }
+  .rank-extra { display: none; }
+}
+
 /* Plain text pages (privacy) */
 .prose { max-width: 70ch; font-size: 15px; line-height: 1.6; }
 .prose h2 { margin: 8px 0 0; font-family: var(--cond); font-size: 22px; }
@@ -227,6 +246,7 @@ a:focus-visible {
 /* --- Homepage ------------------------------------------------------------- */
 .seasons { display: flex; flex-wrap: wrap; gap: 8px; }
 .seasons .tab { display: inline-flex; align-items: center; text-decoration: none; }
+.seasons .season-link { margin-left: auto; }
 .seasons .tab[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .hero {
   flex: 1.6 1 560px;

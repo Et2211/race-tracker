@@ -36,6 +36,7 @@ async function Season({ searchParams }: PageProps<"/">) {
         {years.map((y) => (
           <Link key={y} href={y === latestYear ? "/" : `/?season=${y}`} className="tab" aria-current={y === year ? "page" : undefined}>{y}</Link>
         ))}
+        <Link href={`/season/${year}`} className="tab season-link">{year} season analysis →</Link>
       </nav>
       <div className="row">
         {data.next ? (

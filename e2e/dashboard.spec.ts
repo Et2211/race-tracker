@@ -356,3 +356,22 @@ test("the footer links to feedback and privacy; the privacy and not-found pages 
     expect(sw, path).toBeLessThanOrEqual(cw);
   }
 });
+
+test("the season page shows car pace for every team, has no detectable accessibility violations and fits the screen", async ({ page }) => {
+  await page.goto("/?season=2026");
+  await page.getByRole("link", { name: "2026 season analysis →" }).click();
+  await expect(page).toHaveURL(/\/season\/2026$/);
+  await expect(page.getByRole("heading", { name: "Car pace" })).toBeVisible();
+  // The recorded fixtures hold two qualifying sessions (Madrid and São Paulo): eleven teams, ranked.
+  await expect(page.getByRole("list", { name: /Typical gap to the fastest car/ }).getByRole("listitem")).toHaveCount(11);
+  await expect(page.locator("figure.multiple")).toHaveCount(11);
+  await page.getByText("Gap to the fastest car by round, as a table").click();
+  await expect(page.getByRole("region", { name: "Gap to the fastest car by round" }).getByRole("row")).toHaveCount(12);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(sw).toBeLessThanOrEqual(cw);
+  // A year outside 2023 to now: the not-found page (sent after the page has started streaming, so with status 200).
+  await page.goto("/season/1999");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+});
