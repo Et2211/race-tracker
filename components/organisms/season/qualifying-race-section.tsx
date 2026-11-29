@@ -1,5 +1,7 @@
 import type { SeasonData } from "@/lib/season/data";
 import { AnalysisSection } from "@/components/molecules/analysis-section";
+import { driverOrder } from "@/lib/season/pace-series";
+import { DriverMeasureCompare } from "./driver-measure-compare";
 import { QualifyingRaceTable } from "./qualifying-race-table";
 
 /** Each driver's typical qualifying, grid and finishing place. */
@@ -22,6 +24,7 @@ export function QualifyingRaceSection({ data, year }: { data: SeasonData; year: 
         </>
       }
     >
+      <DriverMeasureCompare drivers={data.drivers} rounds={data.pace.rounds} measures={["qualifying", "grid", "finish"]} {...driverOrder(data.driverPace.drivers)} label="Places round by round" note={<>P1 at the top. A race not finished leaves a break in the finish line.</>} />
       <QualifyingRaceTable data={data.qualifyingRace} year={year} />
     </AnalysisSection>
   );

@@ -19,7 +19,7 @@ export function PaceTable({ lines, rounds, heading, summary = "Gap to the fastes
           {lines.map((line) => (
             <tr key={line.id}>
               <th scope="row" className="left">{line.label}</th>
-              {line.gaps.map((gap, index) => <td key={index} className="num">{gap === null ? "–" : gap === 0 ? "0" : gap.toFixed(2)}</td>)}
+              {line.values.map((gap, index) => <td key={index} className="num">{gap === null ? "–" : gap === 0 ? "0" : gap.toFixed(2)}</td>)}
               <td className="num strong">{line.median === null ? "–" : line.median.toFixed(2)}</td>
             </tr>
           ))}
