@@ -15,6 +15,7 @@
     "test:e2e": "next build && playwright test",
     "store:upload": "tsx scripts/store-upload.mts",
     "backfill": "tsx --tsconfig scripts/tsconfig.json scripts/backfill.mts",
+    "circuit-shapes": "tsx --tsconfig scripts/tsconfig.json scripts/circuit-shapes.mts",
     "fake-openf1": "tsx --tsconfig scripts/tsconfig.json scripts/fake-openf1.mts",
     "live:check": "tsx --tsconfig scripts/tsconfig.json scripts/live-check.mts",
     "test:live": "tsx --tsconfig scripts/tsconfig.json scripts/test-live.mts"

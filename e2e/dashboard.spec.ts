@@ -155,6 +155,26 @@ test("qualifying marks the drop zone while a phase runs, and the eliminated once
   await expect(page.getByText("Drivers below the dashed line are eliminated")).toBeVisible();
 });
 
+test("while a session loads, its circuit is drawn with a car lapping it; the car data fills it in", async ({ page }) => {
+  // Hold the session's data, so the loading panel stays up.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/sessions/11369/meta*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
+  const loader = page.getByRole("progressbar", { name: /^Loading timing, flags and results/ });
+  await expect(loader).toBeVisible();
+  await expect(loader).toHaveAttribute("data-circuit", "Madring"); // the Madrid race's own circuit
+  await expect(loader).not.toHaveAttribute("aria-valuenow"); // one request: no progress to claim
+  release();
+  await loaded(page);
+  const carData = page.getByRole("progressbar", { name: "Car data loaded" });
+  await expect(carData).toHaveAttribute("data-circuit", "Madring");
+  await expect(carData).toHaveAttribute("aria-valuenow", "100");
+});
+
 test("the dashboard has no detectable accessibility violations", async ({ page }) => {
   await page.goto("/session/11412?t=2026-11-08T17:28:05Z");
   await loaded(page);

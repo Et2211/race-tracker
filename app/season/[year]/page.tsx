@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageMasthead } from "@/components/organisms/page-masthead";
 import { SiteFooter } from "@/components/organisms/site-footer";
+import { LoadingPanel } from "@/components/molecules/loading-panel";
 import { PageLayout } from "@/components/templates/page-layout";
 import { FIRST_YEAR } from "@/lib/session/catalog";
-import { panelClass } from "@/components/atoms/panel";
 import { SeasonAnalysis } from "./season-analysis";
 
 export async function generateMetadata({ params }: PageProps<"/season/[year]">): Promise<Metadata> {
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/season/[year]">):
 export default function Page(props: PageProps<"/season/[year]">) {
   return (
     <PageLayout masthead={<PageMasthead back title="Season analysis" sub="How the cars and drivers compared over a whole season, from every session stored." />} footer={<SiteFooter />}>
-      <Suspense fallback={<section className={panelClass()} aria-busy="true"><p className="note">Loading the season…</p></section>}>
+      <Suspense fallback={<LoadingPanel label="Loading the season…" />}>
         <SeasonAnalysis {...props} />
       </Suspense>
     </PageLayout>

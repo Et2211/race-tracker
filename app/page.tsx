@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { PageMasthead } from "@/components/organisms/page-masthead";
 import { SiteFooter } from "@/components/organisms/site-footer";
+import { LoadingPanel } from "@/components/molecules/loading-panel";
 import { PageLayout } from "@/components/templates/page-layout";
-import { panelClass } from "@/components/atoms/panel";
 import { HomeSeason } from "./home-season";
 
 export default function Home(props: PageProps<"/">) {
@@ -11,7 +11,7 @@ export default function Home(props: PageProps<"/">) {
       masthead={<PageMasthead home={false} title="Formula 1, live and replayed" sub="Follow every session on a live track map with timing, gaps and flags, or replay any session since 2023." />}
       footer={<SiteFooter />}
     >
-      <Suspense fallback={<section className={panelClass()} aria-busy="true"><p className="note">Loading the season…</p></section>}>
+      <Suspense fallback={<LoadingPanel label="Loading the season…" />}>
         <HomeSeason {...props} />
       </Suspense>
     </PageLayout>
