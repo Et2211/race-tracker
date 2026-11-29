@@ -1,0 +1,31 @@
+@layer molecules {
+  /* A circuit for a wait: a car lapping it, or the track filling as a download counts up. */
+  .loader { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .large { padding: 12px 0; }
+  .large .map { width: min(240px, 70%); height: auto; aspect-ratio: 600 / 410; }
+  .small { display: inline-flex; vertical-align: middle; }
+  .small .map { width: 30px; height: auto; aspect-ratio: 600 / 410; }
+
+  /* Strokes in the 600 × 410 drawing's units: thicker for the small loader, so it stays legible at 30px. */
+  .track, .trail, .car, .fill { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .track { stroke: var(--text); stroke-opacity: 0.14; }
+  .large .track { stroke-width: 15; }
+  .small .track { stroke-width: 50; stroke-opacity: 0.25; }
+
+  /* The car leads its trail: the same lap, the car's dash at the trail's head. */
+  .trail { stroke: var(--red); stroke-opacity: 0.6; stroke-width: 15; stroke-dasharray: 18 82; animation: trail 2.6s linear infinite; }
+  .car { stroke: var(--text); stroke-width: 28; stroke-dasharray: 0.01 99.99; stroke-dashoffset: 82; animation: car 2.6s linear infinite; }
+  @keyframes trail { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  @keyframes car { from { stroke-dashoffset: 82; } to { stroke-dashoffset: -18; } }
+
+  .fill { stroke: var(--red); transition: stroke-dasharray 0.4s ease-out; }
+  .large .fill { stroke-width: 15; }
+  .small .fill { stroke-width: 50; }
+
+  .start { fill: var(--red); stroke: var(--panel); stroke-width: 6; }
+
+  /* Still for those who ask for less motion: the car stays just past the start line, ahead of its trail. */
+  @media (prefers-reduced-motion: reduce) {
+    .trail, .car, .fill { animation: none; transition: none; }
+  }
+}

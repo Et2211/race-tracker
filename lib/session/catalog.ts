@@ -80,3 +80,7 @@ export function withStatus(catalog: Catalog, isDownloaded: (sessionKey: number) 
   }
   return catalog;
 }
+
+/** The circuit a session is held at, from a season's calendar, or null when it isn't on it. */
+export const circuitIn = (catalog: Catalog, sessionKey: number): number | null =>
+  catalog.meetings.find((meeting) => meeting.sessions.some((session) => session.sessionKey === sessionKey))?.circuitKey ?? null;
