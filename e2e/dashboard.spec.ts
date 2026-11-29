@@ -6,7 +6,7 @@ const loaded = (page: Page) => expect(page.getByText(/Car data (\d+) of \1 parts
 test("home shows the season calendar, opens a race from it and links back", async ({ page }) => {
   await page.goto("/?season=2026"); // a fixed season: the default is the current year
   await expect(page.getByRole("heading", { name: "2026 calendar" })).toBeVisible();
-  await page.getByRole("link", { name: "Watch the race: Spanish Grand Prix" }).click();
+  await page.getByRole("link", { name: "Replay the race: Spanish Grand Prix" }).click();
   await expect(page).toHaveURL(/\/session\/11369$/);
   await expect(page.getByRole("heading", { name: "Spanish Grand Prix" })).toBeVisible();
   await page.getByRole("link", { name: "← All sessions" }).click();
@@ -422,6 +422,11 @@ test("pages link to each other: the homepage to drivers and races, a replayed ra
   await page.getByRole("link", { name: "The race in detail →" }).click();
   await expect(page).toHaveURL(/\/season\/2026\/race\/2$/);
   await expect(page.getByRole("heading", { level: 1, name: "Interlagos · round 2" })).toBeVisible();
+  // Each calendar card with a replayable race has a second button for its stats.
+  await page.goto("/?season=2026");
+  await page.getByRole("link", { name: "Race stats: Spanish Grand Prix" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Madring · round 1" })).toBeVisible();
   // A replayed grand prix links to the race in detail; qualifying doesn't.
   await page.goto("/session/11412");
   await page.getByRole("link", { name: "The race in detail →" }).click();

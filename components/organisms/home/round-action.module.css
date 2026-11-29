@@ -1,8 +1,13 @@
-/* The round's main button: red to watch, dashed when there is nothing to watch yet. */
+/* The round's buttons: red to watch, outlined for the stats, dashed when there is nothing to watch yet. */
 .action {
   display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
   background: var(--red); color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; min-height: 40px;
   &:hover { filter: brightness(1.12); }
   &:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stats {
+  background: transparent; color: var(--text); border: 1px solid var(--border-strong);
+  &:hover { filter: none; background: var(--panel); border-color: var(--text); }
 }
 .off { background: transparent; color: var(--muted); border: 1px dashed var(--border-strong); font-weight: 600; }
