@@ -1,0 +1,3 @@
+/* Seven columns of short figures: kept on one line each, scrolling sideways on a phone. */
+.table { min-width: 760px; }
+.table th, .table td { white-space: nowrap; }

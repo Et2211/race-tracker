@@ -408,7 +408,7 @@ test("the season page's tabs show one analysis at a time, each with its own addr
   await expect(page.getByRole("heading", { level: 2, name: "Car pace" })).toBeVisible();
 });
 
-test("a race's tyre strategy, reached from the Tyres tab", async ({ page }) => {
+test("a race in detail, reached from the Tyres tab", async ({ page }) => {
   await page.goto("/season/2026?view=tyres");
   // Madrid 2026: Antonelli won on mediums then hards.
   const madrid = page.getByRole("row", { name: /R1 Madring/ });
@@ -419,9 +419,39 @@ test("a race's tyre strategy, reached from the Tyres tab", async ({ page }) => {
   await expect(page.getByRole("img", { name: /Tyre strategy of every driver in the Madring race/ })).toBeVisible();
   await page.getByText("Every stint as a table").click();
   await expect(page.getByRole("row", { name: /^NOR/ })).toContainText("Mediums 1–15 · Hards 16–57");
-  const results = await new AxeBuilder({ page }).analyze();
+  let results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((violation) => `race strategy ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
-  await page.getByRole("link", { name: "← 2026 tyres" }).click();
+  // The other views of the race, each with its own address.
+  const tabs = page.getByRole("navigation", { name: "Race analysis" });
+  const views: [string, RegExp, string][] = [
+    ["Tyre wear", /race\/1\?view=wear$/, "Tyre wear"],
+    ["Pit stops", /race\/1\?view=pits$/, "Pit stops"],
+    ["Undercuts", /race\/1\?view=undercuts$/, "Undercuts and overcuts"],
+    ["Places", /race\/1\?view=places$/, "Places"],
+    ["Stewards", /race\/1\?view=stewards$/, "Stewards"],
+  ];
+  for (const [tab, address, heading] of views) {
+    await tabs.getByRole("link", { name: tab }).click();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+    results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations.map((violation) => `race ${tab} ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  }
+  // Undercuts: Piastri's on Lawson, which didn't work.
+  await tabs.getByRole("link", { name: "Undercuts" }).click();
+  await expect(page.getByRole("row", { name: /^PIA L42/ })).toContainText("Undercut, by PIA");
+  // Places: Norris from pole to third.
+  await tabs.getByRole("link", { name: "Places" }).click();
+  const norris = page.getByRole("row", { name: /^NOR/ });
+  await expect(norris).toContainText("P1");
+  await expect(norris).toContainText("P3");
+  // A driver's code opens their season.
+  await norris.getByRole("link", { name: "NOR" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/driver\/1$/);
+  await page.goBack();
+  // The replay of the race.
+  await expect(page.getByRole("link", { name: "Watch the replay →" })).toHaveAttribute("href", "/session/11369");
+  await page.getByRole("link", { name: "← 2026 season" }).click();
   await expect(page).toHaveURL(/\/season\/2026\?view=tyres$/);
   // A round without a stored race: not found.
   await page.goto("/season/2026/race/99");
