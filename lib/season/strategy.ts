@@ -23,7 +23,7 @@ export type StrategyDriver = {
   stints: StrategyStint[];
 };
 
-export type StrategyDigest = { version: 4; sessionKey: number; /** The winner's laps: the race distance. */ laps: number; drivers: StrategyDriver[] };
+export type StrategyDigest = { version: 5; sessionKey: number; /** The winner's laps: the race distance. */ laps: number; drivers: StrategyDriver[] };
 
 const statusOf = (result: SessionResult): StrategyDriver["status"] =>
   result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || result.position === null ? "retired" : "finished";
@@ -95,7 +95,7 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
     });
   entries.sort((first, second) => (first.finish ?? Infinity) - (second.finish ?? Infinity) || (second.laps ?? 0) - (first.laps ?? 0));
   const winner = entries.find((entry) => entry.finish === 1);
-  return { version: 4, sessionKey: session.session_key, laps: winner?.laps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
+  return { version: 5, sessionKey: session.session_key, laps: winner?.laps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
 }
 
 const LETTER: Record<string, string> = { SOFT: "S", MEDIUM: "M", HARD: "H", INTERMEDIATE: "I", WET: "W" };

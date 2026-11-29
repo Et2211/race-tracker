@@ -57,7 +57,7 @@ describe("tyre wear through a season", () => {
       })) as RaceDigest["drivers"],
     },
     strategy: {
-      version: 4,
+      version: 5,
       sessionKey: 1,
       laps: 20,
       drivers: Object.entries(rates).map(([number, [team]]) => ({

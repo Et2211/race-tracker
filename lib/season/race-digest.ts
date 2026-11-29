@@ -1,3 +1,4 @@
+import { alignStints } from "@/lib/driver/stints";
 import type { Driver, Lap, PitRow, PositionRow, RaceControl, SessionResult, Stint } from "@/lib/openf1/types";
 import { driverPace, neutralisedPeriods } from "@/lib/driver/pace";
 import { passes, type Pass } from "@/lib/driver/passes";
@@ -113,7 +114,7 @@ export function raceDigest(race: RaceInput): RaceDigest {
       .map((result) => {
         const driver = byNumber.get(result.driver_number)!;
         const status = statusOf(result);
-        const pace = driverPace(race.laps, race.stints ?? null, race.raceControl, race.pits, neutral, result.driver_number, race.span.end);
+        const pace = driverPace(race.laps, race.stints ? alignStints(race.stints, race.laps) : null, race.raceControl, race.pits, neutral, result.driver_number, race.span.end);
         const clean = Object.fromEntries(pace.laps.filter((lap) => lap.status === "clean" && !lap.deleted).map((lap) => [lap.lap, { time: lap.time, compound: lap.compound }]));
         return {
           number: result.driver_number,

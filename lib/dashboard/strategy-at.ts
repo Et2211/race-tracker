@@ -59,5 +59,5 @@ export function strategyAt(input: StrategyAtInput): StrategyDigest {
     ];
   });
   entries.sort((first, second) => (first.finish ?? Infinity) - (second.finish ?? Infinity) || (second.laps ?? 0) - (first.laps ?? 0));
-  return { version: 4, sessionKey: input.sessionKey, laps: input.totalLaps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
+  return { version: 5, sessionKey: input.sessionKey, laps: input.totalLaps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
 }
