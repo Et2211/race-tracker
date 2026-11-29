@@ -45,7 +45,6 @@ export const RaceTable = memo(function RaceTable({ view, rows, snapshot, selecte
               {row.sectors.map((sector, index) => <td key={index}><SectorTime value={sector} mark={row.marks[index]} /></td>)}
               <td className={`num ${styles.lap}`}>
                 {formatLapTime(row.lapTime)}
-                {row.lapNumber !== null && row.lapNumber !== snapshot.lap - 1 && <span className={`muted ${styles.lapNumber}`}> L{row.lapNumber}</span>}
               </td>
             </tr>
           ))}

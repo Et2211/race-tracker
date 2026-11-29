@@ -24,7 +24,7 @@ export function QualifyingRaceSection({ data, year }: { data: SeasonData; year: 
         </>
       }
     >
-      <DriverMeasureCompare drivers={data.drivers} rounds={data.pace.rounds} measures={["qualifying", "grid", "finish"]} {...driverOrder(data.driverPace.drivers)} label="Places round by round" note={<>P1 at the top. A race not finished leaves a break in the finish line.</>} />
+      <DriverMeasureCompare key="places" drivers={data.drivers} rounds={data.pace.rounds} measures={["qualifying", "grid", "finish"]} {...driverOrder(data.driverPace.drivers)} label="Places round by round" note={<>P1 at the top. A race not finished leaves a break in the finish line.</>} />
       <QualifyingRaceTable data={data.qualifyingRace} year={year} />
     </AnalysisSection>
   );
