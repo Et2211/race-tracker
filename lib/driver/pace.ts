@@ -18,7 +18,7 @@ export type PaceLap = {
   end: number;
   stint: number | null;
   compound: string | null;
-  /** Laps the tyres had done at the start of this lap. */
+  /** Which lap of the set's life this was: 1 for a new set's first lap. */
   age: number | null;
   status: "clean" | "first" | "in" | "out" | "neutralised" | "slow";
   deleted: boolean;
@@ -112,7 +112,7 @@ export function driverPace(laps: Lap[], stints: Stint[] | null, raceControl: Rac
       end,
       stint: stint?.stint_number ?? null,
       compound: stint?.compound ?? null,
-      age: stint && stint.tyre_age_at_start !== null ? stint.tyre_age_at_start + (lap.lap_number - stint.lap_start!) : null,
+      age: stint && stint.tyre_age_at_start !== null ? stint.tyre_age_at_start + (lap.lap_number - stint.lap_start!) + 1 : null,
       status,
       deleted: isDeleted(lap, deleted),
     };

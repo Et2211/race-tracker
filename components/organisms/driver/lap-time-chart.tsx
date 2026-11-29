@@ -116,7 +116,7 @@ export function LapTimeChart({ series, view }: { series: PaceSeries[]; view: Sta
                   </TooltipRow>
                   {paceLap && (
                     <div className="note">
-                      {compoundName(paceLap.compound)}{paceLap.age !== null ? `, ${paceLap.age} laps old` : ""}
+                      {compoundName(paceLap.compound)}{paceLap.age !== null ? `, lap ${paceLap.age} on the set` : ""}
                       {STATUS[paceLap.status] ? ` · ${STATUS[paceLap.status]}` : ""}
                       {paceLap.deleted ? " · deleted" : ""}
                     </div>
