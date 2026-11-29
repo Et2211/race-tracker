@@ -15,16 +15,17 @@ export function CarPace({ pace, year }: { pace: CarPaceData; year: number }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const stored = pace.rounds.filter((round) => round.fastest !== null).length;
   const open = pace.teams.find((team) => team.team === expanded) ?? null;
+  const lines = pace.teams.map(teamSeries);
   if (stored < 2) return <p className="note">The car pace charts start once two qualifying sessions of {year} are stored.</p>;
   return (
     <>
-      <PaceRanking pace={pace} />
-      <PaceCompare lines={pace.teams.map(teamSeries)} rounds={pace.rounds} ceiling={pace.ceiling} noun="teams" />
+      <PaceRanking lines={lines} label="Typical gap to the fastest car, fastest team first" />
+      <PaceCompare lines={lines} rounds={pace.rounds} ceiling={pace.ceiling} noun="teams" />
       <div className={styles.grid}>
         {pace.teams.map((team) => <TeamPacePanel key={team.team} team={team} pace={pace} onExpand={() => setExpanded(team.team)} />)}
       </div>
       {open && <TeamPaceDialog team={open} pace={pace} onClose={() => setExpanded(null)} />}
-      <PaceTable pace={pace} />
+      <PaceTable lines={lines} rounds={pace.rounds} heading="Team" />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { TeamPace } from "./car-pace";
+import type { DriverPace } from "./driver-pace";
 
 /**
  * One line on a pace chart: a team's (or a driver's) gap to the fastest car, round by round. The
@@ -19,6 +20,19 @@ export type PaceSeries = {
   /** A short name for the label at the line's end ("NOR"); the label when absent. */
   short?: string;
 };
+
+/**
+ * Drivers as lines: named in full where known, labelled by code at the line's end; the second
+ * driver of a team in the list (the slower, as ranked) dashed, since teammates share a colour.
+ */
+export function driverSeries(drivers: DriverPace[], names: Map<number, string>): PaceSeries[] {
+  const seen = new Set<string>();
+  return drivers.map((driver) => {
+    const dashed = seen.has(driver.team);
+    seen.add(driver.team);
+    return { id: String(driver.number), label: names.get(driver.number) ?? driver.code, short: driver.code, colour: driver.colour, gaps: driver.gaps, times: driver.times, median: driver.median, fastest: driver.fastest, dashed };
+  });
+}
 
 export const teamSeries = (team: TeamPace): PaceSeries => ({ id: team.team, label: team.team, colour: team.colour, gaps: team.gaps, times: team.times, median: team.median, fastest: team.fastest });
 

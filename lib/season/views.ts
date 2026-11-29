@@ -1,6 +1,6 @@
 /** The season page's analyses, in tab order; the first is shown without a `?view=`. */
 export const SEASON_VIEWS = [
-  { id: "pace", label: "Car pace" },
+  { id: "pace", label: "Pace" },
   { id: "teammates", label: "Teammates" },
   { id: "racecraft", label: "Racecraft" },
   { id: "qualifying", label: "Qualifying vs race" },
