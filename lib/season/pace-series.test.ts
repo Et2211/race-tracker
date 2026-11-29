@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { lineYAt, nearestLine } from "./pace-series";
+
+const yForGap = (gap: number) => gap * 100;
+
+describe("finding the line under the pointer", () => {
+  it("follows a line between rounds, and leaves its gaps empty", () => {
+    expect(lineYAt([0, 1, null, 2], 0.5, yForGap)).toBe(50);
+    expect(lineYAt([0, 1, null, 2], 1.5, yForGap)).toBeNull();
+    // Close to a round whose neighbour has no time: the point itself.
+    expect(lineYAt([0, 1, null, 2], 1.2, yForGap)).toBe(100);
+    expect(lineYAt([0, 1, null, 2], 2.9, yForGap)).toBe(200);
+  });
+
+  it("picks the nearest line within reach, and none beyond it", () => {
+    const lines = [{ id: "a", gaps: [0.1, 0.1] }, { id: "b", gaps: [0.5, 0.5] }];
+    expect(nearestLine(lines, 0.5, 14, yForGap, 8)?.id).toBe("a");
+    expect(nearestLine(lines, 0.5, 46, yForGap, 8)?.id).toBe("b");
+    expect(nearestLine(lines, 0.5, 30, yForGap, 8)).toBeNull();
+  });
+});

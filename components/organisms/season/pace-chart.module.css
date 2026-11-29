@@ -7,3 +7,5 @@
   margin: 2px 0 4px; height: 20px; line-height: 20px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   & :global(.num) { font-size: inherit; line-height: inherit; }
 }
+/* The grey line pointed at, named in the readout. */
+.near { display: inline-flex; align-items: center; gap: 4px; }

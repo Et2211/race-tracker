@@ -1,0 +1,53 @@
+import type { TeamPace } from "./car-pace";
+
+/**
+ * One line on a pace chart: a team's (or a driver's) gap to the fastest car, round by round. The
+ * charts draw these whatever they stand for; `TeamPace` is stored in the season file as it is, so
+ * it is mapped to this when drawn.
+ */
+export type PaceSeries = {
+  id: string;
+  label: string;
+  colour: string;
+  /** Per round, % behind the fastest car; null where there is no time. */
+  gaps: (number | null)[];
+  times: (number | null)[];
+  median: number | null;
+  fastest: number;
+  /** Drawn dashed: the second of two lines in one colour (teammates). */
+  dashed?: boolean;
+};
+
+export const teamSeries = (team: TeamPace): PaceSeries => ({ id: team.team, label: team.team, colour: team.colour, gaps: team.gaps, times: team.times, median: team.median, fastest: team.fastest });
+
+/**
+ * Where a line is at `position` (a round index, fractional between rounds), in the chart's y: on
+ * the straight piece between the rounds either side, or at a round when the pointer is close to
+ * one whose neighbour has no value. Null where the line has a gap.
+ */
+export function lineYAt(gaps: (number | null)[], position: number, yForGap: (gap: number) => number): number | null {
+  const before = Math.max(0, Math.min(gaps.length - 1, Math.floor(position)));
+  const after = Math.min(gaps.length - 1, before + 1);
+  const from = gaps[before];
+  const to = gaps[after];
+  if (from !== null && to !== null) return yForGap(from) + (yForGap(to) - yForGap(from)) * (position - before);
+  const nearest = Math.round(position);
+  const atNearest = gaps[Math.max(0, Math.min(gaps.length - 1, nearest))];
+  return atNearest !== null && Math.abs(position - nearest) <= 0.25 ? yForGap(atNearest) : null;
+}
+
+/** The line nearest the pointer, if one is within `reach` (chart units): for naming a grey line pointed at. */
+export function nearestLine<T extends Pick<PaceSeries, "gaps">>(lines: T[], position: number, pointerY: number, yForGap: (gap: number) => number, reach: number): T | null {
+  let best: T | null = null;
+  let bestDistance = reach;
+  for (const line of lines) {
+    const lineY = lineYAt(line.gaps, position, yForGap);
+    if (lineY === null) continue;
+    const distance = Math.abs(lineY - pointerY);
+    if (distance <= bestDistance) {
+      best = line;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
