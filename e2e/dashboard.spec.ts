@@ -372,6 +372,20 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await page.mouse.move(hit!.x + hit!.width * 0.9, hit!.y + hit!.height / 2);
   await expect(page.locator("[data-team-chart]").first().getByRole("status")).toContainText(/R2 · /);
   expect(await heights()).toEqual(before);
+  // Pointing at one of the grey lines (another team) names that team.
+  const onGreyLine = await page.locator("[data-team-chart]").first().locator("svg.map").evaluate((svg: SVGSVGElement) => {
+    const middleOf = (line: SVGPolylineElement) => new DOMPoint((line.points.getItem(0).x + line.points.getItem(1).x) / 2, (line.points.getItem(0).y + line.points.getItem(1).y) / 2);
+    const own = middleOf(svg.querySelector<SVGPolylineElement>("g[stroke='var(--text)'] polyline")!);
+    // The grey line furthest from the team's own, so the pointer can't be nearer that.
+    const grey = [...svg.querySelectorAll<SVGPolylineElement>("g[stroke='#3b4252'] polyline")].map(middleOf).sort((first, second) => Math.abs(second.y - own.y) - Math.abs(first.y - own.y))[0];
+    const middle = grey.matrixTransform(svg.getScreenCTM()!);
+    return { x: middle.x, y: middle.y };
+  });
+  await page.mouse.move(onGreyLine.x, onGreyLine.y);
+  const firstTeam = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
+  const named = page.locator("[data-team-chart]").first().getByRole("status").locator("strong");
+  await expect(named).toBeVisible();
+  await expect(named).not.toHaveText(firstTeam);
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
   const first = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();
