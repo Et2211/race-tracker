@@ -1,4 +1,5 @@
 import type { Driver, SessionResult } from "@/lib/openf1/types";
+import { placeOf } from "@/lib/openf1/place";
 
 /**
  * Car pace through a season: in each round's qualifying, how far each team's fastest lap was
@@ -13,7 +14,7 @@ import type { Driver, SessionResult } from "@/lib/openf1/types";
 
 /** One qualifying session, reduced to what the season needs. Stored per session, so a season is rebuilt without reading every session again. */
 export type QualifyingDigest = {
-  version: 2;
+  version: 3;
   sessionKey: number;
   meetingKey: number;
   /** When qualifying started, ISO. */
@@ -45,7 +46,7 @@ export function phaseTimes(duration: number | (number | null)[] | null): [number
  * are listed (OpenF1 doesn't always set `dsq`; the 2026 Miami and Mexico City exclusions have
  * times but no position, and start from the back).
  */
-export function bestTime(result: { duration: number | (number | null)[] | null; dsq: boolean; position: number | null }): number | null {
+export function bestTime(result: { duration: number | (number | null)[] | null; dsq: boolean; position: SessionResult["position"] }): number | null {
   if (result.dsq || result.position === null) return null;
   const times = (Array.isArray(result.duration) ? result.duration : [result.duration]).filter((time): time is number => typeof time === "number" && time > 0);
   return times.length ? Math.min(...times) : null;
@@ -54,7 +55,7 @@ export function bestTime(result: { duration: number | (number | null)[] | null; 
 export function qualifyingDigest(session: { session_key: number; meeting_key: number; date_start: string }, drivers: Driver[], results: SessionResult[]): QualifyingDigest {
   const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
   return {
-    version: 2,
+    version: 3,
     sessionKey: session.session_key,
     meetingKey: session.meeting_key,
     date: session.date_start,
@@ -69,7 +70,8 @@ export function qualifyingDigest(session: { session_key: number; meeting_key: nu
           team: driver.team_name!,
           colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
           best: bestTime(result),
-          position: removed ? null : result.position,
+          // A status code in place of a place ("RT": no counting lap) is no place; any times still count.
+          position: removed ? null : placeOf(result.position),
           phases: removed ? [null, null, null] : phaseTimes(result.duration),
         };
       }),

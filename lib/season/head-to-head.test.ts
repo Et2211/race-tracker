@@ -92,7 +92,7 @@ describe("race head-to-head", () => {
 
 describe("a season of head-to-heads", () => {
   it("tallies each pairing and keeps a mid-season swap as its own pairing", () => {
-    const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 2, sessionKey: 1, meetingKey: 1, date: "", drivers });
+    const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 3, sessionKey: 1, meetingKey: 1, date: "", drivers });
     const race = (drivers: RaceEntry[]): RaceDigest => ({ version: 3, sessionKey: 2, meetingKey: 1, date: "", drivers });
     const result = headToHead([
       { round: 1, label: "A", qualifying: quali([qualifier(1, "T", 1, [80, 79, 78]), qualifier(2, "T", 2, [80.5, 79.4, 78.3])]), race: race([racer(1, "T", 2, {}), racer(2, "T", 1, {})]) },
@@ -104,6 +104,17 @@ describe("a season of head-to-heads", () => {
     expect(regular.score).toEqual({ qualifying: [1, 1], race: [0, 1] });
     expect(regular.qualifyingGap).toBeCloseTo((0.3 - 0.1) / 2, 6);
     expect(result.pairings[1].qualifying).toHaveLength(1);
+  });
+
+  it("gives the qualifying to the teammate with a place when the other has none, whichever is listed first", () => {
+    const quali = (drivers: QualifyingEntry[]): QualifyingDigest => ({ version: 3, sessionKey: 1, meetingKey: 1, date: "", drivers });
+    for (const order of [[0, 1], [1, 0]]) {
+      const pair = [qualifier(6, "T", null, [null, null, null]), qualifier(30, "T", 12, [81, null, null])];
+      const result = headToHead([{ round: 1, label: "Singapore", qualifying: quali(order.map((index) => pair[index])), race: null }]);
+      const won = result.pairings[0].drivers.findIndex((driver) => driver.number === 30);
+      expect(result.pairings[0].score.qualifying[won]).toBe(1);
+      expect(result.pairings[0].score.qualifying[1 - won]).toBe(0);
+    }
   });
 
   it("finds every team's pair in two real races", () => {

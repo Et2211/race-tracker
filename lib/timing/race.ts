@@ -2,6 +2,7 @@ import type { IntervalRow, Lap, PositionRow, SessionResult } from "@/lib/openf1/
 import { parseGap, type Gap } from "./gap";
 import { countUpTo, dateTimes, lapTimes } from "./time-index";
 import type { Mark } from "./qualifying";
+import { placeOf } from "@/lib/openf1/place";
 
 export type RaceRow = {
   driver: number;
@@ -145,7 +146,8 @@ export function classificationDifferences(table: RaceRow[], results: SessionResu
   for (const result of results) {
     const onTrack = table.find((row) => row.driver === result.driver_number)?.position ?? null;
     const status = result.dsq ? "Disqualified" : result.dns ? "Did not start" : result.dnf ? "Did not finish" : null;
-    if (onTrack !== result.position || status === "Disqualified") out.push({ driver: result.driver_number, onTrack, official: result.position, status });
+    const official = placeOf(result.position);
+    if (onTrack !== official || status === "Disqualified") out.push({ driver: result.driver_number, onTrack, official, status });
   }
   return out.sort((first, second) => (first.official ?? 99) - (second.official ?? 99));
 }

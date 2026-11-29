@@ -104,11 +104,15 @@ export type PitRow = { date: string; driver_number: number; lap_number: number; 
 
 export type SessionResult = {
   driver_number: number;
-  position: number | null;
+  /**
+   * The classified place; null when left out of the classification. Sometimes a status code instead
+   * of a place: 2026 Singapore qualifying gives Hadjar "RT" (no counting lap). Read it with `placeOf`.
+   */
+  position: number | string | null;
   dnf: boolean;
   dns: boolean;
   dsq: boolean;
   number_of_laps: number | null;
-  duration: number | number[] | null;
+  duration: number | (number | null)[] | null;
   gap_to_leader: number | string | (number | string | null)[] | null;
 };

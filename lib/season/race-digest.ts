@@ -3,6 +3,7 @@ import type { Driver, Lap, PitRow, PositionRow, RaceControl, SessionResult, Stin
 import { driverPace, neutralisedPeriods } from "@/lib/driver/pace";
 import { passes, type Pass } from "@/lib/driver/passes";
 import { retirements } from "@/lib/incident/retired";
+import { placeOf } from "@/lib/openf1/place";
 
 /**
  * One race, reduced to what the season's head-to-heads need: each driver's result and their clean
@@ -95,7 +96,7 @@ const countKinds = (list: Pass[]): PassCounts => ({
 });
 
 const statusOf = (result: SessionResult): RaceDigest["drivers"][number]["status"] =>
-  result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || result.position === null ? "retired" : "finished";
+  result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || placeOf(result.position) === null ? "retired" : "finished";
 
 export function raceDigest(race: RaceInput): RaceDigest {
   const byNumber = new Map(race.drivers.map((driver) => [driver.driver_number, driver]));
@@ -122,7 +123,7 @@ export function raceDigest(race: RaceInput): RaceDigest {
           name: driver.first_name && driver.last_name ? `${driver.first_name} ${driver.last_name}` : driver.full_name || driver.name_acronym,
           team: driver.team_name!,
           colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
-          position: status === "finished" ? result.position : null,
+          position: status === "finished" ? placeOf(result.position) : null,
           status,
           laps: result.number_of_laps,
           clean,

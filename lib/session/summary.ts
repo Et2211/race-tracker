@@ -2,6 +2,7 @@ import { flagStateAt } from "@/lib/flags/state";
 import type { SessionResult } from "@/lib/openf1/types";
 import { fitOutline, MAP_HEIGHT, MAP_WIDTH, toMap, toPath } from "@/lib/track/map";
 import type { SessionMeta } from "./types";
+import { placeOf } from "@/lib/openf1/place";
 
 /**
  * A few kilobytes about a stored session, for the homepage: the classification, the drivers with
@@ -60,7 +61,7 @@ function countIncidents(meta: SessionMeta): SessionSummary["incidents"] {
 }
 
 export function summarize(meta: SessionMeta): SessionSummary {
-  const ordered = [...meta.results].sort((first, second) => (first.position ?? 99) - (second.position ?? 99));
+  const ordered = [...meta.results].sort((first, second) => (placeOf(first.position) ?? 99) - (placeOf(second.position) ?? 99));
   let fastest: SessionSummary["fastestLap"] = null;
   for (const lap of meta.laps) {
     if (lap.lap_duration === null || lap.is_pit_out_lap) continue;
@@ -84,7 +85,7 @@ export function summarize(meta: SessionMeta): SessionSummary {
       team: driver.team_name ?? "",
       colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
     })),
-    classification: ordered.map((sessionResult) => ({ driver: sessionResult.driver_number, position: sessionResult.position, gap: gapText(sessionResult.gap_to_leader), status: resultStatus(sessionResult) })),
+    classification: ordered.map((sessionResult) => ({ driver: sessionResult.driver_number, position: placeOf(sessionResult.position), gap: gapText(sessionResult.gap_to_leader), status: resultStatus(sessionResult) })),
     laps: meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((lap) => lap.lap_number)) : null,
     // In a race the fastest lap is a curiosity; in qualifying the classification already says it.
     fastestLap: meta.kind === "race" ? fastest : null,

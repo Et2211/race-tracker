@@ -3,7 +3,7 @@ import type { QualifyingDigest } from "./car-pace";
 import { driverPace } from "./driver-pace";
 
 const digest = (times: [number, string, string, number | null][]): QualifyingDigest => ({
-  version: 2,
+  version: 3,
   sessionKey: 1,
   meetingKey: 1,
   date: "2026-01-01",

@@ -1,6 +1,7 @@
 import type { Driver, PitRow, RaceControl, SessionResult, Stint } from "@/lib/openf1/types";
 import { compoundLetter } from "@/lib/driver/tyres";
 import { median } from "./car-pace";
+import { placeOf } from "@/lib/openf1/place";
 
 /**
  * Tyre strategy in a race: every driver's stints, lap by lap, from OpenF1's stints. A stint runs
@@ -27,7 +28,7 @@ export type StrategyDriver = {
 export type StrategyDigest = { version: 5; sessionKey: number; /** The winner's laps: the race distance. */ laps: number; drivers: StrategyDriver[] };
 
 const statusOf = (result: SessionResult): StrategyDriver["status"] =>
-  result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || result.position === null ? "retired" : "finished";
+  result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || placeOf(result.position) === null ? "retired" : "finished";
 
 /** A car waiting out a red flag spends minutes in the pit lane; a pit stop, well under one. */
 const RED_FLAG_LANE_MS = 120_000;
@@ -88,7 +89,7 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
         code: driver.name_acronym,
         team: driver.team_name!,
         colour: driver.team_colour ? `#${driver.team_colour}` : "#9AA3B2",
-        finish: statusOf(result) === "finished" ? result.position : null,
+        finish: statusOf(result) === "finished" ? placeOf(result.position) : null,
         status: statusOf(result),
         laps,
         stints: driverStints(result.driver_number, laps, stintRowsOf(result.driver_number, stints), pits, redFlags),

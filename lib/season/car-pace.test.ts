@@ -4,7 +4,7 @@ import { fixture } from "@/test/fixtures";
 import { bestTime, carPace, ceilingOf, gapPct, lapTime, lineSegments, median, qualifyingDigest, roundTicks, typicalGap, type QualifyingDigest } from "./car-pace";
 
 const digest = (sessionKey: number, times: Record<string, (number | null)[]>): QualifyingDigest => ({
-  version: 2,
+  version: 3,
   sessionKey,
   meetingKey: sessionKey,
   date: "2026-01-01T00:00:00Z",
@@ -67,6 +67,16 @@ describe("car pace through a season", () => {
     expect(pace.teams[0].gaps[0]).toBe(0);
     expect(pace.teams.length).toBe(11);
     for (const team of pace.teams) expect(team.gaps[0] === null || team.gaps[0] >= 0).toBe(true);
+  });
+
+  it("reads a status code in place of a place as no place (2026 Singapore: Hadjar \"RT\", lap deleted, no time)", () => {
+    const slug = "2026-madrid-qualifying";
+    const session = fixture<{ session_key: number; meeting_key: number; date_start: string }>(slug, "session");
+    const original = fixture<SessionResult[]>(slug, "session_result");
+    const driver = original[0].driver_number;
+    const results = original.map((result) => (result.driver_number === driver ? { ...result, position: "RT", duration: [null, null, null] } : result));
+    const entry = qualifyingDigest(session, fixture<Driver[]>(slug, "drivers"), results).drivers.find((candidate) => candidate.number === driver);
+    expect(entry).toMatchObject({ position: null, best: null, phases: [null, null, null] });
   });
 });
 
