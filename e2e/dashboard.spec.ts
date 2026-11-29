@@ -72,8 +72,8 @@ test("a race replay's tyres, on the leaderboard and in the strategy, follow the 
     await dialog.getByText("Every stint as a table").click();
     return dialog.getByRole("row", { name: /^NOR / });
   };
-  await expect(await norrisStints("2026-09-13T13:29:30Z", "Mediums, 14 laps old")).not.toContainText("Hards");
-  const after = await norrisStints("2026-09-13T13:30:30Z", "Hards, 0 laps old");
+  await expect(await norrisStints("2026-09-13T13:29:30Z", "Mediums, lap 15 on the set")).not.toContainText("Hards");
+  const after = await norrisStints("2026-09-13T13:30:30Z", "Hards, lap 1 on the set");
   await expect(after).toContainText("Mediums 1–15 · Hards 16–");
   const results = await new AxeBuilder({ page }).include("dialog").analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);

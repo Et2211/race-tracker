@@ -1,7 +1,7 @@
 import type { Stint } from "@/lib/openf1/types";
 import type { StrategyDigest } from "@/lib/season/strategy";
 
-/** The tyres a car is on: compound, and laps the set has done (counting laps before this stint); null when not known. */
+/** The tyres a car is on: compound, and its age: which lap of the set's life the car is on (1 on a new set's first lap); null when not known. */
 export type CurrentTyre = { compound: string | null; age: number | null };
 
 /**
@@ -14,10 +14,11 @@ export function currentTyres(strategy: StrategyDigest, stints: Stint[], beforeSt
   for (const driver of strategy.drivers) {
     const last = driver.stints.at(-1);
     if (last) {
-      tyres.set(driver.number, { compound: last.compound, age: last.ageAtStart === null || driver.laps === null ? null : last.ageAtStart + (driver.laps - last.from) });
+      tyres.set(driver.number, { compound: last.compound, age: last.ageAtStart === null || driver.laps === null ? null : last.ageAtStart + (driver.laps - last.from) + 1 });
     } else if (beforeStart) {
       const first = stints.find((stint) => stint.driver_number === driver.number && stint.stint_number === 1);
-      if (first) tyres.set(driver.number, { compound: first.compound, age: first.tyre_age_at_start });
+      // On the grid: the lap the set is about to start.
+      if (first) tyres.set(driver.number, { compound: first.compound, age: first.tyre_age_at_start === null ? null : first.tyre_age_at_start + 1 });
     }
   }
   return tyres;

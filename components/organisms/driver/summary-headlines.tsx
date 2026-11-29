@@ -20,7 +20,7 @@ export function SummaryHeadlines({ summary: driverSummary, race }: { summary: Dr
       <StatTile label="Laps" value={String(driverSummary.lapsDone)} sub={driverSummary.deletedLaps ? `${plural(driverSummary.deletedLaps, "lap time")} deleted` : undefined} />
       <StatTile label="Best lap" value={driverSummary.bestLap ? formatLapTime(driverSummary.bestLap.time) : "–"} sub={driverSummary.bestLap ? `Lap ${driverSummary.bestLap.lap}` : "No timed lap yet"} />
       <StatTile label="Speed trap" value={driverSummary.trap ? `${driverSummary.trap.speed} km/h` : "–"} sub={driverSummary.trap ? `Lap ${driverSummary.trap.lap} · ${driverSummary.trap.rank === 1 ? "fastest" : `${ordinal(driverSummary.trap.rank)} fastest`} of ${driverSummary.trap.of}` : "No reading yet"} />
-      {driverSummary.tyre && <StatTile label="Tyres" value={compound(driverSummary.tyre.compound)} sub={`${driverSummary.tyre.age === null ? "Age not known" : `${plural(driverSummary.tyre.age, "lap")} old`} · ${plural(driverSummary.tyre.stops, "stop")}`} />}
+      {driverSummary.tyre && <StatTile label="Tyres" value={compound(driverSummary.tyre.compound)} sub={`${driverSummary.tyre.age === null ? "Age not known" : `Lap ${driverSummary.tyre.age} on the set`} · ${plural(driverSummary.tyre.stops, "stop")}`} />}
     </StatTiles>
   );
 }
