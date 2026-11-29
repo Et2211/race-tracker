@@ -1,10 +1,12 @@
 import type { HomeData } from "@/lib/home/data";
 import { ledeClass, panelClass } from "@/components/atoms/panel";
+import { PlainLink } from "@/components/atoms/plain-link";
 import { TeamBar } from "@/components/atoms/team-bar";
+import { driverHref, teamHref } from "@/lib/season/links";
 import styles from "./standings.module.css";
 
-/** Both championship tables after the latest scoring session, with each entry's gap to the leader. */
-export function Standings({ standings }: { standings: NonNullable<HomeData["standings"]> }) {
+/** Both championship tables after the latest scoring session, with each entry's gap to the leader; each driver and team opens their season. */
+export function Standings({ standings, year }: { standings: NonNullable<HomeData["standings"]>; year: number }) {
   const leader = standings.drivers[0]?.points ?? 0;
   const teamLeader = standings.teams[0]?.points ?? 0;
   return (
@@ -27,7 +29,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                   <th scope="row">
                     <span className={styles.entry}>
                       <TeamBar colour={driver.colour} />
-                      <span className="code" style={{ fontSize: 17 }}>{driver.fullName || driver.name || driver.code}</span>
+                      <span className="code" style={{ fontSize: 17 }}><PlainLink href={driverHref(year, driver.driver)}>{driver.fullName || driver.name || driver.code}</PlainLink></span>
                       <span className="name num">#{driver.driver}</span>
                     </span>
                   </th>
@@ -51,7 +53,7 @@ export function Standings({ standings }: { standings: NonNullable<HomeData["stan
                   <th scope="row">
                     <span className={styles.entry}>
                       <TeamBar colour={team.colour} />
-                      <span className={styles.points}>{team.team}</span>
+                      <PlainLink href={teamHref(year, team.team)} className={styles.points}>{team.team}</PlainLink>
                     </span>
                   </th>
                   <td className={`num ${styles.points}`}>{team.points}</td>

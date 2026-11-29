@@ -408,6 +408,35 @@ test("the season page's tabs show one analysis at a time, each with its own addr
   await expect(page.getByRole("heading", { level: 2, name: "Car pace" })).toBeVisible();
 });
 
+test("pages link to each other: the homepage to drivers and races, a replayed race to the race in detail, a driver's rounds to the races", async ({ page }) => {
+  // The last race's podium, and a calendar card's winner, open the driver's season; the card links to the race in detail.
+  // (The recorded season has no championship standings; their links were checked against the real season.)
+  await page.goto("/?season=2026");
+  await page.getByRole("link", { name: "Norris" }).first().click();
+  await expect(page).toHaveURL(/\/season\/2026\/driver\/1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Lando Norris" })).toBeVisible();
+  await page.goto("/?season=2026");
+  await page.getByRole("link", { name: "Antonelli" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/driver\/12$/);
+  await page.goto("/?season=2026");
+  await page.getByRole("link", { name: "The race in detail →" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/2$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Interlagos · round 2" })).toBeVisible();
+  // A replayed grand prix links to the race in detail; qualifying doesn't.
+  await page.goto("/session/11412");
+  await page.getByRole("link", { name: "The race in detail →" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/2$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Interlagos · round 2" })).toBeVisible();
+  await page.goto("/session/11408");
+  await expect(page.getByRole("heading", { name: "São Paulo Grand Prix" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "The race in detail →" })).toHaveCount(0);
+  // A driver's round opens that race's places.
+  await page.goto("/season/2026/driver/1");
+  await page.getByRole("link", { name: "R1 Madring" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/1\?view=places$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Places" })).toBeVisible();
+});
+
 test("a race in detail, reached from the Tyres tab", async ({ page }) => {
   await page.goto("/season/2026?view=tyres");
   // Madrid 2026: Antonelli won on mediums then hards.

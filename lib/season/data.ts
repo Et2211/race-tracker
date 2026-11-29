@@ -208,3 +208,10 @@ export async function getRaceDetail(year: number, round: number): Promise<RaceDe
   return raceDetail({ year, round, label: found.label, sessionKey, race, strategy, pits, undercuts, stewards });
 }
 
+/** The round a race session is, in its season; null when it isn't a stored grand prix race (a sprint, say). */
+export async function raceRoundOf(year: number, sessionKey: number): Promise<number | null> {
+  "use cache";
+  cacheLife("minutes");
+  return roundsOf(await getCatalog(year)).find((entry) => entry.race?.sessionKey === sessionKey)?.round ?? null;
+}
+

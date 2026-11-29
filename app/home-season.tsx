@@ -35,12 +35,12 @@ export async function HomeSeason({ searchParams }: PageProps<"/">) {
         ) : (
           <SeasonHero year={year} meetings={data.meetings} standings={data.standings} />
         )}
-        {data.latest && <LatestRace latest={data.latest} />}
+        {data.latest && <LatestRace latest={data.latest} year={year} />}
       </div>
       <SeasonCalendar data={data} />
       {data.standings ? (
         <>
-          <Standings standings={data.standings} />
+          <Standings standings={data.standings} year={year} />
           {data.progression && <PointsChart progression={data.progression} year={year} />}
         </>
       ) : (

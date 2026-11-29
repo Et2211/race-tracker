@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { buildSnapshot, buildStatic } from "@/lib/dashboard/snapshot";
 import { currentTarget, qualifyingPrefix, scrubberText } from "@/lib/dashboard/labels";
@@ -10,6 +11,7 @@ import type { SessionLoader } from "@/lib/replay/session-loader";
 import { usePlayback } from "@/lib/replay/use-playback";
 import { jumpTargets } from "@/lib/replay/timeline";
 import type { SessionMeta } from "@/lib/session/types";
+import { raceOfSessionHref } from "@/lib/season/links";
 import { PageMasthead } from "@/components/organisms/page-masthead";
 import { SiteFooter } from "@/components/organisms/site-footer";
 import { DriverPanel } from "@/components/organisms/driver/driver-panel";
@@ -62,7 +64,20 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
         <PageMasthead
           back
           title={meta.meeting.meeting_name}
-          sub={`${meta.session.circuit_short_name} · ${meta.session.session_name} · ${year}`}
+          sub={
+            <>
+              {meta.session.circuit_short_name} · {meta.session.session_name} · {year}
+              {/* A replayed grand prix: its strategies, wear, stops and more in the season analysis. Not live: the race isn't stored until it's over. */}
+              {!live && meta.session.session_name === "Race" ? (
+                <>
+                  {" · "}
+                  <Link href={raceOfSessionHref(year, meta.session.session_key)} className="inline-link" prefetch={false}>
+                    The race in detail →
+                  </Link>
+                </>
+              ) : null}
+            </>
+          }
           aside={<StatusPills session={meta.session} kind={meta.kind} live={live} finished={playback.finished} snapshot={snapshot} totalLaps={view.totalLaps} target={target} />}
         />
       }

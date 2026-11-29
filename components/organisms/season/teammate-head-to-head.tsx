@@ -7,7 +7,7 @@ export function TeammateHeadToHead({ headToHead, year }: { headToHead: HeadToHea
   if (!headToHead.pairings.length) return <p className="note">The head-to-heads start once a qualifying or race of {year} is stored.</p>;
   return (
     <div className={styles.grid}>
-      {headToHead.pairings.map((pairing) => <PairingCard key={`${pairing.team}-${pairing.drivers[0].number}-${pairing.drivers[1].number}`} pairing={pairing} />)}
+      {headToHead.pairings.map((pairing) => <PairingCard key={`${pairing.team}-${pairing.drivers[0].number}-${pairing.drivers[1].number}`} pairing={pairing} year={year} />)}
     </div>
   );
 }
