@@ -1,0 +1,7 @@
+/* The comparison: the buttons to pick lines, then the chart. */
+.compare { display: flex; flex-direction: column; gap: 8px; background: var(--inset); border-radius: 10px; padding: 10px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggles > button { border: 1px solid var(--border-strong); border-radius: 8px; }
+.actions { display: inline-flex; gap: 6px; margin-left: auto; }
+/* How many are shown: a fixed line, so it never shifts the chart. */
+.status { margin: 0; height: 18px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
