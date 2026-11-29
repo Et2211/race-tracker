@@ -2,6 +2,7 @@ import type { Confidence } from "@/lib/incident/stopped";
 import type { LogTone } from "@/lib/flags/state";
 import type { IdealLap, Phase, QualifyingPhase } from "@/lib/timing/qualifying";
 import type { RaceRow, TrendSeries } from "@/lib/timing/race";
+import type { StartPhase } from "./race-start";
 
 // What the dashboard renders, derived from session data at a replay time.
 
@@ -70,6 +71,8 @@ export type Snapshot = {
   lap: number;
   /** A race before lights out: the grid and the formation lap. Laps, times and gaps start at lights out. */
   beforeStart: boolean;
+  /** A race before lights out: counting down to the formation lap, on it, or held (delayed, suspended, aborted). Null once under way, and for other sessions. */
+  start: StartPhase | null;
   totalLaps: number | null;
   flags: FlagView[];
   safetyCar: { kind: "SC" | "VSC"; ending: boolean } | null;

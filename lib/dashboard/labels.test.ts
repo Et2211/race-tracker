@@ -17,10 +17,12 @@ describe("dashboard labels", () => {
   });
 
   it("writes the lap pill", () => {
-    expect(lapPillText({ beforeStart: true, lap: 0, live: false, totalLaps: 57 })).toBe("Before the start · grid and formation lap");
-    expect(lapPillText({ beforeStart: false, lap: 12, live: false, totalLaps: 57 })).toBe("Lap 12 / 57");
-    expect(lapPillText({ beforeStart: false, lap: 12, live: false, totalLaps: null })).toBe("Lap 12 / ?");
-    expect(lapPillText({ beforeStart: false, lap: 12, live: true, totalLaps: 57 })).toBe("Lap 12");
+    const pill = (values: Omit<Parameters<typeof lapPillText>[0], "start" | "time"> & Partial<Parameters<typeof lapPillText>[0]>) => lapPillText({ start: null, time: 0, ...values });
+    expect(pill({ beforeStart: true, lap: 0, live: false, totalLaps: 57 })).toBe("Before the start · grid and formation lap");
+    expect(pill({ beforeStart: true, start: { kind: "countdown", to: "formation", at: 252_000, extra: 0 }, lap: 0, live: false, totalLaps: 57 })).toBe("Formation lap in 4:12");
+    expect(pill({ beforeStart: false, lap: 12, live: false, totalLaps: 57 })).toBe("Lap 12 / 57");
+    expect(pill({ beforeStart: false, lap: 12, live: false, totalLaps: null })).toBe("Lap 12 / ?");
+    expect(pill({ beforeStart: false, lap: 12, live: true, totalLaps: 57 })).toBe("Lap 12");
   });
 
   it("writes the scrubber's spoken position to the nearest 10 s", () => {

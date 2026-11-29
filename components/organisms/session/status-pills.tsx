@@ -13,7 +13,7 @@ export function StatusPills({ session, kind, live, finished, snapshot, totalLaps
   return (
     <div className={styles.pills} aria-live="polite">
       {finished ? <Pill>Finished</Pill> : live ? <span className={pillClass("live")}><LiveDot />Live</span> : <WatchLiveButton session={session} />}
-      {kind === "race" ? <span className={pillClass()}>{lapPillText({ beforeStart: snapshot.beforeStart, lap: snapshot.lap, live, totalLaps })}</span> : target && <Pill>{target.label}</Pill>}
+      {kind === "race" ? <span className={pillClass()}>{lapPillText({ beforeStart: snapshot.beforeStart, start: snapshot.start, time: snapshot.t, lap: snapshot.lap, live, totalLaps })}</span> : target && <Pill>{target.label}</Pill>}
       {snapshot.flags.map((flag) => <span key={flag.sector} className={pillClass("flag")}>{flag.flag} · Marshal sector {flag.sector}</span>)}
       {snapshot.safetyCar && <span className={pillClass("flag")}>{snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}</span>}
       {snapshot.red && <Pill tone="red">Red flag · session stopped</Pill>}

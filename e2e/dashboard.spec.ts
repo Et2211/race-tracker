@@ -81,6 +81,16 @@ test("a race replay's tyres, on the leaderboard and in the strategy, follow the 
   await expect(page).toHaveURL(/\/season\/2026\/race\/1$/);
 });
 
+test("a race replay counts down to the formation lap, then shows it until lights out", async ({ page }) => {
+  // Madrid: formation lap at the scheduled 13:00, lights out at 13:04:04.
+  await page.goto("/session/11369?t=2026-09-13T12:59:30Z");
+  await loaded(page);
+  await expect(page.getByText("Formation lap in 0:30")).toBeVisible();
+  await page.goto("/session/11369?t=2026-09-13T13:02:00Z");
+  await loaded(page);
+  await expect(page.getByText("Formation lap", { exact: true })).toBeVisible();
+});
+
 test("qualifying replay jumps to phases and shows the red flag", async ({ page }) => {
   await page.goto("/session/11408");
   await expect(page.getByRole("heading", { name: "São Paulo Grand Prix" })).toBeVisible();

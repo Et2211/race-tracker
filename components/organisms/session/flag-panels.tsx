@@ -6,14 +6,16 @@ import { AlertTitle } from "@/components/molecules/alert-title";
 import { Badge } from "@/components/atoms/badge";
 import { FlagCard } from "./flag-card";
 import { RaceControlLog } from "./race-control-log";
+import { StartNotice } from "./start-notice";
 import styles from "./flag-panels.module.css";
 
-/** The side column's flags: a red flag, the safety car, each yellow (or "track clear"), then race control. */
+/** The side column's flags: a start not going to plan, a red flag, the safety car, each yellow (or "track clear"), then race control. */
 export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: StaticView; snapshot: Snapshot }) {
   const sc = snapshot.safetyCar;
   const quiet = !sc && !snapshot.red && snapshot.flags.length === 0;
   return (
     <>
+      {snapshot.start && <StartNotice start={snapshot.start} />}
       {snapshot.red && (
         <AlertBox alert className={styles.red}>
           <Badge tone="red">RED FLAG</Badge>
