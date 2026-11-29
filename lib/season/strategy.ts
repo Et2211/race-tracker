@@ -101,9 +101,36 @@ export type RaceStrategy = {
   stops: number | null;
   /** Stints (every driver's) started on a set that had already done laps, of all stints. */
   usedSets: { count: number; of: number };
+  /** Stint lengths by compound, laps: the typical one and how many; a retirement's last stint (cut short) is left out. */
+  stintLengths: { compound: string; median: number; count: number }[];
+  /** The longest stint of the race. */
+  longest: { code: string; compound: string | null; laps: number } | null;
 };
 
 export type SeasonStrategy = { rounds: RaceStrategy[] };
+
+const COMPOUND_ORDER = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"];
+
+/** Every complete stint: all of a finisher's, and a non-finisher's but the last (cut short when they stopped). */
+export function completeStints(strategy: StrategyDigest) {
+  return strategy.drivers.flatMap((driver) => {
+    const stints = driver.status === "finished" ? driver.stints : driver.stints.slice(0, -1);
+    return stints.map((stint) => ({ code: driver.code, compound: stint.compound, laps: stint.to - stint.from + 1 }));
+  });
+}
+
+function stintLengthsOf(strategy: StrategyDigest): Pick<RaceStrategy, "stintLengths" | "longest"> {
+  const stints = completeStints(strategy);
+  const compounds = [...new Set(stints.flatMap((stint) => (stint.compound ? [stint.compound] : [])))].sort((first, second) => COMPOUND_ORDER.indexOf(first) - COMPOUND_ORDER.indexOf(second));
+  const longest = stints.reduce<(typeof stints)[number] | null>((best, stint) => (best === null || stint.laps > best.laps ? stint : best), null);
+  return {
+    stintLengths: compounds.map((compound) => {
+      const laps = stints.filter((stint) => stint.compound === compound).map((stint) => stint.laps);
+      return { compound, median: median(laps)!, count: laps.length };
+    }),
+    longest,
+  };
+}
 
 export function seasonStrategy(rounds: { round: number; label: string; strategy: StrategyDigest | null }[]): SeasonStrategy {
   return {
@@ -122,6 +149,7 @@ export function seasonStrategy(rounds: { round: number; label: string; strategy:
           winner: winner && winner.stints.length ? { code: winner.code, strategy: strategyText(winner.stints) } : null,
           common: top ? { strategy: top[0], count: top[1], of: finishers.length } : null,
           stops: median(finishers.map((driver) => stopsOf(driver.stints))),
+          ...stintLengthsOf(strategy),
           usedSets: { count: strategy.drivers.flatMap((driver) => driver.stints).filter((stint) => stint.ageAtStart).length, of: strategy.drivers.flatMap((driver) => driver.stints).length },
         },
       ];

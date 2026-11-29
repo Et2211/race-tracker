@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { RaceStrategy } from "@/lib/season/strategy";
+import { compoundName } from "@/lib/driver/tyres";
 import { seasonHref } from "@/lib/season/views";
 import { AnalysisSection } from "@/components/molecules/analysis-section";
 import { CompoundLegend } from "@/components/molecules/compound-legend";
@@ -19,6 +20,7 @@ export function RaceStrategyView({ race, year }: { race: RaceStrategy; year: num
         <>
           {race.winner ? <>The winner, {race.winner.code}, ran {race.winner.strategy}. </> : null}
           {race.common ? <>The most common strategy was {race.common.strategy} ({race.common.count} of {race.common.of} finishers). </> : null}
+          {race.longest ? <>The longest stint was {race.longest.code}&apos;s, {race.longest.laps} laps{race.longest.compound ? ` on ${compoundName(race.longest.compound).toLowerCase()}` : ""}. </> : null}
           Finishing order from the top{redFlag ? <>; a red line marks tyres fitted under the red flag, which isn&apos;t counted as a stop</> : null}; hatching marks a set that had already done laps (often in qualifying); point at a stint for its laps and the tyre&apos;s age.
         </>
       }
