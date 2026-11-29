@@ -22,6 +22,7 @@ import { RacePanel } from "./race-panel";
 import { ReplayToolbar } from "./replay-toolbar";
 import { StatusPills } from "./status-pills";
 import { TrackMapPanel } from "./track-map-panel";
+import { TyreStrategyButton } from "./tyre-strategy-button";
 
 const NO_LAPS: SessionMeta["laps"] = [];
 
@@ -112,7 +113,18 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
       timing={
         <>
           {snapshot.qualifying && <QualifyingPanel meta={meta} view={view} qualifying={snapshot.qualifying} time={snapshot.t} selected={selected} onSelect={select} prefix={prefix} />}
-          {snapshot.race && <RacePanel sessionName={meta.session.session_name} view={view} rows={snapshot.race} snapshot={snapshot} selected={selected} onSelect={select} />}
+          {snapshot.race && (
+            <RacePanel
+              sessionName={meta.session.session_name}
+              view={view}
+              rows={snapshot.race}
+              snapshot={snapshot}
+              selected={selected}
+              onSelect={select}
+              // Stored races before tyres were kept have no stints; live ones fill in from the feed.
+              action={meta.stints !== undefined ? <TyreStrategyButton meta={meta} snapshot={snapshot} live={live} /> : null}
+            />
+          )}
         </>
       }
       focus={<DriverPanel meta={meta} view={view} selected={selected} time={slowTime} live={live} telemetry={telemetry} version={version} />}

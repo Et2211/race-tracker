@@ -60,6 +60,26 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
   await expect(page.getByText("Track clear").first()).toBeVisible();
 });
 
+test("a race replay's tyre strategy follows the playhead", async ({ page }) => {
+  // Norris pitted from mediums to hards at the end of lap 15, leaving the lane at 13:30:20.8.
+  const norrisStints = async (time: string) => {
+    await page.goto(`/session/11369?t=${time}`);
+    await loaded(page);
+    await page.getByRole("button", { name: "Tyre strategy" }).click();
+    const dialog = page.getByRole("dialog", { name: "Tyre strategy" });
+    await expect(dialog.getByRole("region", { name: "Tyre strategy chart" })).toBeVisible();
+    await dialog.getByText("Every stint as a table").click();
+    return dialog.getByRole("row", { name: /^NOR / });
+  };
+  await expect(await norrisStints("2026-09-13T13:29:30Z")).not.toContainText("Hards");
+  const after = await norrisStints("2026-09-13T13:30:30Z");
+  await expect(after).toContainText("Mediums 1–15 · Hards 16–");
+  const results = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  await page.getByRole("dialog").getByRole("link", { name: "The race in detail →" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/1$/);
+});
+
 test("qualifying replay jumps to phases and shows the red flag", async ({ page }) => {
   await page.goto("/session/11408");
   await expect(page.getByRole("heading", { name: "São Paulo Grand Prix" })).toBeVisible();
