@@ -384,6 +384,7 @@ test("the season page's tabs show one analysis at a time, each with its own addr
     ["Racecraft", /view=racecraft$/, "Racecraft"],
     ["Qualifying vs race", /view=qualifying$/, "Qualifying against the race"],
     ["Tyres", /view=tyres$/, "Tyres"],
+    ["Tyre wear", /view=wear$/, "Tyre wear"],
     ["Pit stops", /view=pits$/, "Pit stops"],
     ["Stewards", /view=stewards$/, "Stewards' record"],
     ["Car pace", /\/season\/2026$/, "Car pace"],
