@@ -60,19 +60,20 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
   await expect(page.getByText("Track clear").first()).toBeVisible();
 });
 
-test("a race replay's tyre strategy follows the playhead", async ({ page }) => {
+test("a race replay's tyres, on the leaderboard and in the strategy, follow the playhead", async ({ page }) => {
   // Norris pitted from mediums to hards at the end of lap 15, leaving the lane at 13:30:20.8.
-  const norrisStints = async (time: string) => {
+  const norrisStints = async (time: string, tyre: string) => {
     await page.goto(`/session/11369?t=${time}`);
     await loaded(page);
+    await expect(page.getByRole("region", { name: "Race order and splits" }).getByRole("row", { name: /NOR/ })).toContainText(tyre);
     await page.getByRole("button", { name: "Tyre strategy" }).click();
     const dialog = page.getByRole("dialog", { name: "Tyre strategy" });
     await expect(dialog.getByRole("region", { name: "Tyre strategy chart" })).toBeVisible();
     await dialog.getByText("Every stint as a table").click();
     return dialog.getByRole("row", { name: /^NOR / });
   };
-  await expect(await norrisStints("2026-09-13T13:29:30Z")).not.toContainText("Hards");
-  const after = await norrisStints("2026-09-13T13:30:30Z");
+  await expect(await norrisStints("2026-09-13T13:29:30Z", "Mediums, 14 laps old")).not.toContainText("Hards");
+  const after = await norrisStints("2026-09-13T13:30:30Z", "Hards, 0 laps old");
   await expect(after).toContainText("Mediums 1–15 · Hards 16–");
   const results = await new AxeBuilder({ page }).include("dialog").analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
