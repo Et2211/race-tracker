@@ -56,7 +56,8 @@ export function nearestLine<T extends Pick<PaceSeries, "gaps">>(lines: T[], posi
 
 /**
  * Where each chosen line's name goes, at the right of the chart: level with its last value, then
- * nudged down so no two are closer than `spacing`. In order, top first.
+ * nudged down so no two are closer than `spacing`, and back up from `bottom` if that pushes the
+ * last past it (many lines chosen). In order, top first.
  */
 export function endLabels<T extends Pick<PaceSeries, "gaps">>(lines: T[], yForGap: (gap: number) => number, bottom: number, spacing: number): { line: T; y: number }[] {
   const ends = lines
@@ -66,5 +67,9 @@ export function endLabels<T extends Pick<PaceSeries, "gaps">>(lines: T[], yForGa
     })
     .sort((first, second) => first.y - second.y);
   for (let index = 1; index < ends.length; index++) if (ends[index].y - ends[index - 1].y < spacing) ends[index].y = ends[index - 1].y + spacing;
+  if (ends.length && ends[ends.length - 1].y > bottom) {
+    ends[ends.length - 1].y = bottom;
+    for (let index = ends.length - 2; index >= 0; index--) if (ends[index + 1].y - ends[index].y < spacing) ends[index].y = ends[index + 1].y - spacing;
+  }
   return ends;
 }

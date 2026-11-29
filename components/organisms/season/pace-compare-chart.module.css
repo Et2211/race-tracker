@@ -1,2 +1,4 @@
 /* Readable width, scrolling sideways on a phone. */
 .canvas { min-width: 720px; }
+/* A long tooltip list in two columns. */
+.columns { columns: 2; column-gap: 18px; min-width: 260px; }

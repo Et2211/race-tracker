@@ -18,6 +18,8 @@ const TOP = 14;
 const BOTTOM = 360;
 /** How close (screen pixels) the pointer must be to a grey line to name it. */
 const REACH_PX = 8;
+/** More rows than this go in two columns. */
+const LONG_LIST = 11;
 
 const gapText = (gap: number | null) => (gap === null ? "no time" : gap === 0 ? "fastest" : gapPct(gap));
 
@@ -74,13 +76,16 @@ export function PaceCompareChart({ chosen, others, rounds, ceiling, label }: { c
       </svg>
       {hover !== null && listed.length > 0 && (
         <ChartTooltip left={tooltipLeft(xForRound(hover.round), WIDTH, 14)} title={<>R{rounds[hover.round].round} · {rounds[hover.round].label}</>}>
-          {listed.map((line) => (
-            <TooltipRow key={line.id}>
-              <TeamBar colour={line.colour} height={12} width={3} />
-              <span>{line.short ?? line.label}</span>
-              <span className="num" style={{ marginLeft: "auto", paddingLeft: 12 }}>{gapText(line.gaps[hover.round])}</span>
-            </TooltipRow>
-          ))}
+          {/* A long list (many chosen) in two columns, so it stays within the chart. */}
+          <div className={listed.length > LONG_LIST ? styles.columns : undefined}>
+            {listed.map((line) => (
+              <TooltipRow key={line.id}>
+                <TeamBar colour={line.colour} height={12} width={3} />
+                <span>{line.short ?? line.label}</span>
+                <span className="num" style={{ marginLeft: "auto", paddingLeft: 12 }}>{gapText(line.gaps[hover.round])}</span>
+              </TooltipRow>
+            ))}
+          </div>
         </ChartTooltip>
       )}
     </ChartFrame>

@@ -393,8 +393,17 @@ test("the season page shows car pace for every team, has no detectable accessibi
   await toggles.getByRole("button", { name: firstTeam }).click();
   await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "false");
   await expect(compareChart).not.toHaveAccessibleName(new RegExp(`for ${firstTeam}`));
+  // Choosing never moves the chart: the line saying how many are shown is always there.
+  const chartTop = async () => (await page.getByRole("region", { name: "Compare teams chart" }).boundingBox())!.y;
+  const top = await chartTop();
   await toggles.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByText("Pick teams above to compare them.")).toBeVisible();
+  expect(await chartTop()).toBe(top);
+  await toggles.getByRole("button", { name: "Select all" }).click();
+  await expect(toggles.locator("button[aria-pressed='false']")).toHaveCount(0);
+  await expect(toggles.getByRole("button", { name: "Select all" })).toBeDisabled();
+  await expect(page.getByText(/^(\d+) of \1 teams shown$/)).toBeVisible();
+  expect(await chartTop()).toBe(top);
   await toggles.getByRole("button", { name: "Reset" }).click();
   await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "true");
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
