@@ -95,6 +95,21 @@ describe("tyre changes under a red flag", () => {
     expect(stopsOf(stints)).toBe(3);
   });
 
+  it("also finds the stop when the stint starts the lap after the pit row's lap", () => {
+    const driver = [{ driver_number: 1, name_acronym: "AAA", full_name: "A", first_name: null, last_name: null, team_name: "T", team_colour: "123456" }];
+    const result = [{ driver_number: 1, position: 1, dnf: false, dns: false, dsq: false, number_of_laps: 50, duration: null, gap_to_leader: null }];
+    const digest = strategyDigest(
+      { session_key: 1 },
+      driver,
+      result,
+      [{ driver_number: 1, stint_number: 1, lap_start: 1, lap_end: 20, compound: "MEDIUM", tyre_age_at_start: 0 }, { driver_number: 1, stint_number: 2, lap_start: 21, lap_end: 50, compound: "HARD", tyre_age_at_start: 0 }],
+      // In on lap 20 under the red flag, out half an hour later.
+      [{ driver_number: 1, lap_number: 20, date: "2026-06-07T15:10:00Z", lane_duration: 1800 }],
+      [{ date: "2026-06-07T14:39:00Z", message: "RED FLAG - RACE SUSPENDED" } as never],
+    );
+    expect(digest.drivers[0].stints[1].redFlag).toBe(true);
+  });
+
   it("doesn't mark a normal stop shortly before a red flag", () => {
     const driver = [{ driver_number: 1, name_acronym: "AAA", full_name: "A", first_name: null, last_name: null, team_name: "T", team_colour: "123456" }];
     const result = [{ driver_number: 1, position: 1, dnf: false, dns: false, dsq: false, number_of_laps: 50, duration: null, gap_to_leader: null }];
