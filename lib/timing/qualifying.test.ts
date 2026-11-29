@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Lap, RaceControl, SessionResult } from "@/lib/openf1/types";
-import { buildQualifying, deletedLaps } from "@/lib/timing/qualifying";
+import { buildQualifying, deletedLaps, goingThrough } from "@/lib/timing/qualifying";
 
 const read = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/openf1", file), "utf8")) as T;
 
@@ -33,13 +33,42 @@ describe.each(["2026-madrid-qualifying", "2026-sao-paulo-qualifying"])("qualifyi
     expect(deletedLaps(rc).length).toBe(messages - reinstated);
   });
 
-  it("draws the elimination line where the next phase's field ends", () => {
-    const q2 = phases.find((phase) => phase.phase === 2)!;
-    const q3 = phases.find((phase) => phase.phase === 3)!;
-    const q2Field = new Set([...q2.rows.map((row) => row.driver), ...q2.noTime]);
-    const q3Field = new Set([...q3.rows.map((row) => row.driver), ...q3.noTime]);
-    expect(phases.find((phase) => phase.phase === 1)!.cutAfter).toBe(q2Field.size);
-    expect(q2.cutAfter).toBe(q3Field.size);
-    expect(q3.cutAfter).toBeNull();
+  it("draws the elimination line where the official result splits the phases (São Paulo: VER through to Q2 but no time there)", () => {
+    const [q1, q2, q3] = [1, 2, 3].map((number) => phases.find((phase) => phase.phase === number)!);
+    expect([q1.cutAfter, q2.cutAfter, q3.cutAfter]).toEqual([16, 10, null]);
+    const officialTop = (count: number) => new Set(result.filter((entry) => typeof entry.position === "number" && entry.position <= count).map((entry) => entry.driver_number));
+    const above = (phase: typeof q1) => new Set(phase.rows.slice(0, phase.cutAfter!).map((row) => row.driver));
+    expect(above(q1)).toEqual(officialTop(16));
+    expect(above(q2)).toEqual(officialTop(10));
+  });
+
+  it("draws the line while a phase runs, once enough drivers have a time to have one below it", () => {
+    // The last start of Q1 (São Paulo's was stopped two minutes in and restarted later).
+    const q1Start = Date.parse(rc.findLast((message) => message.message === "SESSION STARTED" && message.qualifying_phase === 1)!.date);
+    const q1End = Date.parse(rc.find((message) => message.message === "SESSION FINISHED" && message.qualifying_phase === 1)!.date);
+    const lapEnd = (lap: Lap) => Date.parse(lap.date_start!) + (lap.lap_duration ?? 0) * 1000;
+    const timedBy = (time: number) => {
+      const sofar = buildQualifying(laps.filter((lap) => lap.date_start && lapEnd(lap) <= time), rc.filter((message) => Date.parse(message.date) <= time), { entrants: 22, time });
+      return sofar.phases[0];
+    };
+    // Early on, fewer than 16 timed: no line yet. By the end of Q1: under P16, before Q2 has begun.
+    const early = timedBy(q1Start + 4 * 60_000);
+    expect(early.rows.length).toBeLessThan(16);
+    expect(early.cutAfter).toBeNull();
+    const late = timedBy(q1End);
+    expect(late.rows.length).toBeGreaterThanOrEqual(16);
+    expect(late.cutAfter).toBe(16);
+    // At the flag, laps begun before it still count: decided three minutes on.
+    expect([early.decided, late.decided, timedBy(q1End + 3 * 60_000).decided]).toEqual([false, false, true]);
+    expect(phases.every((phase) => phase.decided)).toBe(true);
+  });
+});
+
+describe("places going through each phase", () => {
+  it("are ten into Q3, and half the rest out of Q1", () => {
+    expect([goingThrough(1, 22), goingThrough(2, 22), goingThrough(3, 22)]).toEqual([16, 10, null]);
+    expect(goingThrough(1, 20)).toBe(15);
+    expect(goingThrough(1, 24)).toBe(17);
+    expect(goingThrough(1, 10)).toBeNull();
   });
 });

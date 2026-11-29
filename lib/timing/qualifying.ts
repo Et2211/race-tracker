@@ -18,8 +18,13 @@ export type QualifyingPhase = {
   rows: QualifyingRow[];
   /** Drivers with no valid timed lap in this phase. */
   noTime: number[];
-  /** Rows after this position are eliminated. Null when nobody is (final phase, or unknown). */
+  /**
+   * Rows after this position are eliminated (or, while the phase runs, in the drop zone). Null when
+   * nobody is: the final phase, practice, or fewer timed laps than places going through.
+   */
   cutAfter: number | null;
+  /** True once the phase's result stands: the next phase has started, or laps begun before the flag have had time to finish. */
+  decided: boolean;
 };
 
 export type IdealLap = { total: number; sectors: { time: number; driver: number }[] };
@@ -85,6 +90,30 @@ const isTimed = (lap: Lap): lap is TimedLap =>
   lap.duration_sector_2 !== null &&
   lap.duration_sector_3 !== null;
 
+/** A lap begun just before the chequered flag still counts; none takes longer than this to finish. */
+const LAST_LAPS_MS = 3 * 60_000;
+
+/** When each phase ended: the first "SESSION FINISHED" carrying that qualifying_phase. */
+function phaseEnds(raceControl: RaceControl[]): Partial<Record<Phase, number>> {
+  const ends: Partial<Record<Phase, number>> = {};
+  for (const row of raceControl) {
+    const phase = row.qualifying_phase;
+    if (row.message !== "SESSION FINISHED" || (phase !== 1 && phase !== 2 && phase !== 3) || ends[phase] !== undefined) continue;
+    ends[phase] = Date.parse(row.date);
+  }
+  return ends;
+}
+
+/**
+ * How many cars go through from a phase, by the format since 2006: ten reach Q3, and Q1 knocks out
+ * half of the rest (22 cars: 6 out, 16 through; 20 cars: 5 and 15; 24 cars: 7 and 17). Null from Q3,
+ * and when the field is too small to knock anyone out.
+ */
+export function goingThrough(phase: Phase, entrants: number): number | null {
+  if (phase === 3 || entrants <= 10) return null;
+  return phase === 2 ? 10 : entrants - Math.floor((entrants - 10) / 2);
+}
+
 function phaseOf(time: number, starts: Partial<Record<Phase, number>>): Phase | null {
   let phase: Phase | null = null;
   for (const candidate of [1, 2, 3] as const) if (starts[candidate] !== undefined && time >= starts[candidate]!) phase = candidate;
@@ -93,9 +122,11 @@ function phaseOf(time: number, starts: Partial<Record<Phase, number>>): Phase | 
 
 /**
  * Best laps per driver in each qualifying phase. `singlePhaseFrom` treats the whole session as one
- * phase starting then: practice, which has no phases or eliminations.
+ * phase starting then: practice, which has no phases or eliminations. `entrants` is the size of the
+ * field (the session's drivers), which sets the cut before everyone has been out. `time` is the
+ * moment shown (a replay's or live), for whether a phase just flagged is decided yet; by default, after the session.
  */
-export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singlePhaseFrom }: { singlePhaseFrom?: number } = {}): { phases: QualifyingPhase[]; ideal: IdealLap | null } {
+export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singlePhaseFrom, entrants = 0, time = Infinity }: { singlePhaseFrom?: number; entrants?: number; time?: number } = {}): { phases: QualifyingPhase[]; ideal: IdealLap | null } {
   const starts: Partial<Record<Phase, number>> = singlePhaseFrom !== undefined ? { 1: singlePhaseFrom } : phaseStarts(raceControl);
   const deleted = deletedLaps(raceControl);
   const valid = laps.filter(isTimed).filter((lap) => !lap.is_pit_out_lap && !isDeleted(lap, deleted));
@@ -112,6 +143,8 @@ export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singl
     });
     personal.set(lap.driver_number, pb);
   }
+
+  const ends = singlePhaseFrom !== undefined ? {} : phaseEnds(raceControl);
 
   // Everyone who left the pits in a phase took part in it, timed lap or not.
   const participants: Record<Phase, Set<number>> = { 1: new Set(), 2: new Set(), 3: new Set() };
@@ -140,13 +173,16 @@ export function buildQualifying(laps: Lap[], raceControl: RaceControl[], { singl
         const marks = sectors.map((time, index): Mark => (time === fastest[index] ? "purple" : time === pb[index] ? "green" : null)) as [Mark, Mark, Mark];
         return { driver: lap.driver_number, position: index + 1, lap: lap.lap_duration, sectors, marks, gap: lap.lap_duration - ordered[0].lap_duration };
       });
-      const next = phase === 3 ? null : participants[(phase + 1) as Phase];
-      const advancing = next && next.size > 0 ? next.size : null;
+      const ended = ends[phase];
+      const decided = (phase < 3 && starts[(phase + 1) as Phase] !== undefined) || (ended !== undefined && time >= ended + LAST_LAPS_MS);
+      // The cut from the format, drawn once enough drivers have a time to have one below it.
+      const advancing = singlePhaseFrom !== undefined ? null : goingThrough(phase, Math.max(entrants, participants[1].size));
       return {
         phase,
         rows,
         noTime: [...participants[phase]].filter((driver) => !best.has(driver)).sort((first, second) => first - second),
-        cutAfter: advancing !== null && advancing < participants[phase].size ? advancing : null,
+        cutAfter: advancing !== null && rows.length >= advancing ? advancing : null,
+        decided,
       };
     });
 

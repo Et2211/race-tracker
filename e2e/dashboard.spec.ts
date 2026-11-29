@@ -141,6 +141,20 @@ test("qualifying replay jumps to phases and shows the red flag", async ({ page }
   await expect(page.getByRole("checkbox", { name: "Skip breaks" })).toBeChecked();
 });
 
+test("qualifying marks the drop zone while a phase runs, and the eliminated once it's decided", async ({ page }) => {
+  // Madrid, 15 minutes into Q1: 16 go through, so the line is under P16.
+  await page.goto("/session/11365?t=2026-09-12T14:15:00Z");
+  const table = page.getByRole("region", { name: "Qualifying sector times, Q1" });
+  await expect(table.locator("tr.cut")).toHaveCount(1);
+  await expect(table.locator("tr.cut td").first()).toHaveText("16");
+  await expect(page.getByText("Below the dashed line: in the drop zone, out if the phase ended now")).toBeVisible();
+  // In Q2: ten go through; Q1 is decided.
+  await page.goto("/session/11365?t=2026-09-12T14:36:00Z");
+  await expect(page.getByRole("region", { name: "Qualifying sector times, Q2" }).locator("tr.cut td").first()).toHaveText("10");
+  await page.getByRole("group", { name: "Qualifying phase" }).getByRole("button", { name: "Q1" }).click();
+  await expect(page.getByText("Drivers below the dashed line are eliminated")).toBeVisible();
+});
+
 test("the dashboard has no detectable accessibility violations", async ({ page }) => {
   await page.goto("/session/11412?t=2026-11-08T17:28:05Z");
   await loaded(page);

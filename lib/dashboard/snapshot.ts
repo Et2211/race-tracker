@@ -197,7 +197,7 @@ function qualifyingView(meta: SessionMeta, time: number): QualifyingView | null 
     const laps = meta.laps.filter((lap) => lapEnd(lap) <= time);
     const rc = meta.raceControl.filter((message) => Date.parse(message.date) <= time);
     // Practice: one table of best laps over the whole session.
-    const { phases, ideal } = buildQualifying(laps, rc, meta.kind === "practice" ? { singlePhaseFrom: runningStart(meta) } : {});
+    const { phases, ideal } = buildQualifying(laps, rc, meta.kind === "practice" ? { singlePhaseFrom: runningStart(meta) } : { entrants: meta.drivers.length, time });
     return { sessionName: meta.session.session_name, phases, ideal, current: phases.at(-1)?.phase ?? null, final: false };
   }
   if (meta.qualifying) {
