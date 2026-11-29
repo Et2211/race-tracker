@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Driver, SessionResult, Stint } from "@/lib/openf1/types";
 import { fixture } from "@/test/fixtures";
-import { seasonStrategy, stopsOf, strategyDigest, strategyText } from "./strategy";
+import { completeStints, seasonStrategy, stopsOf, strategyDigest, strategyText } from "./strategy";
+import { stintLengthsText, stintLengthsTitle } from "./strategy-words";
 
 const digestOf = (slug: string) =>
   strategyDigest(fixture<{ session_key: number }>(slug, "session"), fixture<Driver[]>(slug, "drivers"), fixture<SessionResult[]>(slug, "session_result"), fixture<Stint[]>(slug, "stints"));
@@ -46,6 +47,11 @@ describe("strategies through a season", () => {
     expect(madrid.common!.count).toBeGreaterThan(0);
     expect(madrid.common!.count).toBeLessThanOrEqual(madrid.common!.of);
     expect(madrid.stops).toBeGreaterThanOrEqual(1);
+    // Norris: mediums for 15 laps, hards for 42. Every compound has a typical stint, and the longest is a full hard stint.
+    expect(madrid.stintLengths.map((entry) => entry.compound)).toEqual(["SOFT", "MEDIUM", "HARD"].filter((compound) => madrid.stintLengths.some((entry) => entry.compound === compound)));
+    expect(madrid.longest!.compound).toBe("HARD");
+    expect(madrid.longest!.laps).toBeGreaterThanOrEqual(42);
+    expect(stintLengthsText(madrid.stintLengths)).toMatch(/^([SMH] \d+)( · [SMH] \d+)*$/);
     expect(madrid.usedSets.of).toBe(madrid.strategy.drivers.flatMap((driver) => driver.stints).length);
     expect(madrid.usedSets.count).toBe(madrid.strategy.drivers.flatMap((driver) => driver.stints).filter((stint) => (stint.ageAtStart ?? 0) > 0).length);
   });
@@ -101,6 +107,18 @@ describe("tyre changes under a red flag", () => {
       [{ date: "2026-06-07T14:35:07Z", message: "RED FLAG - RACE SUSPENDED" } as never],
     );
     expect(digest.drivers[0].stints[1].redFlag).toBe(false);
+  });
+});
+
+describe("complete stints", () => {
+  it("leave out a non-finisher's last stint, cut short when they stopped", () => {
+    const digest = digestOf("2026-madrid-race");
+    const retired = digest.drivers.find((driver) => driver.status === "retired" && driver.stints.length)!;
+    const mine = completeStints(digest).filter((stint) => stint.code === retired.code);
+    expect(mine).toHaveLength(retired.stints.length - 1);
+    expect(stintLengthsText([])).toBe("–");
+    expect(stintLengthsText([{ compound: "MEDIUM", median: 14.5, count: 2 }, { compound: "HARD", median: 38, count: 9 }])).toBe("M 14 · H 38");
+    expect(stintLengthsTitle([{ compound: "SOFT", median: 1, count: 1 }], (compound) => compound.toLowerCase())).toBe("soft: 1 laps typically, of 1 stint");
   });
 });
 

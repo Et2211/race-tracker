@@ -13,7 +13,7 @@ export function TyresSection({ data, year }: { data: SeasonData; year: number })
         <>
           How each race was run on tyres: the winner&apos;s strategy, the strategy most finishers used, and how many stops they typically made. Strategies are the
           compounds in order (S soft, M medium, H hard, I intermediate, W wet; a &quot;/&quot; marks tyres changed under a red flag, which isn&apos;t counted as a
-          stop), and how many stints started on a used set: tyres that had already done laps, mostly in qualifying. Open a race for every driver&apos;s stints, lap by
+          stop), the typical stint on each compound in laps, and how many stints started on a used set: tyres that had already done laps, mostly in qualifying. Open a race for every driver&apos;s stints, lap by
           lap.
         </>
       }
