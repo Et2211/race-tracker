@@ -406,6 +406,11 @@ test("the season page shows car pace for every team, has no detectable accessibi
   expect(await chartTop()).toBe(top);
   await toggles.getByRole("button", { name: "Reset" }).click();
   await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "true");
+  // Driver pace below: the fastest four drivers compared to start with. (Two recorded rounds: too few to rank anyone.)
+  await expect(page.getByRole("heading", { level: 2, name: "Driver pace" })).toBeVisible();
+  const driverToggles = page.getByRole("group", { name: "Drivers to compare" });
+  await expect(driverToggles.locator("button[aria-pressed='true']")).toHaveCount(4);
+  await expect(page.getByText(/Not ranked, fewer than 3 qualifying times: .*Lando Norris \(2\)/)).toBeVisible();
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
   const first = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();
@@ -433,7 +438,7 @@ test("the season page shows car pace for every team, has no detectable accessibi
 test("the season page's tabs show one analysis at a time, each with its own address, and keep it across years", async ({ page }) => {
   await page.goto("/season/2026");
   const tabs = page.getByRole("navigation", { name: "Season analysis" });
-  await expect(tabs.getByRole("link", { name: "Car pace" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Pace", exact: true })).toHaveAttribute("aria-current", "page");
   const views: [string, RegExp, string][] = [
     ["Teammates", /view=teammates$/, "Teammate head-to-head"],
     ["Racecraft", /view=racecraft$/, "Racecraft"],
@@ -443,13 +448,15 @@ test("the season page's tabs show one analysis at a time, each with its own addr
     ["Undercuts", /view=undercuts$/, "Undercuts and overcuts"],
     ["Pit stops", /view=pits$/, "Pit stops"],
     ["Stewards", /view=stewards$/, "Stewards' record"],
-    ["Car pace", /\/season\/2026$/, "Car pace"],
+    ["Pace", /\/season\/2026$/, "Car pace"],
   ];
+  // Pace has two sections, car pace then driver pace; every other tab has one.
+  const sections = (tab: string) => (tab === "Pace" ? 2 : 1);
   for (const [tab, address, heading] of views) {
     await tabs.getByRole("link", { name: tab }).click();
     await expect(page).toHaveURL(address);
     await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1); // one analysis at a time
+    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(sections(tab)); // one analysis at a time
     await expect(tabs.getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((violation) => `${tab} ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
@@ -557,6 +564,10 @@ test("a driver's and a team's season pages, reached from the season tables", asy
   await expect(madrid).toContainText("P1");
   await expect(madrid).toContainText("P3");
   await expect(page.getByRole("heading", { level: 3, name: "McLaren: NOR and PIA" })).toBeVisible();
+  // Their qualifying pace over the field's, their teammate dashed.
+  await expect(page.getByRole("heading", { level: 2, name: "Qualifying pace" })).toBeVisible();
+  await expect(page.getByText("their teammate, Oscar Piastri, dashed")).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Lando Norris: gap to the fastest car/ })).toBeVisible();
   let results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((violation) => `driver ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
   // The team, from the driver's page.
@@ -564,6 +575,7 @@ test("a driver's and a team's season pages, reached from the season tables", asy
   await expect(page).toHaveURL(/\/season\/2026\/team\/mclaren$/);
   await expect(page.getByRole("heading", { level: 1, name: "McLaren" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Oscar Piastri/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^McLaren: gap to the fastest car/ })).toBeVisible();
   results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((violation) => `team ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
   // Back to the analysis.

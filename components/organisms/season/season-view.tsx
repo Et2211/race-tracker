@@ -1,6 +1,7 @@
 import type { SeasonData } from "@/lib/season/data";
 import type { SeasonView as View } from "@/lib/season/views";
 import { CarPaceSection } from "./car-pace-section";
+import { DriverPaceSection } from "./driver-pace-section";
 import { PitStopsSection } from "./pit-stops-section";
 import { TyresSection } from "./tyres-section";
 import { TyreWearSection } from "./tyre-wear-section";
@@ -30,6 +31,11 @@ export function SeasonView({ view, data, year }: { view: View; data: SeasonData;
     case "stewards":
       return <StewardsSection data={data} year={year} />;
     default:
-      return <CarPaceSection data={data} year={year} />;
+      return (
+        <>
+          <CarPaceSection data={data} year={year} />
+          <DriverPaceSection data={data} year={year} />
+        </>
+      );
   }
 }

@@ -22,7 +22,7 @@ const REACH_PX = 8;
  * round under the pointer read out below. Pointing at one of the grey lines draws it in its colour
  * and names it.
  */
-export function PaceChart({ series: team, others, rounds, ceiling, frame }: { series: PaceSeries; others: PaceSeries[]; rounds: PaceRound[]; ceiling: number; frame: Frame }) {
+export function PaceChart({ series: team, others, companion, rounds, ceiling, frame }: { series: PaceSeries; others: PaceSeries[]; /** One of `others` drawn in its colour, dashed (a driver's teammate). */ companion?: PaceSeries; rounds: PaceRound[]; ceiling: number; frame: Frame }) {
   const [hover, setHover] = useState<{ round: number; near: PaceSeries | null } | null>(null);
   const pointer = useChartPointer(hover !== null, () => setHover(null));
   const { w: WIDTH, h: HEIGHT, left: LEFT, right: RIGHT, top: TOP, bottom: BOTTOM } = frame;
@@ -74,6 +74,11 @@ export function PaceChart({ series: team, others, rounds, ceiling, frame }: { se
           <g fill="none" stroke="#3b4252" strokeWidth={1} strokeLinejoin="round">
             {others.flatMap((other) => lineSegments(other.gaps, xForRound, yForGap).map((pts, index) => <polyline key={`${other.id}-${index}`} points={pts} />))}
           </g>
+          {companion && (
+            <g fill="none" stroke={companion.colour} strokeWidth={1.5} strokeDasharray="6 4" strokeLinejoin="round">
+              {lineSegments(companion.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
+            </g>
+          )}
           <g fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round">
             {lineSegments(team.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
           </g>
