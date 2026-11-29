@@ -43,6 +43,8 @@ export function PaceCompareChart({ chosen, others, rounds, ceiling, label }: { c
     setHover({ round: Math.round(position), near: nearestLine(chosen, position, pointerY, yForGap, reach) ? null : nearestLine(others, position, pointerY, yForGap, reach) });
   };
   const drawn = hover?.near ? [...chosen, hover.near] : chosen;
+  // End labels 15 apart, closer (and smaller) when there are too many to fit between the top and bottom.
+  const labelSpacing = Math.min(15, (BOTTOM - TOP) / Math.max(1, drawn.length - 1));
   const listed = hover === null ? [] : [...drawn].sort((first, second) => (first.gaps[hover.round] ?? Infinity) - (second.gaps[hover.round] ?? Infinity));
 
   return (
@@ -67,8 +69,8 @@ export function PaceCompareChart({ chosen, others, rounds, ceiling, label }: { c
             {hover !== null && line.gaps[hover.round] !== null && <circle cx={xForRound(hover.round)} cy={yForGap(line.gaps[hover.round]!)} r={4.5} fill={line.colour} stroke="var(--panel)" strokeWidth={2} strokeDasharray="none" />}
           </g>
         ))}
-        <g fontFamily="var(--cond)" fontWeight={700} fontSize={14} fill="var(--text)">
-          {endLabels(drawn, yForGap, BOTTOM, 15).map(({ line, y: labelY }) => (
+        <g fontFamily="var(--cond)" fontWeight={700} fontSize={Math.min(14, labelSpacing - 1)} fill="var(--text)">
+          {endLabels(drawn, yForGap, BOTTOM, labelSpacing).map(({ line, y: labelY }) => (
             <text key={line.id} x={RIGHT + 10} y={labelY + 5}>{line.short ?? line.label}</text>
           ))}
         </g>
