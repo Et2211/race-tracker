@@ -13,6 +13,7 @@ import { buildRaceTable, classificationDifferences, gapTrend, leaderLap } from "
 import { placeMarshalSector } from "@/lib/track/markers";
 import { fitOutline, mapPointAt, MAP_HEIGHT, MAP_WIDTH, stretchPath, type MapTransform } from "@/lib/track/map";
 import type { DriverInfo, FlagView, LogEntry, QualifyingView, Snapshot, TrackMapModel } from "./model";
+import { startPhase } from "./race-start";
 
 export function driverInfo(drivers: Driver[]): Record<number, DriverInfo> {
   return Object.fromEntries(
@@ -58,7 +59,13 @@ const lapEnd = (lap: Lap) => (lap.date_start && lap.lap_duration !== null ? Date
 
 function runningStart(meta: SessionMeta): number {
   const started = meta.raceControl.find((message) => message.message === "SESSION STARTED");
-  return started ? Date.parse(started.date) : meta.span.start;
+  if (started) return Date.parse(started.date);
+  // Live, until race control says so or the first lap begins, it hasn't started (the span's start is a guess).
+  if (meta.source === "live") {
+    const firstLap = meta.laps.find((row) => row.lap_number === 1 && row.date_start);
+    return firstLap ? Date.parse(firstLap.date_start!) : Infinity;
+  }
+  return meta.span.start;
 }
 
 function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex, group: FlagGroup, now: number, incidents: NamedIncident[]): FlagView {
@@ -283,6 +290,7 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
     time: formatClock(time),
     lap,
     beforeStart: isRace && time < start,
+    start: isRace ? startPhase({ raceControl: meta.raceControl, scheduled: Date.parse(meta.session.date_start), lightsOut: start, time, gmtOffset: meta.meeting.gmt_offset ?? meta.session.gmt_offset }) : null,
     totalLaps: view.totalLaps,
     flags: [...state.groups].sort((first, second) => second.since - first.since).map((flagGroup) => flagView(meta, view, telemetry, flagGroup, time, incidents)),
     safetyCar: state.safetyCar ? { kind: state.safetyCar.kind, ending: state.safetyCar.ending } : null,

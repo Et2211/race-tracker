@@ -1,6 +1,7 @@
 import type { SessionKind } from "@/lib/session/types";
 import type { JumpTarget } from "@/lib/replay/timeline";
-import { formatClock } from "@/lib/timing/format";
+import { formatClock, formatCountdown } from "@/lib/timing/format";
+import { startPhaseText, type StartPhase } from "./race-start";
 
 /** Jumping to a qualifying phase lands this long before its start, to see the pit exit open. */
 export const PHASE_LEAD_MS = 10_000;
@@ -14,8 +15,8 @@ export function currentTarget(targets: JumpTarget[], kind: SessionKind, time: nu
 }
 
 /** The race's lap pill: "Lap 12 / 57", "Lap 12" live (no total yet), or the grid before the start. */
-export function lapPillText({ beforeStart, lap, live, totalLaps }: { beforeStart: boolean; lap: number; live: boolean; totalLaps: number | null }): string {
-  if (beforeStart) return "Before the start · grid and formation lap";
+export function lapPillText({ beforeStart, start, time, lap, live, totalLaps }: { beforeStart: boolean; start: StartPhase | null; time: number; lap: number; live: boolean; totalLaps: number | null }): string {
+  if (beforeStart) return start ? startPhaseText(start, time, formatCountdown) : "Before the start · grid and formation lap";
   return live ? `Lap ${lap}` : `Lap ${lap} / ${totalLaps ?? "?"}`;
 }
 
