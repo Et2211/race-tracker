@@ -1,5 +1,7 @@
 import type { SeasonData } from "@/lib/season/data";
 import { AnalysisSection } from "@/components/molecules/analysis-section";
+import { driverOrder } from "@/lib/season/pace-series";
+import { DriverMeasureCompare } from "./driver-measure-compare";
 import { RacecraftTable } from "./racecraft-table";
 
 /** Each driver's opening laps and passes. */
@@ -23,6 +25,7 @@ export function RacecraftSection({ data, year }: { data: SeasonData; year: numbe
         </>
       }
     >
+      <DriverMeasureCompare drivers={data.drivers} rounds={data.pace.rounds} measures={["passes"]} {...driverOrder(data.driverPace.drivers)} label="Net passes through the season" note={<>Passes on track made minus lost, added up race by race: the table&apos;s Net. A running total starts at a driver&apos;s first race and stops at their last, flat through any round they missed; it breaks at a round with nothing stored.</>} />
       <RacecraftTable racecraft={data.racecraft} year={year} />
     </AnalysisSection>
   );

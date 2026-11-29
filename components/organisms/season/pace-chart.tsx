@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ChartFrame } from "@/components/molecules/chart/chart-frame";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import { lineSegments, roundTicks, typicalGap, type PacePoint, type PaceRound } from "@/lib/season/car-pace";
-import { nearestLine, type PaceSeries } from "@/lib/season/pace-series";
+import type { PaceSeries } from "@/lib/season/pace-series";
+import { nearestLine } from "@/lib/season/round-series";
 import { Swatch } from "@/components/atoms/swatch";
 import styles from "./pace-chart.module.css";
 import { RoundResult } from "./round-result";
@@ -43,7 +44,7 @@ export function PaceChart({ series: team, others, companion, rounds, ceiling, fr
     setHover({ round: Math.round(position), near: onTeam ? null : nearestLine(others, position, pointerY, yForGap, REACH_PX * unitsPerPixel) });
   };
   const shown = hover?.near ?? team;
-  const hovered: PacePoint | null = hover === null ? null : { round: rounds[hover.round], gap: shown.gaps[hover.round], time: shown.times[hover.round] };
+  const hovered: PacePoint | null = hover === null ? null : { round: rounds[hover.round], gap: shown.values[hover.round], time: shown.times[hover.round] };
   const mark = frame.font / 2.5;
 
   return (
@@ -72,33 +73,33 @@ export function PaceChart({ series: team, others, companion, rounds, ceiling, fr
           </g>
           {/* Every other team, for context. */}
           <g fill="none" stroke="#3b4252" strokeWidth={1} strokeLinejoin="round">
-            {others.flatMap((other) => lineSegments(other.gaps, xForRound, yForGap).map((pts, index) => <polyline key={`${other.id}-${index}`} points={pts} />))}
+            {others.flatMap((other) => lineSegments(other.values, xForRound, yForGap).map((pts, index) => <polyline key={`${other.id}-${index}`} points={pts} />))}
           </g>
           {companion && (
             <g fill="none" stroke={companion.colour} strokeWidth={1.5} strokeDasharray="6 4" strokeLinejoin="round">
-              {lineSegments(companion.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
+              {lineSegments(companion.values, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
             </g>
           )}
           <g fill="none" stroke="var(--text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round">
-            {lineSegments(team.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
+            {lineSegments(team.values, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : null))}
           </g>
           {/* Lone points (a round between two gaps), and rounds off the scale, marked where they leave it. */}
-          {team.gaps.map((gap, index) => {
+          {team.values.map((gap, index) => {
             if (gap === null) return null;
-            const alone = (index === 0 || team.gaps[index - 1] === null) && (index === roundCount - 1 || team.gaps[index + 1] === null);
+            const alone = (index === 0 || team.values[index - 1] === null) && (index === roundCount - 1 || team.values[index + 1] === null);
             if (gap > ceiling) return <path key={index} d={`M${xForRound(index) - mark * 1.6} ${BOTTOM - 1} L${xForRound(index) + mark * 1.6} ${BOTTOM - 1} L${xForRound(index)} ${BOTTOM + mark * 2} Z`} fill="var(--text)" />;
             return alone ? <circle key={index} cx={xForRound(index)} cy={yForGap(gap)} r={mark} fill="var(--text)" /> : null;
           })}
           {/* The grey line pointed at, in its colour over the rest. */}
           {hover?.near && (
             <g fill="none" stroke={hover.near.colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round">
-              {lineSegments(hover.near.gaps, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : <circle key={index} cx={pts.split(",")[0]} cy={pts.split(",")[1]} r={mark} fill={hover.near!.colour} />))}
+              {lineSegments(hover.near.values, xForRound, yForGap).map((pts, index) => (pts.includes(" ") ? <polyline key={index} points={pts} /> : <circle key={index} cx={pts.split(",")[0]} cy={pts.split(",")[1]} r={mark} fill={hover.near!.colour} />))}
             </g>
           )}
           {hover !== null && (
             <>
               <line x1={xForRound(hover.round)} x2={xForRound(hover.round)} y1={TOP} y2={BOTTOM} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />
-              {shown.gaps[hover.round] !== null && <circle cx={xForRound(hover.round)} cy={yForGap(shown.gaps[hover.round]!)} r={4.5} fill={hover.near ? hover.near.colour : "var(--text)"} stroke="var(--panel)" strokeWidth={2} />}
+              {shown.values[hover.round] !== null && <circle cx={xForRound(hover.round)} cy={yForGap(shown.values[hover.round]!)} r={4.5} fill={hover.near ? hover.near.colour : "var(--text)"} stroke="var(--panel)" strokeWidth={2} />}
             </>
           )}
           <rect x={LEFT} y={TOP} width={RIGHT - LEFT} height={BOTTOM - TOP} fill="transparent" {...pointer.props(onMove)} />
