@@ -10,7 +10,7 @@ import styles from "./round-card.module.css";
 import { RoundTrack } from "./round-track";
 import { RoundAction } from "./round-action";
 
-/** One round of the season: number and dates, name and circuit, its outline, winner, sessions and main button. */
+/** One round of the season: number and dates, name and circuit, its outline, winner, sessions and buttons. */
 export function RoundCard({ meeting: meeting, isNext, now, year }: { meeting: HomeMeeting; isNext: boolean; now: number; year: number }) {
   return (
     <li className={cx(styles.round, meeting.cancelled && styles.cancelled, isNext && styles.next)}>
@@ -30,7 +30,7 @@ export function RoundCard({ meeting: meeting, isNext, now, year }: { meeting: Ho
             <ChipRow>
               {meeting.sessions.map((session) => <SessionChip key={session.sessionKey} session={session} state={sessionChipState(session, now)} />)}
             </ChipRow>
-            <RoundAction meeting={meeting} />
+            <RoundAction meeting={meeting} year={year} />
           </div>
         </>
       )}
