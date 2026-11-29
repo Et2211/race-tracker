@@ -386,6 +386,17 @@ test("the season page shows car pace for every team, has no detectable accessibi
   const named = page.locator("[data-team-chart]").first().getByRole("status").locator("strong");
   await expect(named).toBeVisible();
   await expect(named).not.toHaveText(firstTeam);
+  // Teams compared on one chart: the fastest three to start with, switched on and off by their buttons.
+  const toggles = page.getByRole("group", { name: "Teams to compare" });
+  const compareChart = page.getByRole("img", { name: /^Compare teams:/ });
+  await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "true");
+  await toggles.getByRole("button", { name: firstTeam }).click();
+  await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "false");
+  await expect(compareChart).not.toHaveAccessibleName(new RegExp(`for ${firstTeam}`));
+  await toggles.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByText("Pick teams above to compare them.")).toBeVisible();
+  await toggles.getByRole("button", { name: "Reset" }).click();
+  await expect(toggles.getByRole("button", { name: firstTeam })).toHaveAttribute("aria-pressed", "true");
   // Any team's chart opens near full size in a dialog, and closes with Escape or its button.
   const first = await page.locator("[data-team-chart] [data-team-name]").first().innerText();
   await page.getByRole("button", { name: `Show ${first} larger` }).click();

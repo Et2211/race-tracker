@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineYAt, nearestLine } from "./pace-series";
+import { endLabels, lineYAt, nearestLine } from "./pace-series";
 
 const yForGap = (gap: number) => gap * 100;
 
@@ -17,5 +17,12 @@ describe("finding the line under the pointer", () => {
     expect(nearestLine(lines, 0.5, 14, yForGap, 8)?.id).toBe("a");
     expect(nearestLine(lines, 0.5, 46, yForGap, 8)?.id).toBe("b");
     expect(nearestLine(lines, 0.5, 30, yForGap, 8)).toBeNull();
+  });
+});
+
+describe("names at the ends of the chosen lines", () => {
+  it("sits each level with its last value, nudged apart where they would overlap", () => {
+    const labels = endLabels([{ id: "b", gaps: [0.2, null] }, { id: "a", gaps: [0.1, 0.1] }, { id: "c", gaps: [0.5, 0.15] }], yForGap, 400, 14);
+    expect(labels.map((label) => [label.line.id, label.y])).toEqual([["a", 10], ["c", 24], ["b", 38]]);
   });
 });

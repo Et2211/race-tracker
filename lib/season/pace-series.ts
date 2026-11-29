@@ -16,6 +16,8 @@ export type PaceSeries = {
   fastest: number;
   /** Drawn dashed: the second of two lines in one colour (teammates). */
   dashed?: boolean;
+  /** A short name for the label at the line's end ("NOR"); the label when absent. */
+  short?: string;
 };
 
 export const teamSeries = (team: TeamPace): PaceSeries => ({ id: team.team, label: team.team, colour: team.colour, gaps: team.gaps, times: team.times, median: team.median, fastest: team.fastest });
@@ -50,4 +52,19 @@ export function nearestLine<T extends Pick<PaceSeries, "gaps">>(lines: T[], posi
     }
   }
   return best;
+}
+
+/**
+ * Where each chosen line's name goes, at the right of the chart: level with its last value, then
+ * nudged down so no two are closer than `spacing`. In order, top first.
+ */
+export function endLabels<T extends Pick<PaceSeries, "gaps">>(lines: T[], yForGap: (gap: number) => number, bottom: number, spacing: number): { line: T; y: number }[] {
+  const ends = lines
+    .map((line) => {
+      const last = line.gaps.findLastIndex((gap) => gap !== null);
+      return { line, y: last >= 0 ? yForGap(line.gaps[last]!) : bottom };
+    })
+    .sort((first, second) => first.y - second.y);
+  for (let index = 1; index < ends.length; index++) if (ends[index].y - ends[index - 1].y < spacing) ends[index].y = ends[index - 1].y + spacing;
+  return ends;
 }
