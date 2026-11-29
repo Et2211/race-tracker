@@ -91,6 +91,40 @@ test("a race replay counts down to the formation lap, then shows it until lights
   await expect(page.getByText("Formation lap", { exact: true })).toBeVisible();
 });
 
+test("a replay keeps the screen awake while it plays, and lets it sleep when paused", async ({ page }) => {
+  // A stand-in for the browser's wake lock that records what the page asks for.
+  await page.addInitScript(() => {
+    const record = { held: 0, requests: 0 };
+    (window as unknown as { wakeLocks: typeof record }).wakeLocks = record;
+    Object.defineProperty(navigator, "wakeLock", {
+      configurable: true,
+      value: {
+        request: async () => {
+          record.requests++;
+          record.held++;
+          const listeners: (() => void)[] = [];
+          return {
+            released: false,
+            addEventListener: (_type: string, listener: () => void) => listeners.push(listener),
+            release: async () => {
+              record.held--;
+              listeners.forEach((listener) => listener());
+            },
+          };
+        },
+      },
+    });
+  });
+  const held = () => page.evaluate(() => (window as unknown as { wakeLocks: { held: number } }).wakeLocks.held);
+  await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
+  await loaded(page);
+  expect(await held()).toBe(0);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(held).toBe(1);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect.poll(held).toBe(0);
+});
+
 test("qualifying replay jumps to phases and shows the red flag", async ({ page }) => {
   await page.goto("/session/11408");
   await expect(page.getByRole("heading", { name: "São Paulo Grand Prix" })).toBeVisible();
