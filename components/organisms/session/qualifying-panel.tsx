@@ -41,7 +41,7 @@ export function QualifyingPanel({ meta, view, qualifying, time, selected, onSele
         </div>
       )}
       {shown ? <QualifyingTable view={view} phase={shown} time={time} selected={selected} onSelect={onSelect} title={practice ? `${meta.session.session_name} best laps` : undefined} /> : <p className="note">No timed laps yet.</p>}
-      <CutLine eliminated={!!shown?.cutAfter} />
+      <CutLine cut={!shown?.cutAfter ? null : qualifying.final || shown.decided ? "decided" : "running"} />
       {qualifying.ideal && <IdealLap ideal={qualifying.ideal} view={view} />}
     </section>
   );
