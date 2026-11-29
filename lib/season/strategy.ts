@@ -47,17 +47,41 @@ function underRedFlag(pit: PitRow, redFlags: number[]): boolean {
   return redFlags.some((flag) => flag >= entered - RED_FLAG_LEAD_MS && flag <= left);
 }
 
+/** Times of every "RED FLAG" message. */
+export const redFlagTimes = (raceControl: RaceControl[]) => raceControl.filter((message) => /^RED FLAG\b/.test(message.message)).map((message) => Date.parse(message.date));
+
+/**
+ * One driver's stints from OpenF1's rows (sorted by stint number, each with a first lap), cut at
+ * `laps` (their last lap; null when not known). A stint OpenF1 leaves open runs to the next one's
+ * start, or to `laps`.
+ */
+export function driverStints(driver: number, laps: number | null, mine: Stint[], pits: PitRow[], redFlags: number[]): StrategyStint[] {
+  return mine
+    .map((stint, index) => {
+      const next = mine[index + 1];
+      const end = stint.lap_end ?? (next?.lap_start != null ? next.lap_start - 1 : (laps ?? stint.lap_start!));
+      const pit = index > 0 ? pitOfStint(driver, stint, pits) : undefined;
+      return { compound: stint.compound, from: stint.lap_start!, to: laps !== null ? Math.min(end, laps) : end, ageAtStart: stint.tyre_age_at_start, redFlag: !!pit && underRedFlag(pit, redFlags) };
+    })
+    .filter((stint) => stint.to >= stint.from);
+}
+
+/** The pit visit that started a stint. OpenF1 starts a stint on the pit row's lap (Monaco 2026) or the lap after it (Madrid 2026: in on 14, stint from 15). */
+export const pitOfStint = (driver: number, stint: Stint, pits: PitRow[]) =>
+  pits.find((candidate) => candidate.driver_number === driver && (candidate.lap_number === stint.lap_start || candidate.lap_number === stint.lap_start! - 1));
+
+/** A driver's stints that have a first lap, in order. */
+export const stintRowsOf = (driver: number, stints: Stint[]) =>
+  stints.filter((stint) => stint.driver_number === driver && stint.lap_start !== null).sort((first, second) => first.stint_number - second.stint_number);
+
 export function strategyDigest(session: { session_key: number }, drivers: Driver[], results: SessionResult[], stints: Stint[], pits: PitRow[] = [], raceControl: RaceControl[] = []): StrategyDigest {
   const byNumber = new Map(drivers.map((driver) => [driver.driver_number, driver]));
-  const redFlags = raceControl.filter((message) => /^RED FLAG\b/.test(message.message)).map((message) => Date.parse(message.date));
+  const redFlags = redFlagTimes(raceControl);
   const entries = results
     .filter((result) => byNumber.get(result.driver_number)?.team_name)
     .map((result): StrategyDriver => {
       const driver = byNumber.get(result.driver_number)!;
       const laps = result.number_of_laps;
-      const mine = stints
-        .filter((stint) => stint.driver_number === result.driver_number && stint.lap_start !== null)
-        .sort((first, second) => first.stint_number - second.stint_number);
       return {
         number: result.driver_number,
         code: driver.name_acronym,
@@ -66,18 +90,7 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
         finish: statusOf(result) === "finished" ? result.position : null,
         status: statusOf(result),
         laps,
-        stints: mine
-          .map((stint, index) => {
-            const next = mine[index + 1];
-            const end = stint.lap_end ?? (next?.lap_start != null ? next.lap_start - 1 : (laps ?? stint.lap_start!));
-            // OpenF1 starts a stint on the pit row's lap (Monaco 2026) or the lap after it (Madrid 2026: in on 14, stint from 15).
-            const pit =
-              index > 0
-                ? pits.find((candidate) => candidate.driver_number === result.driver_number && (candidate.lap_number === stint.lap_start || candidate.lap_number === stint.lap_start! - 1))
-                : undefined;
-            return { compound: stint.compound, from: stint.lap_start!, to: laps !== null ? Math.min(end, laps) : end, ageAtStart: stint.tyre_age_at_start, redFlag: !!pit && underRedFlag(pit, redFlags) };
-          })
-          .filter((stint) => stint.to >= stint.from),
+        stints: driverStints(result.driver_number, laps, stintRowsOf(result.driver_number, stints), pits, redFlags),
       };
     });
   entries.sort((first, second) => (first.finish ?? Infinity) - (second.finish ?? Infinity) || (second.laps ?? 0) - (first.laps ?? 0));
