@@ -15,3 +15,6 @@ export const teamHref = (year: number, team: string) => `/season/${year}/team/${
 
 /** A race's strategy page: `/season/2026/race/14`. */
 export const raceHref = (year: number, round: number) => `/season/${year}/race/${round}`;
+
+/** A race session's page in the season analysis, found from its session key: `/season/2026/session/11369`. */
+export const raceOfSessionHref = (year: number, sessionKey: number) => `/season/${year}/session/${sessionKey}`;

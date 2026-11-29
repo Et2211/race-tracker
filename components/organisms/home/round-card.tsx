@@ -3,6 +3,7 @@ import { ChipRow } from "@/components/molecules/chip-row";
 import { RoundWinner } from "@/components/molecules/round-winner";
 import { SessionChip } from "@/components/molecules/session-chip";
 import { cx } from "@/lib/class-names";
+import { driverHref } from "@/lib/season/links";
 import { dateRange, sessionChipState } from "@/lib/home/calendar";
 import type { HomeMeeting } from "@/lib/home/data";
 import styles from "./round-card.module.css";
@@ -10,7 +11,7 @@ import { RoundTrack } from "./round-track";
 import { RoundAction } from "./round-action";
 
 /** One round of the season: number and dates, name and circuit, its outline, winner, sessions and main button. */
-export function RoundCard({ meeting: meeting, isNext, now }: { meeting: HomeMeeting; isNext: boolean; now: number }) {
+export function RoundCard({ meeting: meeting, isNext, now, year }: { meeting: HomeMeeting; isNext: boolean; now: number; year: number }) {
   return (
     <li className={cx(styles.round, meeting.cancelled && styles.cancelled, isNext && styles.next)}>
       <div className={styles.head}>
@@ -24,7 +25,7 @@ export function RoundCard({ meeting: meeting, isNext, now }: { meeting: HomeMeet
         <Chip>Cancelled</Chip>
       ) : (
         <>
-          {meeting.winner && <RoundWinner winner={meeting.winner} />}
+          {meeting.winner && <RoundWinner winner={meeting.winner} href={driverHref(year, meeting.winner.number)} />}
           <div className={styles.foot}>
             <ChipRow>
               {meeting.sessions.map((session) => <SessionChip key={session.sessionKey} session={session} state={sessionChipState(session, now)} />)}

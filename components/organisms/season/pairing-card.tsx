@@ -6,7 +6,7 @@ import { PairingRounds } from "./pairing-rounds";
 import styles from "./pairing-card.module.css";
 
 /** Two teammates' season: how often each came out ahead in qualifying and in the race, the typical gaps, and every round. */
-export function PairingCard({ pairing }: { pairing: Pairing }) {
+export function PairingCard({ pairing, year }: { pairing: Pairing; year: number }) {
   const [first, second] = pairing.drivers;
   const spoken = (what: string, [firstScore, secondScore]: [number, number]) => `${what}: ${first.code} ahead ${firstScore}, ${second.code} ahead ${secondScore}`;
   return (
@@ -41,7 +41,7 @@ export function PairingCard({ pairing }: { pairing: Pairing }) {
           <dd className={styles.none}>Didn&apos;t race together</dd>
         )}
       </dl>
-      <PairingRounds pairing={pairing} />
+      <PairingRounds pairing={pairing} year={year} />
     </article>
   );
 }

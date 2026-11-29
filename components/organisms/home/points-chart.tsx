@@ -8,6 +8,8 @@ import { TooltipRow } from "@/components/molecules/chart/tooltip-row";
 import { useChartPointer } from "@/components/molecules/chart/use-chart-pointer";
 import type { Progression } from "@/lib/home/data";
 import { panelClass } from "@/components/atoms/panel";
+import { PlainLink } from "@/components/atoms/plain-link";
+import { driverHref } from "@/lib/season/links";
 import { TeamBar } from "@/components/atoms/team-bar";
 
 const WIDTH = 720;
@@ -111,7 +113,7 @@ export function PointsChart({ progression, year }: { progression: Progression; y
           <tbody>
             {series.map((driverSeries) => (
               <tr key={driverSeries.driver}>
-                <th scope="row" className="left">{driverSeries.name || driverSeries.code} #{driverSeries.driver}</th>
+                <th scope="row" className="left"><PlainLink href={driverHref(year, driverSeries.driver)}>{driverSeries.name || driverSeries.code}</PlainLink> #{driverSeries.driver}</th>
                 {driverSeries.points.map((point, index) => <td key={index} className="num">{point ?? "–"}</td>)}
               </tr>
             ))}

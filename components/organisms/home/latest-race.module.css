@@ -6,3 +6,4 @@
 }
 .position { font-family: var(--cond); font-weight: 700; font-size: 18px; color: var(--muted); width: 28px; }
 .gap { margin-left: auto; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }

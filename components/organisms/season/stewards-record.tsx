@@ -16,7 +16,7 @@ export function StewardsRecord({ stewards, year }: { stewards: Stewards; year: n
           <StewardsTeamTable teams={stewards.teams} year={year} />
         </InsetCard>
         <InsetCard title="Every penalty">
-          <PenaltyList penalties={stewards.penalties} />
+          <PenaltyList penalties={stewards.penalties} year={year} />
         </InsetCard>
       </div>
     </>

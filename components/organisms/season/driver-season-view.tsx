@@ -49,10 +49,10 @@ export function DriverSeasonView({ data, driver, year }: { data: SeasonData; dri
         <TeammateHeadToHead headToHead={{ pairings }} year={year} />
       </AnalysisSection>
       <AnalysisSection id="driver-rounds-title" title={<>Round by round</>}>
-        <DriverRoundsTable rounds={driver.rounds} code={driver.code} />
+        <DriverRoundsTable rounds={driver.rounds} code={driver.code} year={year} />
       </AnalysisSection>
       <AnalysisSection id="driver-penalties-title" title={<>Penalties</>} source={<Link href={seasonHref(year, "stewards")} className="inline-link">Stewards&apos; record</Link>}>
-        <PenaltyList penalties={penalties} />
+        <PenaltyList penalties={penalties} year={year} />
       </AnalysisSection>
     </>
   );
