@@ -12,6 +12,7 @@ import { lapAt } from "@/lib/driver/summary";
 import { floorIndex, type TelemetryIndex } from "@/lib/session/telemetry";
 import type { SessionMeta } from "@/lib/session/types";
 import type { GapEvent } from "./gaps-tab";
+import { alignStints } from "@/lib/driver/stints";
 
 /*
  * What the driver focus panel works out from the session, one hook per tab. Each is given whether
@@ -71,7 +72,7 @@ export function useRacePace(meta: SessionMeta, active: boolean, selected: number
   const rival = rivalChoice !== null && rivalChoice !== selected && order.has(rivalChoice) ? rivalChoice : mine === undefined ? (rivals[0] ?? null) : (byPlace(mine === 1 ? 2 : mine - 1) ?? rivals[0] ?? null);
   const pace = useMemo(() => {
     if (!active || selected === null) return null;
-    const of = (driver: number) => ({ driver, ...driverPace(meta.laps, meta.stints ?? null, meta.raceControl, meta.pits, neutral, driver, time) });
+    const of = (driver: number) => ({ driver, ...driverPace(meta.laps, meta.stints ? alignStints(meta.stints, meta.laps) : null, meta.raceControl, meta.pits, neutral, driver, time) });
     return { main: of(selected), rival: rival !== null ? of(rival) : null };
   }, [active, selected, rival, meta, neutral, time]);
   return { pace, rivals, setRival };

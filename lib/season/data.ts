@@ -1,3 +1,4 @@
+import { alignStints } from "@/lib/driver/stints";
 import "server-only";
 import { cacheLife } from "next/cache";
 import { FIRST_YEAR, type Catalog } from "@/lib/session/catalog";
@@ -24,13 +25,13 @@ import { raceDetail, type RaceDetail } from "./race-detail";
  *  - small digests per session, made once from its metadata: qualifying at
  *    `season/digest/v2/<key>.json`, races at `season/race-digest/v3/<key>.json`, and each
  *    session's stewards' record at `season/stewards-digest/v1/<key>.json`, and each race's pit
- *    stops at `season/pit-digest/v1/<key>.json` and tyre strategies at `season/strategy-digest/v4/<key>.json`, undercuts at `season/undercut-digest/v1/<key>.json`;
- *  - the season (`season/v17/<year>.json`), rebuilt from digests when a new session is stored, and
+ *    stops at `season/pit-digest/v1/<key>.json` and tyre strategies at `season/strategy-digest/v5/<key>.json`, undercuts at `season/undercut-digest/v1/<key>.json`;
+ *  - the season (`season/v18/<year>.json`), rebuilt from digests when a new session is stored, and
  *    for the current season at most every few hours.
  * Earlier versions' files are left as they were.
  */
 export type SeasonData = {
-  version: 17;
+  version: 18;
   year: number;
   builtAt: string;
   pace: CarPace;
@@ -61,9 +62,9 @@ const digestKey = (sessionKey: number) => `season/digest/v2/${sessionKey}.json`;
 const raceDigestKey = (sessionKey: number) => `season/race-digest/v3/${sessionKey}.json`;
 const stewardsDigestKey = (sessionKey: number) => `season/stewards-digest/v1/${sessionKey}.json`;
 const pitDigestKey = (sessionKey: number) => `season/pit-digest/v1/${sessionKey}.json`;
-const strategyDigestKey = (sessionKey: number) => `season/strategy-digest/v4/${sessionKey}.json`;
+const strategyDigestKey = (sessionKey: number) => `season/strategy-digest/v5/${sessionKey}.json`;
 const undercutDigestKey = (sessionKey: number) => `season/undercut-digest/v1/${sessionKey}.json`;
-const seasonKey = (year: number) => `season/v17/${year}.json`;
+const seasonKey = (year: number) => `season/v18/${year}.json`;
 const STALE_MS = 6 * 60 * 60_000;
 
 /** The session's stored metadata; in fixture mode the recorded one. Null if it isn't stored. */
@@ -86,7 +87,7 @@ async function digestOf<T extends { version: number }>(key: string, sessionKey: 
 
 const qualifyingDigestFor = (sessionKey: number) => digestOf<QualifyingDigest>(digestKey(sessionKey), sessionKey, 2, (meta) => qualifyingDigest(meta.session, meta.drivers, meta.results));
 const raceDigestFor = (sessionKey: number) => digestOf<RaceDigest>(raceDigestKey(sessionKey), sessionKey, 3, (meta) => raceDigest(meta));
-const strategyDigestFor = (sessionKey: number) => digestOf<StrategyDigest>(strategyDigestKey(sessionKey), sessionKey, 4, (meta) => strategyDigest(meta.session, meta.drivers, meta.results, meta.stints ?? [], meta.pits, meta.raceControl));
+const strategyDigestFor = (sessionKey: number) => digestOf<StrategyDigest>(strategyDigestKey(sessionKey), sessionKey, 5, (meta) => strategyDigest(meta.session, meta.drivers, meta.results, alignStints(meta.stints ?? [], meta.laps), meta.pits, meta.raceControl));
 const undercutDigestFor = (sessionKey: number) =>
   digestOf<UndercutDigest>(undercutDigestKey(sessionKey), sessionKey, 1, (meta) => undercutDigest(meta.session, meta.drivers, meta.laps, meta.pits, meta.raceControl));
 const pitDigestFor = (sessionKey: number) => digestOf<PitDigest>(pitDigestKey(sessionKey), sessionKey, 1, (meta) => pitDigest(meta.session, meta.drivers, meta.pits));
@@ -139,7 +140,7 @@ export async function seasonFrom(
     Promise.all(rounds.map((round) => (round.race ? undercutsOf(round.race.sessionKey) : null))),
   ]);
   return {
-    version: 17,
+    version: 18,
     year: catalog.year,
     builtAt: new Date().toISOString(),
     pace: carPace(rounds.map((round, index) => ({ round: round.round, label: round.label, digest: qualifying[index] }))),
@@ -164,7 +165,7 @@ async function seasonFor(catalog: Catalog): Promise<SeasonData> {
   const basis = basisOf(catalog);
   const stored = await readJson<SeasonData>(seasonKey(catalog.year));
   const current = catalog.year >= new Date().getUTCFullYear();
-  const fresh = stored?.version === 17 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
+  const fresh = stored?.version === 18 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
   if (fresh) return stored;
   // One build per season at a time on this server; others wait for it.
   let pending = building.get(catalog.year);

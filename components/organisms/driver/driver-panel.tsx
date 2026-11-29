@@ -17,6 +17,7 @@ import { PaceTab } from "./pace-tab";
 import { SummaryTab } from "./summary-tab";
 import { useCorners, useGapStory, useLapComparison, usePasses, useRacePace } from "./use-driver-focus";
 import styles from "./driver-panel.module.css";
+import { alignStints } from "@/lib/driver/stints";
 
 type TabId = "summary" | "pace" | "gaps" | "laps" | "corners";
 const TABS: { id: TabId; label: string; races?: true }[] = [
@@ -58,7 +59,7 @@ export function DriverPanel({
     () =>
       selected === null
         ? null
-        : driverSummary({ kind: meta.kind, laps: meta.laps, raceControl: meta.raceControl, positions: meta.positions, pits: meta.pits, stints: meta.stints ?? null, passes: allPasses, start, live }, selected, time),
+        : driverSummary({ kind: meta.kind, laps: meta.laps, raceControl: meta.raceControl, positions: meta.positions, pits: meta.pits, stints: meta.stints ? alignStints(meta.stints, meta.laps) : null, passes: allPasses, start, live }, selected, time),
     [meta, selected, time, allPasses, start, live],
   );
   const info = selected !== null ? view.drivers[selected] : null;
