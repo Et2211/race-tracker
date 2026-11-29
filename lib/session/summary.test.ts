@@ -4,6 +4,7 @@ import { assembleMeta, outlineFrom } from "@/lib/session/assemble";
 import { fixture } from "@/test/fixtures";
 import { circuitShape, summarize } from "./summary";
 import type { LocationRow } from "@/lib/openf1/types";
+import { placeOf } from "@/lib/openf1/place";
 
 function metaFor(slug: string, outline?: { file: string; driver: number; lap: number }) {
   const laps = fixture<Lap[]>(slug, "laps");
@@ -31,7 +32,7 @@ describe("session summary", () => {
   const race = summarize(metaFor("2026-madrid-race"));
 
   it("lists the official classification in order, with the winner first and no gap", () => {
-    const official = fixture<SessionResult[]>("2026-madrid-race", "session_result").filter((sessionResult) => sessionResult.position).sort((first, second) => first.position! - second.position!);
+    const official = fixture<SessionResult[]>("2026-madrid-race", "session_result").filter((sessionResult) => placeOf(sessionResult.position)).sort((first, second) => placeOf(first.position)! - placeOf(second.position)!);
     expect(race.classification.slice(0, 3).map((result) => result.driver)).toEqual(official.slice(0, 3).map((sessionResult) => sessionResult.driver_number));
     expect(race.classification[0].gap).toBeNull();
     expect(race.classification[1].gap).toMatch(/^\+\d+\.\d{3}$/);
