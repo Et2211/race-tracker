@@ -11,6 +11,9 @@ import { RoundCompare } from "./round-compare";
  * them (the drivers chosen stay as it switches: one RoundCompare, whose choice is its own state). Lines come in `order` (car pace, fastest first),
  * a team's second driver dashed. Starts with the first four, or for a running total the four
  * highest at the end.
+ *
+ * Give each use its own `key`: the season tabs render this in the same place, and a client-side
+ * switch between them would otherwise keep the last tab's measure and drivers.
  */
 export function DriverMeasureCompare({ drivers, rounds, measures, order, dashed, label, note }: {
   drivers: DriverSeason[];

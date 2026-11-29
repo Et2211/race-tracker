@@ -609,12 +609,16 @@ test("the season tabs chart their figures round by round, drivers switched on an
   await expect(measure.getByRole("button", { name: "Finish" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("img", { name: /^Places round by round: finishing place/ })).toBeVisible();
   await expect(drivers.locator("button[aria-pressed='false']")).toHaveCount(0);
-  // Running totals on racecraft and the stewards' record.
-  await page.goto("/season/2026?view=racecraft");
+  // Running totals on racecraft and the stewards' record, reached by the tabs: each its own chart,
+  // not the last tab's measure and drivers carried over.
+  const tabs = page.getByRole("navigation", { name: "Season analysis" });
+  await tabs.getByRole("link", { name: "Racecraft" }).click();
   await expect(page.getByRole("img", { name: /^Net passes through the season: passes on track made minus lost/ })).toBeVisible();
   await expect(page.getByRole("group", { name: "Net passes through the season: drivers" }).locator("button[aria-pressed='true']")).toHaveCount(4);
-  await page.goto("/season/2026?view=stewards");
+  await tabs.getByRole("link", { name: "Stewards" }).click();
   await expect(page.getByRole("img", { name: /^Penalties through the season: penalties/ })).toBeVisible();
+  await tabs.getByRole("link", { name: "Qualifying vs race" }).click();
+  await expect(page.getByRole("img", { name: /^Places round by round: qualifying place/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 });
