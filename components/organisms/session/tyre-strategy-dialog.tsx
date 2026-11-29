@@ -1,30 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import type { Snapshot } from "@/lib/dashboard/model";
-import { strategyAt } from "@/lib/dashboard/strategy-at";
 import { raceOfSessionHref } from "@/lib/season/links";
+import type { StrategyDigest } from "@/lib/season/strategy";
 import type { SessionMeta } from "@/lib/session/types";
 import { CompoundLegend } from "@/components/molecules/compound-legend";
 import { Dialog } from "@/components/molecules/dialog";
 import { StrategyChart } from "@/components/organisms/season/strategy-chart";
 import { StrategyTable } from "@/components/organisms/season/strategy-table";
-import { alignStints } from "@/lib/driver/stints";
 
 /**
  * Every driver's tyres so far, near full size over the dashboard: the running order from the top,
  * stints up to the lap each car is on. It follows the playhead (a replay shows stops as they
  * happen) or, live, the feed.
  */
-export function TyreStrategyDialog({ meta, snapshot, live, onClose }: { meta: SessionMeta; snapshot: Snapshot; live: boolean; onClose: () => void }) {
-  const { drivers, pits, raceControl } = meta;
-  const stints = meta.stints ? alignStints(meta.stints, meta.laps) : null;
-  const { race: rows, retired, beforeStart, totalLaps, t: time } = snapshot;
-  const strategy = useMemo(
-    () => strategyAt({ sessionKey: meta.session.session_key, drivers, rows: rows ?? [], retired, stints: stints ?? [], pits, raceControl, totalLaps: live ? null : totalLaps, beforeStart, time }),
-    [meta.session.session_key, drivers, rows, retired, stints, pits, raceControl, live, totalLaps, beforeStart, time],
-  );
+export function TyreStrategyDialog({ meta, strategy, beforeStart, live, onClose }: { meta: SessionMeta; /** From `useTyreStrategy`. */ strategy: StrategyDigest; beforeStart: boolean; live: boolean; onClose: () => void }) {
   const shown = strategy.drivers.filter((driver) => driver.stints.length > 0);
   const compounds = shown.flatMap((driver) => driver.stints.map((stint) => stint.compound));
   const redFlag = shown.some((driver) => driver.stints.some((stint) => stint.redFlag));

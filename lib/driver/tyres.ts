@@ -4,6 +4,9 @@ import type { Stint } from "@/lib/openf1/types";
 export const COMPOUND_NAME: Record<string, string> = { SOFT: "Softs", MEDIUM: "Mediums", HARD: "Hards", INTERMEDIATE: "Inters", WET: "Wets" };
 export const COMPOUND_COLOUR: Record<string, string> = { SOFT: "#ff3b30", MEDIUM: "#ffd60a", HARD: "#e8eaed", INTERMEDIATE: "#2fd07a", WET: "#38bdf8" };
 export const compoundName = (compound: string | null) => (compound ? (COMPOUND_NAME[compound] ?? compound) : "?");
+const COMPOUND_LETTER: Record<string, string> = { SOFT: "S", MEDIUM: "M", HARD: "H", INTERMEDIATE: "I", WET: "W" };
+/** A compound's letter, as on the tyre: "S", "M", "H", "I", "W"; "?" when not known. */
+export const compoundLetter = (compound: string | null) => (compound ? (COMPOUND_LETTER[compound] ?? compound.charAt(0)) : "?");
 export const compoundColour = (compound: string | null) => (compound ? (COMPOUND_COLOUR[compound] ?? "var(--muted)") : "var(--border-strong)");
 
 /** A driver's tyres at a lap: compound, age in laps (counting laps the set did before this stint), stops so far, and whether they've used intermediates or wets. */

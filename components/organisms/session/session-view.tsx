@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { buildSnapshot, buildStatic } from "@/lib/dashboard/snapshot";
 import { currentTarget, qualifyingPrefix, scrubberText } from "@/lib/dashboard/labels";
 import { useCarDots } from "@/lib/dashboard/use-car-dots";
+import { useTyreStrategy } from "@/lib/dashboard/use-tyre-strategy";
 import { useDriverSelection } from "@/lib/hooks/use-driver-selection";
 import { useThrottled } from "@/lib/replay/use-clock";
 import type { SessionLoader } from "@/lib/replay/session-loader";
@@ -44,6 +45,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
   const { telemetry, version } = loader;
   const snapshot = useMemo(() => buildSnapshot(meta, view, telemetry, slowTime), [meta, view, telemetry, slowTime, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const cars = useCarDots(telemetry, view.transform, time, version, snapshot.retired);
+  const tyres = useTyreStrategy(meta, snapshot, live);
 
   // Tell the loader where the playhead is (to the minute) so it downloads that window first.
   const playheadMinute = Math.floor(slowTime / 60_000);
@@ -122,7 +124,8 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
               selected={selected}
               onSelect={select}
               // Stored races before tyres were kept have no stints; live ones fill in from the feed.
-              action={meta.stints !== undefined ? <TyreStrategyButton meta={meta} snapshot={snapshot} live={live} /> : null}
+              tyres={tyres?.tyres}
+              action={tyres ? <TyreStrategyButton meta={meta} strategy={tyres.strategy} beforeStart={snapshot.beforeStart} live={live} /> : null}
             />
           )}
         </>

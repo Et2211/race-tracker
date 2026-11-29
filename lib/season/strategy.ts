@@ -1,4 +1,5 @@
 import type { Driver, PitRow, RaceControl, SessionResult, Stint } from "@/lib/openf1/types";
+import { compoundLetter } from "@/lib/driver/tyres";
 import { median } from "./car-pace";
 
 /**
@@ -98,11 +99,9 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
   return { version: 5, sessionKey: session.session_key, laps: winner?.laps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
 }
 
-const LETTER: Record<string, string> = { SOFT: "S", MEDIUM: "M", HARD: "H", INTERMEDIATE: "I", WET: "W" };
-
 /** A strategy in compound letters, in order: "M–H", "S–M–H"; "/" before tyres changed under a red flag; "?" for a compound not known. */
 export const strategyText = (stints: StrategyStint[]) =>
-  stints.map((stint, index) => `${index === 0 ? "" : stint.redFlag ? "/" : "–"}${stint.compound ? (LETTER[stint.compound] ?? stint.compound.charAt(0)) : "?"}`).join("");
+  stints.map((stint, index) => `${index === 0 ? "" : stint.redFlag ? "/" : "–"}${compoundLetter(stint.compound)}`).join("");
 
 /** Pit stops made: a new stint, except one started by a tyre change under a red flag. */
 export const stopsOf = (stints: StrategyStint[]) => stints.slice(1).filter((stint) => !stint.redFlag).length;

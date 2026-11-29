@@ -1,4 +1,4 @@
-.table { min-width: 600px; }
+.table { min-width: 660px; }
 .lap { font-weight: 600; }
 /* The lap a time is from, when it isn't the last one. */
 .lapNumber { font-weight: 500; }
