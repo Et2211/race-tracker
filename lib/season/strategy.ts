@@ -23,7 +23,7 @@ export type StrategyDriver = {
   stints: StrategyStint[];
 };
 
-export type StrategyDigest = { version: 3; sessionKey: number; /** The winner's laps: the race distance. */ laps: number; drivers: StrategyDriver[] };
+export type StrategyDigest = { version: 4; sessionKey: number; /** The winner's laps: the race distance. */ laps: number; drivers: StrategyDriver[] };
 
 const statusOf = (result: SessionResult): StrategyDriver["status"] =>
   result.dsq ? "disqualified" : result.dns ? "did not start" : result.dnf || result.position === null ? "retired" : "finished";
@@ -70,7 +70,11 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
           .map((stint, index) => {
             const next = mine[index + 1];
             const end = stint.lap_end ?? (next?.lap_start != null ? next.lap_start - 1 : (laps ?? stint.lap_start!));
-            const pit = index > 0 ? pits.find((candidate) => candidate.driver_number === result.driver_number && candidate.lap_number === stint.lap_start) : undefined;
+            // OpenF1 starts a stint on the pit row's lap (Monaco 2026) or the lap after it (Madrid 2026: in on 14, stint from 15).
+            const pit =
+              index > 0
+                ? pits.find((candidate) => candidate.driver_number === result.driver_number && (candidate.lap_number === stint.lap_start || candidate.lap_number === stint.lap_start! - 1))
+                : undefined;
             return { compound: stint.compound, from: stint.lap_start!, to: laps !== null ? Math.min(end, laps) : end, ageAtStart: stint.tyre_age_at_start, redFlag: !!pit && underRedFlag(pit, redFlags) };
           })
           .filter((stint) => stint.to >= stint.from),
@@ -78,7 +82,7 @@ export function strategyDigest(session: { session_key: number }, drivers: Driver
     });
   entries.sort((first, second) => (first.finish ?? Infinity) - (second.finish ?? Infinity) || (second.laps ?? 0) - (first.laps ?? 0));
   const winner = entries.find((entry) => entry.finish === 1);
-  return { version: 3, sessionKey: session.session_key, laps: winner?.laps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
+  return { version: 4, sessionKey: session.session_key, laps: winner?.laps ?? Math.max(0, ...entries.map((entry) => entry.laps ?? 0)), drivers: entries };
 }
 
 const LETTER: Record<string, string> = { SOFT: "S", MEDIUM: "M", HARD: "H", INTERMEDIATE: "I", WET: "W" };
