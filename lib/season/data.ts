@@ -16,6 +16,7 @@ import { driverSeasons, type DriverSeason } from "./driver-season";
 import { seasonStrategy, strategyDigest, type SeasonStrategy, type StrategyDigest } from "./strategy";
 import { tyreWear, type TyreWear } from "./tyre-wear";
 import { seasonUndercuts, undercutDigest, type SeasonUndercuts, type UndercutDigest } from "./undercut";
+import { raceDetail, type RaceDetail } from "./race-detail";
 
 /**
  * A season's analysis, built from stored sessions only (never downloads, never asks OpenF1), in
@@ -189,3 +190,21 @@ export async function getSeasonData(year: number): Promise<SeasonData> {
   cacheLife("minutes");
   return seasonFor(await getCatalog(year));
 }
+
+/** One race in detail, from its stored digests (made and stored first if missing); null for a round without a stored race. */
+export async function getRaceDetail(year: number, round: number): Promise<RaceDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  const found = roundsOf(await getCatalog(year)).find((entry) => entry.round === round);
+  if (!found?.race) return null;
+  const sessionKey = found.race.sessionKey;
+  const [race, strategy, pits, undercuts, stewards] = await Promise.all([
+    raceDigestFor(sessionKey),
+    strategyDigestFor(sessionKey),
+    pitDigestFor(sessionKey),
+    undercutDigestFor(sessionKey),
+    stewardsDigestFor("race")(sessionKey),
+  ]);
+  return raceDetail({ year, round, label: found.label, sessionKey, race, strategy, pits, undercuts, stewards });
+}
+
