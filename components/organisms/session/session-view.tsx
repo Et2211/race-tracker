@@ -7,6 +7,7 @@ import { currentTarget, qualifyingPrefix, scrubberText } from "@/lib/dashboard/l
 import { useCarDots } from "@/lib/dashboard/use-car-dots";
 import { useTyreStrategy } from "@/lib/dashboard/use-tyre-strategy";
 import { useDriverSelection } from "@/lib/hooks/use-driver-selection";
+import { useWakeLock } from "@/lib/hooks/use-wake-lock";
 import { useThrottled } from "@/lib/replay/use-clock";
 import type { SessionLoader } from "@/lib/replay/session-loader";
 import { usePlayback } from "@/lib/replay/use-playback";
@@ -40,6 +41,8 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
   );
   const targets = useMemo(() => jumpTargets(meta.kind, meta.laps, meta.raceControl, meta.session.session_name), [meta.kind, meta.laps, meta.raceControl, meta.session.session_name]);
   const playback = usePlayback({ meta, loader, live, initialTime });
+  // Keep the screen on while there is something to watch: live until it's over, a replay while it plays.
+  useWakeLock(live ? !playback.finished : playback.clock.playing);
   const time = playback.clock.t;
   const slowTime = useThrottled(time, 200);
   const { telemetry, version } = loader;
