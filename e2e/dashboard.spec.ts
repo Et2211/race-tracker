@@ -383,6 +383,7 @@ test("the season page's tabs show one analysis at a time, each with its own addr
     ["Teammates", /view=teammates$/, "Teammate head-to-head"],
     ["Racecraft", /view=racecraft$/, "Racecraft"],
     ["Qualifying vs race", /view=qualifying$/, "Qualifying against the race"],
+    ["Tyres", /view=tyres$/, "Tyres"],
     ["Pit stops", /view=pits$/, "Pit stops"],
     ["Stewards", /view=stewards$/, "Stewards' record"],
     ["Car pace", /\/season\/2026$/, "Car pace"],
@@ -403,6 +404,26 @@ test("the season page's tabs show one analysis at a time, each with its own addr
   // An unknown view shows car pace.
   await page.goto("/season/2026?view=nonsense");
   await expect(page.getByRole("heading", { level: 2, name: "Car pace" })).toBeVisible();
+});
+
+test("a race's tyre strategy, reached from the Tyres tab", async ({ page }) => {
+  await page.goto("/season/2026?view=tyres");
+  // Madrid 2026: Antonelli won on mediums then hards.
+  const madrid = page.getByRole("row", { name: /R1 Madring/ });
+  await expect(madrid).toContainText("ANT · M–H");
+  await madrid.getByRole("link", { name: "R1 Madring" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\/race\/1$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Madring · round 1" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Tyre strategy of every driver in the Madring race/ })).toBeVisible();
+  await page.getByText("Every stint as a table").click();
+  await expect(page.getByRole("row", { name: /^NOR/ })).toContainText("Mediums 1–15 · Hards 16–57");
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((violation) => `race strategy ${violation.id}: ${violation.nodes.length}`)).toEqual([]);
+  await page.getByRole("link", { name: "← 2026 tyres" }).click();
+  await expect(page).toHaveURL(/\/season\/2026\?view=tyres$/);
+  // A round without a stored race: not found.
+  await page.goto("/season/2026/race/99");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
 test("a driver's and a team's season pages, reached from the season tables", async ({ page }) => {

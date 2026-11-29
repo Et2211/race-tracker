@@ -12,3 +12,6 @@ export const driverHref = (year: number, number: number) => `/season/${year}/dri
 
 /** A team's season page: `/season/2026/team/red-bull-racing`. */
 export const teamHref = (year: number, team: string) => `/season/${year}/team/${teamSlug(team)}`;
+
+/** A race's strategy page: `/season/2026/race/14`. */
+export const raceHref = (year: number, round: number) => `/season/${year}/race/${round}`;
