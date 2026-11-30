@@ -1,6 +1,5 @@
 "use client";
 
-import { now } from "@/lib/clock";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -13,7 +12,7 @@ export function useNow(ms = 1000): number | null {
       const id = setInterval(notify, ms);
       return () => clearInterval(id);
     },
-    () => Math.floor(now() / ms) * ms,
+    () => Math.floor(Date.now() / ms) * ms,
     () => null,
   );
 }

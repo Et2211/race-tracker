@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { currentYear } from "@/lib/clock";
 import { SeasonCalendar } from "@/components/organisms/home/season-calendar";
 import { LatestRace } from "@/components/organisms/home/latest-race";
 import { NextSession } from "@/components/organisms/home/next-session";
@@ -16,7 +15,7 @@ import styles from "./home-season.module.css";
 
 export async function HomeSeason({ searchParams }: PageProps<"/">) {
   await connection();
-  const latestYear = currentYear();
+  const latestYear = new Date().getUTCFullYear();
   const asked = Number((await searchParams).season);
   const year = Number.isInteger(asked) && asked >= FIRST_YEAR && asked <= latestYear ? asked : latestYear;
   const years = Array.from({ length: latestYear - FIRST_YEAR + 1 }, (_, index) => latestYear - index);

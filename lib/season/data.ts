@@ -1,4 +1,3 @@
-import { currentYear, now } from "@/lib/clock";
 import { driverPace, type DriverPaceSeason } from "./driver-pace";
 import { alignStints } from "@/lib/driver/stints";
 import "server-only";
@@ -57,8 +56,8 @@ export type SeasonData = {
 };
 
 export const seasonYears = () => {
-  const latest = currentYear();
-  return Array.from({ length: latest - FIRST_YEAR + 1 }, (_, index) => latest - index);
+  const now = new Date().getUTCFullYear();
+  return Array.from({ length: now - FIRST_YEAR + 1 }, (_, index) => now - index);
 };
 
 const digestKey = (sessionKey: number) => `season/digest/v3/${sessionKey}.json`;
@@ -109,7 +108,7 @@ function roundsOf(catalog: Catalog) {
     .map((meeting) => ({
       round: ++round,
       label: meeting.circuit,
-      started: Date.parse(meeting.dateStart) < now(),
+      started: Date.parse(meeting.dateStart) < Date.now(),
       qualifying: meeting.sessions.find((session) => session.name === "Qualifying" && session.downloaded) ?? null,
       race: meeting.sessions.find((session) => session.name === "Race" && session.downloaded) ?? null,
     }))
@@ -169,7 +168,7 @@ async function seasonFor(catalog: Catalog): Promise<SeasonData> {
   if (catalog.source === "fixtures") return buildSeason(catalog);
   const basis = basisOf(catalog);
   const stored = await readJson<SeasonData>(seasonKey(catalog.year));
-  const current = catalog.year >= currentYear();
+  const current = catalog.year >= new Date().getUTCFullYear();
   const fresh = stored?.version === 20 && basis.every((sessionKey) => stored.basis.includes(sessionKey)) && (!current || Date.now() - Date.parse(stored.builtAt) < STALE_MS);
   if (fresh) return stored;
   // One build per season at a time on this server; others wait for it.
