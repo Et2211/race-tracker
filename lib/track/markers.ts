@@ -17,6 +17,9 @@ export type MarshalSectors =
 export type MultiViewerCircuit = {
   year?: number;
   rotation?: number;
+  /** The track as a line of points, in the same units as OpenF1's car positions. */
+  x?: number[];
+  y?: number[];
   marshalSectors?: { number: number; trackPosition: { x: number; y: number } }[];
   /** Turns, numbered as on the official circuit map. */
   corners?: { number: number; trackPosition: { x: number; y: number } }[];

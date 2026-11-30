@@ -1,3 +1,4 @@
+import { now } from "@/lib/clock";
 import type { Meeting, Session } from "@/lib/openf1/types";
 /** The session picker's data: past race, sprint and qualifying sessions by season and meeting. */
 export type CatalogSession = {
@@ -26,7 +27,14 @@ export type CatalogMeeting = {
   cancelled: boolean;
   sessions: CatalogSession[];
 };
-export type Catalog = { year: number; meetings: CatalogMeeting[]; fetchedAt: string; source: "openf1" | "fixtures" };
+export type Catalog = {
+  year: number;
+  meetings: CatalogMeeting[];
+  /** Pre-season testing: not a round, so kept apart; the homepage counts down to it. Missing from catalogs stored before it was added. */
+  testing?: CatalogMeeting[];
+  fetchedAt: string;
+  source: "openf1" | "fixtures";
+};
 
 export const FIRST_YEAR = 2023;
 export const PICKER_SESSIONS = ["Sprint Qualifying", "Sprint", "Qualifying", "Race"];
@@ -42,39 +50,48 @@ export const SETTLE_MS = 3 * 60 * 60_000;
  */
 export const replayAfter = (practice: boolean) => (practice ? 30 * 60_000 : SETTLE_MS);
 
+const isTesting = (meeting: Meeting) => /testing/i.test(meeting.meeting_name);
+
 /** A season's meetings and sessions as the picker and homepage list them (practice included, live only). */
 export function buildCatalog(year: number, meetings: Meeting[], sessions: Session[], source: Catalog["source"]): Catalog {
+  const listed = (meeting: Meeting): CatalogMeeting => ({
+    meetingKey: meeting.meeting_key,
+    name: meeting.meeting_name,
+    circuit: meeting.circuit_short_name,
+    circuitKey: meeting.circuit_key,
+    dateStart: meeting.date_start,
+    dateEnd: meeting.date_end ?? meeting.date_start,
+    cancelled: Boolean(meeting.is_cancelled),
+    sessions: sessions
+      .filter((session) => session.meeting_key === meeting.meeting_key && (PICKER_SESSIONS.includes(session.session_name) || isPractice(session)) && !session.is_cancelled && !meeting.is_cancelled)
+      .sort((first, second) => Date.parse(first.date_start) - Date.parse(second.date_start))
+      .map((session) => ({ sessionKey: session.session_key, name: session.session_name, type: session.session_type, dateStart: session.date_start, dateEnd: session.date_end, available: false, upcoming: false, downloaded: false, ...(isPractice(session) ? { notStored: true } : {}) })),
+  });
+  const inOrder = (first: CatalogMeeting, second: CatalogMeeting) => first.dateStart.localeCompare(second.dateStart);
   return {
     year,
     source,
     fetchedAt: new Date().toISOString(),
     meetings: meetings
-      .filter((meeting) => !/testing/i.test(meeting.meeting_name))
-      .map((meeting) => ({
-        meetingKey: meeting.meeting_key,
-        name: meeting.meeting_name,
-        circuit: meeting.circuit_short_name,
-        circuitKey: meeting.circuit_key,
-        dateStart: meeting.date_start,
-        dateEnd: meeting.date_end ?? meeting.date_start,
-        cancelled: Boolean(meeting.is_cancelled),
-        sessions: sessions
-          .filter((session) => session.meeting_key === meeting.meeting_key && (PICKER_SESSIONS.includes(session.session_name) || isPractice(session)) && !session.is_cancelled && !meeting.is_cancelled)
-          .sort((first, second) => Date.parse(first.date_start) - Date.parse(second.date_start))
-          .map((session) => ({ sessionKey: session.session_key, name: session.session_name, type: session.session_type, dateStart: session.date_start, dateEnd: session.date_end, available: false, upcoming: false, downloaded: false, ...(isPractice(session) ? { notStored: true } : {}) })),
-      }))
+      .filter((meeting) => !isTesting(meeting))
+      .map(listed)
       .filter((meeting) => meeting.sessions.length > 0 || meeting.cancelled)
-      .sort((first, second) => first.dateStart.localeCompare(second.dateStart)),
+      .sort(inOrder),
+    testing: meetings
+      .filter(isTesting)
+      .map(listed)
+      .filter((meeting) => meeting.sessions.length > 0)
+      .sort(inOrder),
   };
 }
 
 /** Marks each session upcoming, available (final, so downloadable) and downloaded, as of now. */
 export function withStatus(catalog: Catalog, isDownloaded: (sessionKey: number) => boolean): Catalog {
-  const now = Date.now();
-  for (const meeting of catalog.meetings) {
+  const at = now();
+  for (const meeting of [...catalog.meetings, ...(catalog.testing ?? [])]) {
     for (const session of meeting.sessions) {
-      session.upcoming = Date.parse(session.dateStart) > now;
-      session.available = Date.parse(session.dateEnd) + replayAfter(isPractice(session)) < now;
+      session.upcoming = Date.parse(session.dateStart) > at;
+      session.available = Date.parse(session.dateEnd) + replayAfter(isPractice(session)) < at;
       session.downloaded = isDownloaded(session.sessionKey);
     }
   }

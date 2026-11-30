@@ -9,8 +9,8 @@ import { isPractice, PICKER_SESSIONS } from "./catalog";
  * 15 minutes and calls the app only when a session is final and not yet stored (`due_sessions()`).
  */
 
-/** Copy a season's schedule from OpenF1 into the calendar: two OpenF1 requests per season. */
-export async function refreshCalendar(year: number): Promise<number> {
+/** Copy a season's schedule from OpenF1 into the calendar (two OpenF1 requests), and remove sessions it no longer lists. */
+export async function refreshCalendar(year: number): Promise<{ sessions: number; removed: number }> {
   const [meetings, sessions] = await Promise.all([openf1<Meeting>("meetings", { year }), openf1<Session>("sessions", { year })]);
   const meetingFor = new Map(meetings.map((meeting) => [meeting.meeting_key, meeting]));
   const rows = sessions
@@ -29,11 +29,28 @@ export async function refreshCalendar(year: number): Promise<number> {
       live_only: isPractice(session),
       updated_at: new Date().toISOString(),
     }));
-  if (!rows.length) return 0;
+  if (!rows.length) return { sessions: 0, removed: 0 };
   // Upsert only the schedule columns, so download attempts and errors are kept.
   const { error } = await supabase().from("session_calendar").upsert(rows, { onConflict: "session_key" });
   if (error) throw error;
-  return rows.length;
+  const { data: stored, error: readError } = await supabase().from("session_calendar").select("session_key, date_start").eq("year", year);
+  if (readError) throw readError;
+  const gone = droppedSessions(stored, rows.map((row) => row.session_key), Date.now());
+  if (gone.length) {
+    const { error: deleteError } = await supabase().from("session_calendar").delete().in("session_key", gone);
+    if (deleteError) throw deleteError;
+  }
+  return { sessions: rows.length, removed: gone.length };
+}
+
+/**
+ * Sessions still to come that OpenF1 no longer lists: a session moved to a new key (a season's
+ * first calendar can carry provisional keys) or dropped. Without this their rows would stay, and
+ * relays and downloads would start for sessions that don't exist. Past sessions are never removed.
+ */
+export function droppedSessions(stored: { session_key: number; date_start: string }[], listed: number[], now: number): number[] {
+  const current = new Set(listed);
+  return stored.filter((row) => !current.has(row.session_key) && Date.parse(row.date_start) > now).map((row) => row.session_key);
 }
 
 export type DueSession = { session_key: number; meeting_name: string; session_name: string; download_attempts: number; date_end: string; year: number };

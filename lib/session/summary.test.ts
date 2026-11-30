@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Driver, Lap, Meeting, PitRow, PositionRow, RaceControl, Session, SessionResult } from "@/lib/openf1/types";
 import { assembleMeta, outlineFrom } from "@/lib/session/assemble";
 import { fixture } from "@/test/fixtures";
-import { circuitShape, summarize } from "./summary";
+import { circuitShape, circuitShapeFromMultiViewer, summarize } from "./summary";
 import type { LocationRow } from "@/lib/openf1/types";
 import { placeOf } from "@/lib/openf1/place";
 
@@ -60,5 +60,26 @@ describe("session summary", () => {
     expect(shape.path.startsWith("M")).toBe(true);
     expect(shape.path.endsWith("Z")).toBe(true);
     expect(shape.circuitKey).toBe(153);
+  });
+});
+
+describe("circuitShapeFromMultiViewer", () => {
+  // A 40-point ring, as MultiViewer lists a track: x and y in separate arrays.
+  const ring = Array.from({ length: 40 }, (_, index) => (index / 40) * 2 * Math.PI);
+  const file = { x: ring.map((angle) => Math.round(Math.cos(angle) * 5000)), y: ring.map((angle) => Math.round(Math.sin(angle) * 3000)), rotation: 0 };
+
+  it("draws the track line in the map box, starting at its first point", () => {
+    const shape = circuitShapeFromMultiViewer({ circuitKey: 147, name: "Algarve International Circuit", year: 2027 }, file)!;
+    expect(shape).toMatchObject({ circuitKey: 147, name: "Algarve International Circuit", year: 2027 });
+    expect(shape.path.startsWith(`M${shape.startX} ${shape.startY}`)).toBe(true);
+    expect(shape.path.endsWith(" Z")).toBe(true);
+    const numbers = shape.path.match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...numbers)).toBeLessThanOrEqual(600);
+  });
+
+  it("draws nothing without a track line", () => {
+    expect(circuitShapeFromMultiViewer({ circuitKey: 1, name: "None", year: 2027 }, null)).toBeNull();
+    expect(circuitShapeFromMultiViewer({ circuitKey: 1, name: "None", year: 2027 }, { x: [1, 2], y: [1] })).toBeNull();
   });
 });

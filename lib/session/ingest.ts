@@ -118,6 +118,9 @@ export async function learnedSectors(circuitKey: number): Promise<LearnedSectors
   }
 }
 
+/** Where MultiViewer keeps a circuit's file for a season (as OpenF1's `circuit_info_url` gives it). */
+export const multiviewerUrl = (circuitKey: number, year: number) => `https://api.multiviewer.app/api/v1/circuits/${circuitKey}/${year}`;
+
 /**
  * MultiViewer circuit file, fetched once per circuit and year and kept in the store (the owner
  * approved fetch-and-cache on 2026-11-14). A missing file is cached as "none" so it is not asked for again.

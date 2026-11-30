@@ -1,4 +1,5 @@
 import "server-only";
+import { currentYear } from "@/lib/clock";
 import { cacheLife } from "next/cache";
 import { circuitIn, FIRST_YEAR } from "./catalog";
 import { getCatalog } from "./source";
@@ -10,13 +11,13 @@ import { getCatalog } from "./source";
 export async function sessionCircuit(sessionKey: number): Promise<number | null> {
   "use cache";
   cacheLife("days");
-  try {
-    for (let year = new Date().getUTCFullYear(); year >= FIRST_YEAR; year--) {
-      const circuit = circuitIn(await getCatalog(year, new Set()), sessionKey);
-      if (circuit !== null) return circuit;
-    }
-  } catch {
-    // No calendar to hand (OpenF1 down, nothing stored): a random circuit will do.
+  // Next season's calendar too, once published (its sessions are on the calendar from December).
+  for (let year = currentYear() + 1; year >= FIRST_YEAR; year--) {
+    // A season that can't be listed (OpenF1 down, nothing stored) is skipped, not the end of the search.
+    const catalog = await getCatalog(year, new Set()).catch(() => null);
+    const circuit = catalog ? circuitIn(catalog, sessionKey) : null;
+    if (circuit !== null) return circuit;
   }
+  // Not on any calendar to hand: the loader draws a random circuit.
   return null;
 }
