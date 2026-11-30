@@ -1,6 +1,7 @@
 import "server-only";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { previewing } from "@/lib/clock";
 import { diskRoot, getStore, readJson, writeJson } from "./store";
 import { supabase, supabaseConfigured } from "./supabase";
 
@@ -169,8 +170,23 @@ class DiskIndex implements SessionIndex {
   }
 }
 
+/** Reads as usual, records nothing: for previewing another time (lib/clock.ts). */
+const readOnly = (inner: SessionIndex): SessionIndex => ({
+  reserve: async () => {},
+  setWindows: async () => {},
+  added: async () => {},
+  reconcile: async () => {},
+  complete: () => inner.complete(),
+  usage: () => inner.usage(),
+  overview: () => inner.overview(),
+  atCircuit: (circuitKey) => inner.atCircuit(circuitKey),
+});
+
 let index: SessionIndex | null = null;
 export function sessionIndex(): SessionIndex {
-  index ??= supabaseConfigured() && getStore().kind === "supabase" ? new SupabaseIndex() : new DiskIndex();
+  if (!index) {
+    const actual = supabaseConfigured() && getStore().kind === "supabase" ? new SupabaseIndex() : new DiskIndex();
+    index = previewing() ? readOnly(actual) : actual;
+  }
   return index;
 }

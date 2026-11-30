@@ -1,6 +1,8 @@
 import { flagStateAt } from "@/lib/flags/state";
 import type { SessionResult } from "@/lib/openf1/types";
+import type { Outline } from "@/lib/track/geometry";
 import { fitOutline, MAP_HEIGHT, MAP_WIDTH, toMap, toPath } from "@/lib/track/map";
+import type { MultiViewerCircuit } from "@/lib/track/markers";
 import type { SessionMeta } from "./types";
 import { placeOf } from "@/lib/openf1/place";
 
@@ -101,6 +103,21 @@ export function circuitShape(meta: SessionMeta): CircuitShape | null {
   const points = meta.outline.points.filter((_, index, all) => index % 3 === 0 || index === all.length - 1).map((point) => toMap(transform, point));
   const start = toMap(transform, meta.outline.points[0]);
   return { circuitKey: meta.session.circuit_key, name: meta.session.circuit_short_name, year: meta.session.year, path: `${toPath(points)} Z`, startX: start.x, startY: start.y };
+}
+
+/**
+ * The outline from MultiViewer's circuit file instead, for a circuit with no stored session yet
+ * (one new to the calendar). The start mark goes at the line's first point.
+ */
+export function circuitShapeFromMultiViewer(circuit: { circuitKey: number; name: string; year: number }, file: MultiViewerCircuit | null): CircuitShape | null {
+  const xs = file?.x ?? [];
+  const ys = file?.y ?? [];
+  if (xs.length < 10 || xs.length !== ys.length) return null;
+  const outline: Outline = { points: xs.map((across, index) => ({ x: across, y: ys[index], s: 0 })), length: 0, s1: 0, s2: 0 };
+  const transform = fitOutline(outline, file?.rotation ?? null);
+  const points = outline.points.filter((_, index, all) => index % 3 === 0 || index === all.length - 1).map((point) => toMap(transform, point));
+  const start = toMap(transform, outline.points[0]);
+  return { circuitKey: circuit.circuitKey, name: circuit.name, year: circuit.year, path: `${toPath(points)} Z`, startX: start.x, startY: start.y };
 }
 
 export const SHAPE_VIEWBOX = `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;

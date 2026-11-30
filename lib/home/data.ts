@@ -1,19 +1,24 @@
 import "server-only";
+import { currentYear, now as clockNow } from "@/lib/clock";
 import { cacheLife } from "next/cache";
 import { cachedStandings, standingsAfter, type Standings } from "@/lib/session/championship";
 import type { Catalog, CatalogMeeting, CatalogSession } from "@/lib/session/catalog";
 import { fixtureMeta, fixtureSessions } from "@/lib/session/fixtures";
-import { circuitKeyPath, summaryKey } from "@/lib/session/ingest";
+import { circuitKeyPath, multiviewerCircuit, multiviewerUrl, summaryKey } from "@/lib/session/ingest";
 import { dataMode, getCatalog } from "@/lib/session/source";
-import { circuitShape, summarize, type CircuitShape, type SessionSummary } from "@/lib/session/summary";
+import { circuitShape, circuitShapeFromMultiViewer, summarize, type CircuitShape, type SessionSummary } from "@/lib/session/summary";
 import { sessionIndex, type StorageUsage } from "@/lib/storage/session-index";
 import { readJson, writeJson } from "@/lib/storage/store";
+import { standingsFinal } from "./champion";
+import { pickNext, withTesting } from "./next";
 
 export type HomeMeeting = CatalogMeeting & {
   /** Round number among the rounds that were not cancelled. */
   round: number | null;
   shape: CircuitShape | null;
   winner: { code: string; name: string; number: number; colour: string } | null;
+  /** Pre-season testing: counted down to on the homepage, but not a round and never watched live. */
+  testing?: true;
 };
 
 export type StandingDriver = { position: number; driver: number; code: string; name: string; fullName: string; team: string; colour: string; points: number };
@@ -33,9 +38,13 @@ export type HomeData = {
   now: number;
   source: "openf1" | "fixtures";
   meetings: HomeMeeting[];
+  /** Pre-season testing, apart from the rounds. */
+  testing: HomeMeeting[];
   next: { meeting: HomeMeeting; session: CatalogSession } | null;
   latest: { meeting: HomeMeeting; summary: SessionSummary } | null;
   standings: { after: string; drivers: StandingDriver[]; teams: StandingTeam[] } | null;
+  /** The standings are after the season's last race, so their leader is the champion. */
+  standingsFinal: boolean;
   progression: Progression | null;
   storage: StorageUsage | null;
 };
@@ -48,7 +57,7 @@ async function summaryFor(sessionKey: number): Promise<SessionSummary | null> {
   return readJson<SessionSummary>(summaryKey(sessionKey));
 }
 
-async function shapeFor(circuitKey: number): Promise<CircuitShape | null> {
+async function shapeFor(circuitKey: number, circuit?: { name: string; year: number }): Promise<CircuitShape | null> {
   if (dataMode() === "fixtures") {
     for (const session of await fixtureSessions()) {
       if (session.circuit_key !== circuitKey) continue;
@@ -58,7 +67,11 @@ async function shapeFor(circuitKey: number): Promise<CircuitShape | null> {
     }
     return null;
   }
-  return readJson<CircuitShape>(circuitKeyPath(circuitKey));
+  const stored = await readJson<CircuitShape>(circuitKeyPath(circuitKey));
+  if (stored || !circuit) return stored;
+  // A circuit new to the calendar has no stored session to draw it from: MultiViewer's file has its outline.
+  const file = await multiviewerCircuit({ circuit_key: circuitKey, circuit_info_url: multiviewerUrl(circuitKey, circuit.year), year: circuit.year }).catch(() => null);
+  return circuitShapeFromMultiViewer({ circuitKey, name: circuit.name, year: circuit.year }, file);
 }
 
 const isRaceType = (session: CatalogSession) => session.type === "Race"; // races and sprints score points
@@ -94,7 +107,7 @@ async function buildSeason(catalog: Catalog): Promise<SeasonSnapshot> {
   };
   const meetings: HomeMeeting[] = await Promise.all(
     catalog.meetings.map(async (meeting) => {
-      if (!shapes.has(meeting.circuitKey)) shapes.set(meeting.circuitKey, shapeFor(meeting.circuitKey));
+      if (!shapes.has(meeting.circuitKey)) shapes.set(meeting.circuitKey, shapeFor(meeting.circuitKey, { name: meeting.circuit, year: catalog.year }));
       const race = meeting.sessions.find((session) => session.name === "Race" && session.downloaded);
       const raceSummary = race ? await summary(race.sessionKey) : null;
       const winnerNo = raceSummary?.classification[0]?.driver;
@@ -180,7 +193,7 @@ async function seasonSnapshot(catalog: Catalog): Promise<SeasonSnapshot> {
   if (catalog.source === "fixtures") return buildSeason(catalog);
   const stored = await readJson<SeasonSnapshot>(snapshotKey(catalog.year));
   const basis = basisOf(catalog);
-  const current = catalog.year >= new Date().getUTCFullYear();
+  const current = catalog.year >= currentYear();
   const fresh =
     stored &&
     stored.basis.lastScored === basis.lastScored &&
@@ -210,14 +223,21 @@ export async function getHomeData(year: number): Promise<HomeData> {
   const status = new Map(catalog.meetings.flatMap((meeting) => meeting.sessions.map((session) => [session.sessionKey, session] as const)));
   const meetings = season.meetings.map((meeting) => ({ ...meeting, sessions: meeting.sessions.map((session) => status.get(session.sessionKey) ?? session) }));
 
-  const now = Date.now();
-  let next: HomeData["next"] = null;
-  for (const meeting of meetings) {
-    const session = meeting.sessions.find((session) => Date.parse(session.dateEnd) > now);
-    if (session) {
-      next = { meeting: meeting, session: session };
-      break;
-    }
-  }
-  return { year, now, source: catalog.source, meetings, next, latest: season.latest, standings: season.standings, progression: season.progression, storage: overview?.usage ?? null };
+  const testing: HomeMeeting[] = await Promise.all((catalog.testing ?? []).map(async (meeting) => ({ ...meeting, round: null, shape: await shapeFor(meeting.circuitKey, { name: meeting.circuit, year }), winner: null, testing: true as const })));
+  const now = clockNow();
+  // Picked as the countdown picks it on the viewer's clock, so the two agree.
+  const next = pickNext(withTesting(meetings, testing), now);
+  return {
+    year,
+    now,
+    source: catalog.source,
+    meetings,
+    testing,
+    next,
+    latest: season.latest,
+    standings: season.standings,
+    standingsFinal: standingsFinal(meetings, season.standings),
+    progression: season.progression,
+    storage: overview?.usage ?? null,
+  };
 }

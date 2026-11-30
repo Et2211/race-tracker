@@ -8,3 +8,7 @@ export function pickNext(meetings: HomeData["meetings"], now: number): HomeData[
   }
   return null;
 }
+
+/** The rounds with pre-season testing put in date order among them, for the countdown (testing isn't a round). */
+export const withTesting = (meetings: HomeData["meetings"], testing: HomeData["testing"]): HomeData["meetings"] =>
+  testing.length ? [...testing, ...meetings].sort((first, second) => first.dateStart.localeCompare(second.dateStart)) : meetings;

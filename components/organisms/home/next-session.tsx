@@ -42,11 +42,13 @@ export function NextSession({ next: initial, meetings }: { next: Next; meetings:
   const next = now === null ? initial : pickNext(meetings, now);
   if (!next) return <Hero titleId="next-title" eyebrow="Season complete" title="That's the season" sub="Every session is in the calendar below." />;
   const { meeting, session } = next;
-  const { live, finished, watchable, parts, when } = sessionTiming(session, now);
+  const { live, finished, watchable: onAir, parts, when } = sessionTiming(session, now);
+  // Testing isn't followed live (no relay starts for it).
+  const watchable = onAir && !meeting.testing;
   return (
     <Hero
       titleId="next-title"
-      eyebrow={<>{live ? "On track now" : finished ? "Just finished" : "Next session"}{meeting.round ? ` · Round ${meeting.round}` : ""}</>}
+      eyebrow={<>{live ? "On track now" : finished ? "Just finished" : "Next session"}{meeting.testing ? " · Pre-season testing" : meeting.round ? ` · Round ${meeting.round}` : ""}</>}
       title={meeting.name}
       sub={<>{session.name} · {meeting.circuit}</>}
       meta={when}
@@ -57,7 +59,7 @@ export function NextSession({ next: initial, meetings }: { next: Next; meetings:
           <LiveDot /> Watch live
         </Link>
       )}
-      {live || finished ? <p className="note" style={{ marginTop: 8 }}>The full replay is ready a few hours after the session ends.</p> : <Countdown parts={parts} />}
+      {live || finished ? <p className="note" style={{ marginTop: 8 }}>{meeting.testing ? "Testing isn't followed live here." : "The full replay is ready a few hours after the session ends."}</p> : <Countdown parts={parts} />}
       <ChipRow>
         {meeting.sessions.map((candidate) => <SessionChip key={candidate.sessionKey} session={candidate} state="unavailable" long current={candidate.sessionKey === session.sessionKey} />)}
       </ChipRow>
