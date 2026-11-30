@@ -4,7 +4,6 @@ import { refreshSeason } from "@/lib/home/data";
 import { clearDownloadedLive, fillStandings, retryMultiViewer } from "@/lib/session/maintenance";
 import { prunePractice } from "@/lib/session/practice-store";
 import { cronAuthorized } from "@/lib/session/cron-auth";
-import { refuseWhilePreviewing } from "@/lib/session/preview-guard";
 import { errorJson } from "@/lib/session/http";
 import { supabaseConfigured } from "@/lib/storage/supabase";
 
@@ -19,8 +18,6 @@ export const maxDuration = 300;
 export async function GET(req: Request) {
   await connection();
   if (!cronAuthorized(req)) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const refusal = refuseWhilePreviewing();
-  if (refusal) return refusal;
   if (!supabaseConfigured()) return Response.json({ error: "Supabase is not configured" }, { status: 503 });
   try {
     const now = new Date();

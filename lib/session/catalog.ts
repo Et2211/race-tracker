@@ -1,4 +1,3 @@
-import { now } from "@/lib/clock";
 import type { Meeting, Session } from "@/lib/openf1/types";
 /** The session picker's data: past race, sprint and qualifying sessions by season and meeting. */
 export type CatalogSession = {
@@ -87,11 +86,11 @@ export function buildCatalog(year: number, meetings: Meeting[], sessions: Sessio
 
 /** Marks each session upcoming, available (final, so downloadable) and downloaded, as of now. */
 export function withStatus(catalog: Catalog, isDownloaded: (sessionKey: number) => boolean): Catalog {
-  const at = now();
+  const now = Date.now();
   for (const meeting of [...catalog.meetings, ...(catalog.testing ?? [])]) {
     for (const session of meeting.sessions) {
-      session.upcoming = Date.parse(session.dateStart) > at;
-      session.available = Date.parse(session.dateEnd) + replayAfter(isPractice(session)) < at;
+      session.upcoming = Date.parse(session.dateStart) > now;
+      session.available = Date.parse(session.dateEnd) + replayAfter(isPractice(session)) < now;
       session.downloaded = isDownloaded(session.sessionKey);
     }
   }

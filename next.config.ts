@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // A preview of another date (npm run preview:…) builds into its own folder, so it can run next to `npm run dev`.
-  ...(process.env.NEXT_PUBLIC_PREVIEW_NOW ? { distDir: ".next-preview" } : {}),
+  /* config options here */
   experimental: {
     agentFeedback: true,
     agentUpgrade: "security",

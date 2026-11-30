@@ -1,5 +1,4 @@
 import "server-only";
-import { currentYear, now as clockNow } from "@/lib/clock";
 import { cacheLife } from "next/cache";
 import { cachedStandings, standingsAfter, type Standings } from "@/lib/session/championship";
 import type { Catalog, CatalogMeeting, CatalogSession } from "@/lib/session/catalog";
@@ -193,7 +192,7 @@ async function seasonSnapshot(catalog: Catalog): Promise<SeasonSnapshot> {
   if (catalog.source === "fixtures") return buildSeason(catalog);
   const stored = await readJson<SeasonSnapshot>(snapshotKey(catalog.year));
   const basis = basisOf(catalog);
-  const current = catalog.year >= currentYear();
+  const current = catalog.year >= new Date().getUTCFullYear();
   const fresh =
     stored &&
     stored.basis.lastScored === basis.lastScored &&
@@ -224,7 +223,7 @@ export async function getHomeData(year: number): Promise<HomeData> {
   const meetings = season.meetings.map((meeting) => ({ ...meeting, sessions: meeting.sessions.map((session) => status.get(session.sessionKey) ?? session) }));
 
   const testing: HomeMeeting[] = await Promise.all((catalog.testing ?? []).map(async (meeting) => ({ ...meeting, round: null, shape: await shapeFor(meeting.circuitKey, { name: meeting.circuit, year }), winner: null, testing: true as const })));
-  const now = clockNow();
+  const now = Date.now();
   // Picked as the countdown picks it on the viewer's clock, so the two agree.
   const next = pickNext(withTesting(meetings, testing), now);
   return {
