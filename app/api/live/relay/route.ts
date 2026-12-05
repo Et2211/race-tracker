@@ -3,7 +3,6 @@ import { runRelay } from "@/lib/live/relay";
 import { liveStore } from "@/lib/live/store";
 import { openf1Credentials } from "@/lib/openf1/auth";
 import { cronAuthorized } from "@/lib/session/cron-auth";
-import { refuseWhilePreviewing } from "@/lib/session/preview-guard";
 
 export const maxDuration = 300;
 
@@ -18,8 +17,6 @@ const RELAY_MS = Number(process.env.LIVE_RELAY_SECONDS ?? 150) * 1000;
 export async function GET(req: Request) {
   await connection();
   if (!cronAuthorized(req)) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const refusal = refuseWhilePreviewing();
-  if (refusal) return refusal;
   if (!openf1Credentials()) return Response.json({ skipped: "OpenF1 credentials are not set" });
   const store = liveStore();
   const forced = Number(new URL(req.url).searchParams.get("session"));

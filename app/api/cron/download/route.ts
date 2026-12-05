@@ -3,7 +3,6 @@ import { dueSessions, finishAttempt, startAttempt } from "@/lib/session/calendar
 import { standingsAfter } from "@/lib/session/championship";
 import { refreshSeason } from "@/lib/home/data";
 import { cronAuthorized } from "@/lib/session/cron-auth";
-import { refuseWhilePreviewing } from "@/lib/session/preview-guard";
 import { downloadSession } from "@/lib/session/download";
 import { errorJson } from "@/lib/session/http";
 import { supabaseConfigured } from "@/lib/storage/supabase";
@@ -20,8 +19,6 @@ const BUDGET_MS = 220_000;
 export async function GET(req: Request) {
   await connection();
   if (!cronAuthorized(req)) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const refusal = refuseWhilePreviewing();
-  if (refusal) return refusal;
   if (!supabaseConfigured()) return Response.json({ error: "Supabase is not configured" }, { status: 503 });
   const started = Date.now();
   const only = new URL(req.url).searchParams.get("session");

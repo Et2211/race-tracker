@@ -2,8 +2,6 @@ import "server-only";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { previewing } from "@/lib/clock";
-import { ReadOnlyStore } from "./read-only-store";
 import { BUCKET, supabase, supabaseConfigured } from "./supabase";
 
 /**
@@ -101,10 +99,7 @@ class SupabaseStore implements Store {
 let store: Store | null = null;
 
 export function getStore(): Store {
-  if (!store) {
-    const actual = supabaseConfigured() ? new SupabaseStore() : new DiskStore(diskRoot());
-    store = previewing() ? new ReadOnlyStore(actual) : actual;
-  }
+  store ??= supabaseConfigured() ? new SupabaseStore() : new DiskStore(diskRoot());
   return store;
 }
 
