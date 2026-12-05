@@ -8,8 +8,8 @@ function setup(slug: string, outline: { file: string; driver: number; lap: numbe
   const lap = fixture<Lap[]>(slug, "laps").find((lap) => lap.driver_number === outline.driver && lap.lap_number === outline.lap)!;
   const lapOutline = outlineFrom(lap, fixture<LocationRow[]>(slug, `location.${outline.file}`))!;
   const telemetry = telemetryFor(slug, windows);
-  return (flag: string, now: string, notBefore = 0) =>
-    findStoppedCars({ flagAt: Date.parse(flag), now: Date.parse(now), notBefore, outline: lapOutline, cars: telemetry.cars, traces: telemetry.traces, pits: fixture<PitRow[]>(slug, "pit") });
+  return (flag: string, now: string, notBefore = 0, extraPits: PitRow[] = []) =>
+    findStoppedCars({ flagAt: Date.parse(flag), now: Date.parse(now), notBefore, outline: lapOutline, cars: telemetry.cars, traces: telemetry.traces, pits: [...fixture<PitRow[]>(slug, "pit"), ...extraPits] });
 }
 
 describe("stopped-car inference on recorded incidents", () => {
@@ -28,6 +28,15 @@ describe("stopped-car inference on recorded incidents", () => {
     expect(inference.cars.map((car) => car.driver)).toEqual([44]);
     expect(inference.cars[0].arc / 10).toBeGreaterThan(4700);
     expect(inference.cars[0].arc / 10).toBeLessThan(4760);
+  });
+
+  it("still finds a car that stopped on track minutes after leaving the garage (a qualifying pit row's lane time is before it)", () => {
+    // As at Abu Dhabi qualifying 2026: #5 left the garage at 14:27:49 after 531 s in the pits, and stopped on track at 14:30:49.
+    const garage: PitRow = { date: "2026-09-13T13:10:00Z", driver_number: 44, lap_number: 4, lane_duration: 531 };
+    expect(madrid("2026-09-13T13:12:24Z", "2026-09-13T13:12:40Z", 0, [garage]).cars.map((car) => car.driver)).toEqual([44]);
+    // A stop inside the pit lane before the car came out is still left out.
+    const stillIn: PitRow = { ...garage, date: "2026-09-13T13:12:40Z", lane_duration: 60 };
+    expect(madrid("2026-09-13T13:12:24Z", "2026-09-13T13:12:40Z", 0, [stillIn]).cars).toEqual([]);
   });
 
   it("finds #18 before the lap-14 yellow (Madrid)", () => {

@@ -121,6 +121,21 @@ function phaseOf(time: number, starts: Partial<Record<Phase, number>>): Phase | 
 }
 
 /**
+ * Drivers out of qualifying, for leaving them off the map: those below the cut of the latest
+ * phase whose result stands (Q1 or Q2), from then on. A driver who has set off on a lap since the
+ * next phase started is in it, whatever the cut said (one more can go through, as at São Paulo).
+ * `laps` are those begun by the moment shown; `field` is every driver in the session.
+ */
+export function knockedOut(phases: QualifyingPhase[], field: number[], laps: Lap[], raceControl: RaceControl[]): number[] {
+  const settled = [...phases].reverse().find((phase) => phase.phase < 3 && phase.decided && phase.cutAfter !== null);
+  if (!settled) return [];
+  const through = new Set(settled.rows.filter((row) => row.position <= settled.cutAfter!).map((row) => row.driver));
+  const next = phaseStarts(raceControl)[(settled.phase + 1) as Phase];
+  if (next !== undefined) for (const lap of laps) if (lap.date_start && Date.parse(lap.date_start) >= next) through.add(lap.driver_number);
+  return field.filter((driver) => !through.has(driver));
+}
+
+/**
  * Best laps per driver in each qualifying phase. `singlePhaseFrom` treats the whole session as one
  * phase starting then: practice, which has no phases or eliminations. `entrants` is the size of the
  * field (the session's drivers), which sets the cut before everyone has been out. `time` is the

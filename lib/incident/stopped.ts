@@ -104,10 +104,12 @@ export function findStoppedCars(input: {
       }
       if (!wasRacing) continue;
       if (found.some((stoppedCar) => stoppedCar.driver === driver)) continue; // one entry per car: its first stop
+      // A pit row is stamped when the car leaves the pit lane; its lane time is before that. In
+      // qualifying that time includes the garage (minutes), so it must not reach past the exit.
       const inPits = pits.some((pit) => {
-        const at = Date.parse(pit.date);
+        const exit = Date.parse(pit.date);
         const lane = (pit.lane_duration ?? 30) * 1000;
-        return pit.driver_number === driver && stoppedAt > at - lane - params.pitMarginMs && stoppedAt < at + lane + params.pitMarginMs;
+        return pit.driver_number === driver && stoppedAt > exit - lane - params.pitMarginMs && stoppedAt < exit + params.pitMarginMs;
       });
       if (inPits) continue;
       const trace = traces.get(driver);

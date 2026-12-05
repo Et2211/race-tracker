@@ -1,18 +1,19 @@
 import { flagStateAt, logTone, STALE_AFTER_MS, type FlagGroup } from "@/lib/flags/state";
 import { isRetiredAt, retirements } from "@/lib/incident/retired";
 import { incidentsNear, namedIncidents, type NamedIncident } from "@/lib/incident/messages";
-import { DETECTOR, findStoppedCars } from "@/lib/incident/stopped";
+import { DETECTOR, findStoppedCars, type IncidentInference, type StoppedCar } from "@/lib/incident/stopped";
 import { flaggedStretch, splitByStretch } from "@/lib/incident/stretch";
 import type { Driver, Lap, RaceControl } from "@/lib/openf1/types";
 import type { TelemetryIndex } from "@/lib/session/telemetry";
 import type { SessionMeta } from "@/lib/session/types";
 import { formatClock } from "@/lib/timing/format";
 import { countUpTo } from "@/lib/timing/time-index";
-import { buildQualifying } from "@/lib/timing/qualifying";
+import { buildQualifying, knockedOut } from "@/lib/timing/qualifying";
 import { buildRaceTable, classificationDifferences, gapTrend, leaderLap } from "@/lib/timing/race";
 import { placeMarshalSector } from "@/lib/track/markers";
+import type { Outline } from "@/lib/track/geometry";
 import { fitOutline, mapPointAt, MAP_HEIGHT, MAP_WIDTH, stretchPath, type MapTransform } from "@/lib/track/map";
-import type { DriverInfo, FlagView, LogEntry, QualifyingView, Snapshot, TrackMapModel } from "./model";
+import type { DriverInfo, FlagView, LogEntry, QualifyingView, RedFlagView, Snapshot, StoppedCarView, TrackMapModel } from "./model";
 import { startPhase } from "./race-start";
 
 export function driverInfo(drivers: Driver[]): Record<number, DriverInfo> {
@@ -66,6 +67,107 @@ function runningStart(meta: SessionMeta): number {
     return firstLap ? Date.parse(firstLap.date_start!) : Infinity;
   }
   return meta.span.start;
+}
+
+/**
+ * The cars a flag's search found, for the flag card and the map: where and when each stopped, in
+ * order (the first is "first"), then cars that may have touched one of them. `away` marks a car that
+ * stopped outside the flagged stretch.
+ */
+function stoppedCarViews(inference: IncidentInference, outline: Outline, transform: MapTransform, namedDriver: (driver: number) => NamedIncident | undefined, away: (car: StoppedCar) => boolean = () => false): StoppedCarView[] {
+  const views: StoppedCarView[] = inference.cars.map((car, index) => {
+    const before = Math.round(car.secondsBeforeFlag);
+    const timing = before > 0 ? `${before} s before the flag` : before < 0 ? `${-before} s after the flag` : "as the flag was shown";
+    const at = mapPointAt(outline, transform, car.arc);
+    const message = namedDriver(car.driver);
+    return {
+      driver: car.driver,
+      role: away(car) ? "elsewhere" : index === 0 ? "first" : "stopped",
+      x: at.x,
+      y: at.y,
+      evidence: [
+        `Below ${DETECTOR.stopSpeed} km/h from ${formatClock(car.stoppedAt)}, ${timing}`,
+        car.resumedAt === null
+          ? `Still stopped after ${Math.round(car.stationaryFor)} s, ${Math.round(car.arc / 10)} m into the lap`
+          : `Moving again at ${formatClock(car.resumedAt)} after ${Math.round(car.stationaryFor)} s, ${Math.round(car.arc / 10)} m into the lap`,
+        ...(message ? [`Race control: ${message.message}`] : []),
+      ],
+    };
+  });
+  for (const contact of inference.contacts) {
+    views.push({
+      driver: contact.driver,
+      role: "contact",
+      x: null,
+      y: null,
+      evidence: [
+        `Within ${Math.round(contact.distance / 10)} m of #${contact.withDriver} at ${formatClock(contact.at)}`,
+        `Speed fell ${Math.round(contact.speedDrop)} km/h in under a second${contact.resumedAt ? `, back up to speed at ${formatClock(contact.resumedAt)}` : ""}`,
+      ],
+    });
+  }
+  return views;
+}
+
+/** When the stoppage in force at `time` began: its first red flag (or abort) since the session last started, or null. */
+function stoppageStart(raceControl: RaceControl[], time: number): number | null {
+  let start: number | null = null;
+  for (const row of raceControl) {
+    const at = Date.parse(row.date);
+    if (at > time) break;
+    if (row.message === "SESSION STARTED") start = null;
+    else if (start === null && (row.flag === "RED" || row.message === "SESSION ABORTED")) start = at;
+  }
+  return start;
+}
+
+/**
+ * A red flag's likely cause: cars that stopped on the racing line in its run-up. The search runs
+ * as for a yellow, from the moment the flag came out, looking back to the start of any yellow it
+ * replaced (a car often stops, a yellow goes out, then the red). After the flag every car slows
+ * and heads for the pit lane, so only stops from before it (and a few seconds after) count.
+ */
+function redFlagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex, time: number, incidents: NamedIncident[]): RedFlagView | null {
+  const redAt = stoppageStart(meta.raceControl, time);
+  if (redAt === null) return null;
+  const replaced = flagStateAt(meta.raceControl, redAt - 1).groups.map((group) => group.since);
+  const incidentStart = Math.min(redAt, ...replaced);
+  const base = { raisedAt: formatClock(redAt) };
+  const outline = meta.outline;
+  const range = telemetry.ranges().find(([from, to]) => redAt >= from && redAt < to);
+  if (!outline || !view.transform || !range) {
+    return { ...base, stopped: [], confidence: "none", inferred: false, confidenceNote: outline ? "Car data around the red flag is not loaded yet." : "There is no track outline for this session, so stopped cars cannot be looked for." };
+  }
+  if (!telemetry.hasPositionsNear(redAt)) {
+    return { ...base, stopped: [], confidence: "none", inferred: false, confidenceNote: "OpenF1 has no car positions around the red flag, so stopped cars cannot be looked for." };
+  }
+  const inference = findStoppedCars({
+    flagAt: redAt,
+    now: time,
+    notBefore: Math.max(runningStart(meta) + 20_000, range[0]),
+    outline,
+    cars: telemetry.cars,
+    traces: telemetry.traces,
+    pits: meta.pits,
+    params: { ...DETECTOR, lookBackMs: redAt - incidentStart + DETECTOR.lookBackMs },
+  });
+  const named = incidentsNear(incidents.filter((incident) => incident.postedAt <= time), incidentStart);
+  const namedDriver = (driver: number) => named.find((incident) => incident.drivers.includes(driver));
+  const stopped = stoppedCarViews(inference, outline, view.transform, namedDriver);
+  const confirmed = inference.cars.some((car) => namedDriver(car.driver));
+  const count = inference.cars.length;
+  return {
+    ...base,
+    stopped,
+    confidence: confirmed ? "high" : count ? "medium" : "none",
+    inferred: true,
+    confidenceNote:
+      count === 0
+        ? "No car stopped on the racing line just before the red flag. It may be for a crash off the racing line, debris, barrier repairs or the weather."
+        : confirmed
+          ? "A car that stopped just before the red flag was named by race control in an incident at the same time."
+          : `${count === 1 ? "One car" : `${count} cars`} stopped on the racing line just before the red flag.${inference.contacts.length ? " Contact is inferred from proximity and speed." : ""}`,
+  };
 }
 
 function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex, group: FlagGroup, now: number, incidents: NamedIncident[]): FlagView {
@@ -134,38 +236,7 @@ function flagView(meta: SessionMeta, view: StaticView, telemetry: TelemetryIndex
   const span = flaggedStretch(meta, group.sector, group.sectors);
   const { here, elsewhere } = splitByStretch(meta, span, inference.cars);
   const inside = (arc: number) => here.some((stoppedCar) => stoppedCar.arc === arc);
-  const stopped: FlagView["stopped"] = [...here, ...elsewhere].map((car, index) => {
-    const before = Math.round(car.secondsBeforeFlag);
-    const timing = before > 0 ? `${before} s before the flag` : before < 0 ? `${-before} s after the flag` : "as the flag was shown";
-    const at = mapPointAt(outline, transform!, car.arc);
-    const message = namedDriver(car.driver);
-    const away = !inside(car.arc);
-    return {
-      driver: car.driver,
-      role: away ? "elsewhere" : index === 0 ? "first" : "stopped",
-      x: at.x,
-      y: at.y,
-      evidence: [
-        `Below ${DETECTOR.stopSpeed} km/h from ${formatClock(car.stoppedAt)}, ${timing}`,
-        car.resumedAt === null
-          ? `Still stopped after ${Math.round(car.stationaryFor)} s, ${Math.round(car.arc / 10)} m into the lap`
-          : `Moving again at ${formatClock(car.resumedAt)} after ${Math.round(car.stationaryFor)} s, ${Math.round(car.arc / 10)} m into the lap`,
-        ...(message ? [`Race control: ${message.message}`] : []),
-      ],
-    };
-  });
-  for (const contact of inference.contacts) {
-    stopped.push({
-      driver: contact.driver,
-      role: "contact",
-      x: null,
-      y: null,
-      evidence: [
-        `Within ${Math.round(contact.distance / 10)} m of #${contact.withDriver} at ${formatClock(contact.at)}`,
-        `Speed fell ${Math.round(contact.speedDrop)} km/h in under a second${contact.resumedAt ? `, back up to speed at ${formatClock(contact.resumedAt)}` : ""}`,
-      ],
-    });
-  }
+  const stopped = stoppedCarViews({ ...inference, cars: [...here, ...elsewhere] }, outline, transform!, namedDriver, (car) => !inside(car.arc));
   for (const incident of named) {
     for (const driver of incident.drivers) {
       if (stopped.some((car) => car.driver === driver)) continue;
@@ -285,6 +356,17 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
   }
 
   const start = runningStart(meta);
+  const qualifying = qualifyingView(meta, time);
+  // Qualifying: cars knocked out in an earlier phase leave the map (they are back in the garage).
+  const knocked =
+    meta.kind === "qualifying" && qualifying
+      ? knockedOut(
+          qualifying.phases,
+          meta.drivers.map((driver) => driver.driver_number),
+          meta.laps.filter((lap) => lap.date_start !== null && Date.parse(lap.date_start) <= time),
+          meta.raceControl.filter((message) => Date.parse(message.date) <= time),
+        )
+      : [];
   return {
     t: time,
     time: formatClock(time),
@@ -295,7 +377,9 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
     flags: [...state.groups].sort((first, second) => second.since - first.since).map((flagGroup) => flagView(meta, view, telemetry, flagGroup, time, incidents)),
     safetyCar: state.safetyCar ? { kind: state.safetyCar.kind, ending: state.safetyCar.ending } : null,
     red: state.red,
+    redFlag: state.red ? redFlagView(meta, view, telemetry, time, incidents) : null,
     retired,
+    knockedOut: knocked,
     telemetryLoaded: telemetry.covers(time),
     positionsAvailable: telemetry.covers(time) && telemetry.hasPositionsNear(time),
     race,
@@ -303,7 +387,7 @@ export function buildSnapshot(meta: SessionMeta, view: StaticView, telemetry: Te
     classification: finished && race && meta.results.length ? classificationDifferences(race, meta.results) : null,
     leader: race?.[0]?.driver ?? null,
     trend,
-    qualifying: qualifyingView(meta, time),
+    qualifying,
     // Every message so far, newest first; the panel scrolls.
     log: logUpTo(meta, isRace, start, time),
   };
