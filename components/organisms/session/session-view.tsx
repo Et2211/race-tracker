@@ -47,7 +47,9 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
   const slowTime = useThrottled(time, 200);
   const { telemetry, version } = loader;
   const snapshot = useMemo(() => buildSnapshot(meta, view, telemetry, slowTime), [meta, view, telemetry, slowTime, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cars = useCarDots(telemetry, view.transform, time, version, snapshot.retired);
+  // Retired from the race, or knocked out of qualifying: not drawn.
+  const offMap = useMemo(() => [...snapshot.retired, ...snapshot.knockedOut], [snapshot]);
+  const cars = useCarDots(telemetry, view.transform, time, version, offMap);
   const tyres = useTyreStrategy(meta, snapshot, live);
 
   // Tell the loader where the playhead is (to the minute) so it downloads that window first.

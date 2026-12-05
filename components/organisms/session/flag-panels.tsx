@@ -6,6 +6,7 @@ import { AlertTitle } from "@/components/molecules/alert-title";
 import { Badge } from "@/components/atoms/badge";
 import { FlagCard } from "./flag-card";
 import { RaceControlLog } from "./race-control-log";
+import { RedFlagCard } from "./red-flag-card";
 import { StartNotice } from "./start-notice";
 import styles from "./flag-panels.module.css";
 
@@ -18,8 +19,14 @@ export const FlagPanels = memo(function FlagPanels({ view, snapshot }: { view: S
       {snapshot.start && <StartNotice start={snapshot.start} />}
       {snapshot.red && (
         <AlertBox alert className={styles.red}>
-          <Badge tone="red">RED FLAG</Badge>
-          <AlertTitle>Session stopped</AlertTitle>
+          {snapshot.redFlag ? (
+            <RedFlagCard red={snapshot.redFlag} view={view} />
+          ) : (
+            <>
+              <Badge tone="red">RED FLAG</Badge>
+              <AlertTitle>Session stopped</AlertTitle>
+            </>
+          )}
         </AlertBox>
       )}
       {sc && (

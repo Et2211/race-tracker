@@ -51,6 +51,16 @@ export type FlagView = {
   inferred: boolean;
 };
 
+/** A red flag: the cars that stopped on the racing line in its run-up, which likely caused it. */
+export type RedFlagView = {
+  raisedAt: string;
+  stopped: StoppedCarView[];
+  confidence: Confidence;
+  confidenceNote: string;
+  /** False when car telemetry around the flag is not loaded, so no inference was made. */
+  inferred: boolean;
+};
+
 /** `pre` marks messages before lights out; OpenF1 stamps those with lap 1. */
 /** `id` stays the same for a message as newer ones arrive above it. */
 export type LogEntry = { id: string; lap: number | null; pre: boolean; time: string; iso: string; text: string; tone: LogTone };
@@ -77,8 +87,12 @@ export type Snapshot = {
   flags: FlagView[];
   safetyCar: { kind: "SC" | "VSC"; ending: boolean } | null;
   red: boolean;
+  /** While the session is stopped: the cars that likely caused it. */
+  redFlag: RedFlagView | null;
   /** Cars that have retired from the race and stopped for good; they are not drawn. */
   retired: number[];
+  /** Qualifying: cars knocked out in an earlier phase; they are not drawn. */
+  knockedOut: number[];
   /** Telemetry for this moment has been downloaded. */
   telemetryLoaded: boolean;
   /** Downloaded, and OpenF1 actually has car positions for this moment. */

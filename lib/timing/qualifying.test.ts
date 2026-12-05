@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Lap, RaceControl, SessionResult } from "@/lib/openf1/types";
-import { buildQualifying, deletedLaps, goingThrough } from "@/lib/timing/qualifying";
+import type { Driver, Lap, RaceControl, SessionResult } from "@/lib/openf1/types";
+import { buildQualifying, deletedLaps, goingThrough, knockedOut } from "@/lib/timing/qualifying";
 
 const read = <T,>(file: string) => JSON.parse(readFileSync(path.join(process.cwd(), "fixtures/openf1", file), "utf8")) as T;
 
@@ -70,5 +70,36 @@ describe("places going through each phase", () => {
     expect(goingThrough(1, 20)).toBe(15);
     expect(goingThrough(1, 24)).toBe(17);
     expect(goingThrough(1, 10)).toBeNull();
+  });
+});
+
+describe("cars knocked out, left off the map", () => {
+  /** As the dashboard works it out at `iso`: from the laps finished and messages sent by then. */
+  const outAt = (slug: string, iso: string) => {
+    const time = Date.parse(iso);
+    const laps = read<Lap[]>(`${slug}/laps.json`);
+    const rc = read<RaceControl[]>(`${slug}/race_control.json`).sort((first, second) => Date.parse(first.date) - Date.parse(second.date)).filter((row) => Date.parse(row.date) <= time);
+    const field = read<Driver[]>(`${slug}/drivers.json`).map((driver) => driver.driver_number);
+    const finished = laps.filter((lap) => lap.date_start && lap.lap_duration !== null && Date.parse(lap.date_start) + lap.lap_duration * 1000 <= time);
+    const begun = laps.filter((lap) => lap.date_start && Date.parse(lap.date_start) <= time);
+    const { phases } = buildQualifying(finished, rc, { entrants: field.length, time });
+    return knockedOut(phases, field, begun, rc).sort((first, second) => first - second);
+  };
+  /** Every driver not classified above `from` (those with no result at all set no time), numbers in order. */
+  const officialFrom = (slug: string, from: number) => {
+    const ahead = new Set(read<SessionResult[]>(`${slug}/session_result.json`).filter((row) => typeof row.position === "number" && row.position < from).map((row) => row.driver_number));
+    return read<Driver[]>(`${slug}/drivers.json`).map((driver) => driver.driver_number).filter((driver) => !ahead.has(driver)).sort((first, second) => first - second);
+  };
+
+  it("is nobody during Q1", () => expect(outAt("2026-madrid-qualifying", "2026-09-12T14:10:00Z")).toEqual([]));
+
+  it("is the Q1 knockouts during Q2, and the Q1 and Q2 knockouts during Q3 (Madrid)", () => {
+    expect(outAt("2026-madrid-qualifying", "2026-09-12T14:30:00Z")).toEqual(officialFrom("2026-madrid-qualifying", 17));
+    expect(outAt("2026-madrid-qualifying", "2026-09-12T14:50:00Z")).toEqual(officialFrom("2026-madrid-qualifying", 11));
+  });
+
+  it("follows the official result through a restarted Q1 and a Q2 stopped for good (São Paulo)", () => {
+    expect(outAt("2026-sao-paulo-qualifying", "2026-11-07T19:55:00Z")).toEqual(officialFrom("2026-sao-paulo-qualifying", 17));
+    expect(outAt("2026-sao-paulo-qualifying", "2026-11-07T20:20:00Z")).toEqual(officialFrom("2026-sao-paulo-qualifying", 11));
   });
 });

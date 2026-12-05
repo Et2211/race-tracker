@@ -7,13 +7,17 @@ type Props = { view: StaticView; map: TrackMapModel; circuit: string; snapshot: 
 
 /** The circuit in its three timing sectors, with flags, stopped cars and every car where it is now; a car selects its driver. */
 export function TrackMap({ view, map, circuit, snapshot, cars: dots, selected, onSelect }: Props) {
-  const stopped = new Set(snapshot.flags.flatMap((flag) => flag.stopped.filter((car) => car.role === "first" || car.role === "stopped").map((car) => car.driver)));
+  // Cars found stopped around a flag: each yellow's, and the red flag's likely cause.
+  const found = [...snapshot.flags.map((flag) => ({ key: `ms${flag.sector}`, cars: flag.stopped })), ...(snapshot.redFlag ? [{ key: "red", cars: snapshot.redFlag.stopped }] : [])];
+  const redCause = snapshot.redFlag?.stopped.filter((car) => car.role !== "contact").map((car) => car.driver) ?? [];
+  const stopped = new Set(found.flatMap((flag) => flag.cars.filter((car) => car.role === "first" || car.role === "stopped").map((car) => car.driver)));
   const placed = snapshot.flags.filter((flag) => flag.placement.known);
   // Draw the selected car last so it sits on top.
   const cars = [...dots].sort((first, second) => Number(first.driver === selected) - Number(second.driver === selected));
   const summary = [
     `Map of the ${circuit} circuit with three timing sectors and ${cars.length} cars.`,
     snapshot.safetyCar ? `${snapshot.safetyCar.kind === "VSC" ? "Virtual safety car" : "Safety car"}: whole track under caution.` : "",
+    redCause.length ? `Red flag: ${redCause.length === 1 ? "car" : "cars"} ${redCause.join(", ")} stopped on track just before it, circled.` : "",
     ...snapshot.flags.map((flag) => `${flag.flag === "DOUBLE YELLOW" ? "Double yellow" : "Yellow"} flag in marshal sector ${flag.sector}${flag.placement.known ? ", highlighted" : ", position not known"}.`),
   ].join(" ");
 
@@ -47,8 +51,8 @@ export function TrackMap({ view, map, circuit, snapshot, cars: dots, selected, o
           <text x={30} y={13} fill="var(--yellow)" fontFamily="var(--sans)" fontWeight={700} fontSize={12}>MS {flag.sector}</text>
         </g>
       ))}
-      {snapshot.flags.flatMap((flag) => flag.stopped.filter((car) => car.x !== null && car.y !== null).map((car) => (
-        <circle key={`stop-${flag.sector}-${car.driver}`} cx={car.x!} cy={car.y!} r={20} fill="none" stroke="var(--yellow)" strokeWidth={2} strokeDasharray="4 3" />
+      {found.flatMap((flag) => flag.cars.filter((car) => car.x !== null && car.y !== null).map((car) => (
+        <circle key={`stop-${flag.key}-${car.driver}`} cx={car.x!} cy={car.y!} r={20} fill="none" stroke="var(--yellow)" strokeWidth={2} strokeDasharray="4 3" />
       )))}
       {cars.map((car) => {
         const info = view.drivers[car.driver];
