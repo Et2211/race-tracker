@@ -9,10 +9,17 @@ import type { Phase } from "./qualifying";
  * before 2026); sprint qualifying 12, 10, 8.
  */
 export type QualifyingClock =
-  | { state: "before"; phase: Phase; startsAt: number | null }
-  | { state: "running" | "stopped"; phase: Phase; remainingMs: number }
-  | { state: "break"; finished: Phase; next: Phase; startsAt: number | null }
+  | { state: "before"; phase: Phase; startsAt: number | null; announced: number | null }
+  | { state: "running"; phase: Phase; remainingMs: number }
+  | { state: "stopped"; phase: Phase; remainingMs: number; announced: number | null }
+  | { state: "break"; finished: Phase; next: Phase; startsAt: number | null; announced: number | null }
   | { state: "over" };
+/*
+ * `startsAt` is when the phase did start, from the whole session's messages (a replay knows it).
+ * `announced` is when race control had said by then that it would start or restart ("Q3 WILL START
+ * AT 18:54", "Q2 WILL RESUME AT 18:38", local time): all there is to count down to live, as
+ * OpenF1 carries no session clock.
+ */
 
 const MIN = 60_000;
 export function phaseLength(phase: Phase, sprint: boolean, year: number): number {
@@ -60,21 +67,52 @@ function phaseRuns(raceControl: RaceControl[]) {
   return runs;
 }
 
-export function qualifyingClock(raceControl: RaceControl[], time: number, sprint: boolean, year: number): QualifyingClock {
+/** "Q3 WILL START AT 18:54", "SQ1 WILL RESUME AT 16:26", "SESSION WILL START AT 12:50": the phase named (null for the session) and the local time. */
+const ANNOUNCED = /^(?:S?Q([123])|SESSION) WILL (?:START|RESUME) AT (\d{1,2}:\d{2})/;
+const CALLED_OFF = /^S?Q([123]) WILL NOT BE RESUMED/;
+
+/**
+ * When race control last said, between `since` and `time`, that `phase` would start or restart:
+ * null if it hasn't, or has since said it won't. Only announcements after `since` (the stop, or the
+ * end of the phase before) count, so an earlier stoppage's time is never shown again.
+ */
+function announcedStart(raceControl: RaceControl[], phase: Phase, since: number, time: number, gmtOffset: string | undefined): number | null {
+  let announced: number | null = null;
+  for (const row of raceControl) {
+    const sent = Date.parse(row.date);
+    if (sent < since || sent > time) continue;
+    const off = CALLED_OFF.exec(row.message);
+    if (off && Number(off[1]) === phase) {
+      announced = null;
+      continue;
+    }
+    const match = ANNOUNCED.exec(row.message);
+    if (!match || (match[1] !== undefined && Number(match[1]) !== phase) || !gmtOffset) continue;
+    announced = localTimeNear(match[2], gmtOffset, sent) ?? announced;
+  }
+  return announced;
+}
+
+export function qualifyingClock(raceControl: RaceControl[], time: number, sprint: boolean, year: number, gmtOffset?: string): QualifyingClock {
   const runs = phaseRuns(raceControl);
   const startOf = (phase: Phase) => runs.get(phase)?.stretches[0]?.[0] ?? null;
   for (const phase of [1, 2, 3] as Phase[]) {
     const run = runs.get(phase);
     const start = startOf(phase);
     if (start === null || time < start) {
-      if (phase === 1) return { state: "before", phase: 1, startsAt: start };
-      return { state: "break", finished: (phase - 1) as Phase, next: phase, startsAt: start };
+      if (phase === 1) return { state: "before", phase: 1, startsAt: start, announced: announcedStart(raceControl, 1, -Infinity, time, gmtOffset) };
+      const finished = (phase - 1) as Phase;
+      const since = runs.get(finished)?.finishedAt ?? -Infinity;
+      return { state: "break", finished, next: phase, startsAt: start, announced: announcedStart(raceControl, phase, since, time, gmtOffset) };
     }
     if (run!.finishedAt !== null && time >= run!.finishedAt) continue; // this phase is over; look at the next
     const ranMs = run!.stretches.reduce((sum, [from, to]) => sum + Math.max(0, Math.min(to, time) - from), 0);
     const total = run!.finishedRunning ? run!.stretches.reduce((sum, [from, to]) => sum + (to - from), 0) : phaseLength(phase, sprint, year);
-    const running = run!.stretches.some(([from, to]) => time >= from && time < to);
-    return { state: running ? "running" : "stopped", phase, remainingMs: Math.max(0, total - ranMs) };
+    const remainingMs = Math.max(0, total - ranMs);
+    if (run!.stretches.some(([from, to]) => time >= from && time < to)) return { state: "running", phase, remainingMs };
+    // Stopped since the end of the last stretch that ran.
+    const stoppedAt = Math.max(...run!.stretches.map(([, to]) => to).filter((to) => to <= time));
+    return { state: "stopped", phase, remainingMs, announced: announcedStart(raceControl, phase, stoppedAt, time, gmtOffset) };
   }
   return { state: "over" };
 }
