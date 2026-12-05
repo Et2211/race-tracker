@@ -7,9 +7,10 @@ import { practiceClock, qualifyingClock, quietStretches } from "./session-clock"
 const rc = fixture<RaceControl[]>("2026-sao-paulo-qualifying", "race_control");
 const laps = fixture<Lap[]>("2026-sao-paulo-qualifying", "laps");
 const at = (hms: string) => Date.parse(`2026-11-07T${hms}Z`);
+const SAO_PAULO = "-03:00:00";
 /** The clock as shown: to the second. */
 const clock = (hms: string) => {
-  const clock = qualifyingClock(rc, at(hms), false, 2026);
+  const clock = qualifyingClock(rc, at(hms), false, 2026, SAO_PAULO);
   if ("remainingMs" in clock) return { ...clock, remainingMs: Math.round(clock.remainingMs / 1000) * 1000 };
   if ("startsAt" in clock && clock.startsAt !== null) return { ...clock, startsAt: Math.round(clock.startsAt / 1000) * 1000 };
   return clock;
@@ -19,18 +20,44 @@ describe("qualifying clock", () => {
   it("counts down while a phase runs and stops under a red flag", () => {
     expect(clock("17:59:00")).toMatchObject({ state: "before", phase: 1 });
     expect(clock("18:01:00")).toEqual({ state: "running", phase: 1, remainingMs: 17 * 60_000 });
-    expect(clock("18:30:00")).toEqual({ state: "stopped", phase: 1, remainingMs: (18 * 60 - 143) * 1000 });
+    expect(clock("18:30:00")).toEqual({ state: "stopped", phase: 1, remainingMs: (18 * 60 - 143) * 1000, announced: null });
     expect(clock("19:30:00")).toEqual({ state: "running", phase: 1, remainingMs: (18 * 60 - 143 - 240) * 1000 });
   });
 
   it("shows the break and when the next phase starts", () => {
-    expect(clock("19:47:00")).toEqual({ state: "break", finished: 1, next: 2, startsAt: at("19:49:00") });
+    expect(clock("19:47:00")).toEqual({ state: "break", finished: 1, next: 2, startsAt: at("19:49:00"), announced: at("19:49:00") });
   });
 
   it("keeps the time left when a phase is stopped and never resumed", () => {
     // Q2 is 15 minutes; it ran 14:17 before the red flag.
-    expect(clock("20:04:00")).toEqual({ state: "stopped", phase: 2, remainingMs: 42_000 }); // 14:17.8 run, so 0:42 left
+    expect(clock("20:04:00")).toEqual({ state: "stopped", phase: 2, remainingMs: 42_000, announced: null }); // 14:17.8 run, so 0:42 left
     expect(clock("20:07:00")).toMatchObject({ state: "break", finished: 2, next: 3 });
+  });
+
+  it("counts down to the start or restart race control announces, from when it says so (local time)", () => {
+    // "Q1 WILL RESUME AT 16:26" at 19:23:11 (16:26 in São Paulo is 19:26 UTC).
+    expect(clock("19:23:00")).toMatchObject({ state: "stopped", phase: 1, announced: null });
+    expect(clock("19:24:00")).toMatchObject({ state: "stopped", phase: 1, announced: at("19:26:00") });
+    // "Q2 WILL START AT 16:49" at 19:45:28, in the break after Q1 finished at 19:41:37.
+    expect(clock("19:45:00")).toMatchObject({ state: "break", next: 2, announced: null });
+    expect(clock("19:46:00")).toMatchObject({ state: "break", next: 2, announced: at("19:49:00") });
+    // "START OF Q3 WILL BE DELAYED" gives no time; "Q3 WILL START AT 17:14" at 20:10:42 does.
+    expect(clock("20:07:00")).toMatchObject({ state: "break", next: 3, announced: null });
+    expect(clock("20:11:00")).toMatchObject({ state: "break", next: 3, announced: at("20:14:00") });
+  });
+
+  it("drops an announced restart once race control says the phase won't resume", () => {
+    const resume = { ...rc.find((row) => row.message === "Q2 WILL NOT BE RESUMED")!, date: "2026-11-07T20:03:40+00:00", message: "Q2 WILL RESUME AT 17:08" };
+    const withResume = [...rc, resume].sort((first, second) => Date.parse(first.date) - Date.parse(second.date));
+    expect(qualifyingClock(withResume, at("20:04:00"), false, 2026, SAO_PAULO)).toMatchObject({ state: "stopped", phase: 2, announced: at("20:08:00") });
+    expect(qualifyingClock(withResume, at("20:04:30"), false, 2026, SAO_PAULO)).toMatchObject({ state: "stopped", phase: 2, announced: null });
+  });
+
+  it("never shows an earlier stoppage's restart time again", () => {
+    // Q1 restarted at 19:26 as announced; a second stop, not yet given a time, has none.
+    const again = { ...rc.find((row) => row.message === "SESSION ABORTED")!, date: "2026-11-07T19:30:00+00:00" };
+    const twice = [...rc, again].sort((first, second) => Date.parse(first.date) - Date.parse(second.date));
+    expect(qualifyingClock(twice, at("19:31:00"), false, 2026, SAO_PAULO)).toMatchObject({ state: "stopped", phase: 1, announced: null });
   });
 
   it("is over after Q3", () => {

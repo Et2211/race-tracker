@@ -46,7 +46,7 @@ export function ReplayToolbar({ meta, live, playback, snapshot, targets, target,
 }) {
   const { clock, liveClock } = playback;
   const year = meta.session.year;
-  const qualifyingTimer = meta.kind === "qualifying" ? qualifyingClock(meta.raceControl, slowTime, prefix === "SQ", year) : null;
+  const qualifyingTimer = meta.kind === "qualifying" ? qualifyingClock(meta.raceControl, slowTime, prefix === "SQ", year, meta.meeting.gmt_offset ?? meta.session.gmt_offset) : null;
   const practiceTimer = meta.kind === "practice" ? practiceClock(meta.session, meta.raceControl, slowTime) : null;
   return (
     <div className={styles.toolbar} role="region" aria-label="Session and replay controls" data-keeps-selection>
