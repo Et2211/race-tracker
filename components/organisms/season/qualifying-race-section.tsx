@@ -4,7 +4,7 @@ import { driverOrder } from "@/lib/season/pace-series";
 import { DriverMeasureCompare } from "./driver-measure-compare";
 import { QualifyingRaceTable } from "./qualifying-race-table";
 
-/** Each driver's typical qualifying, grid and finishing place. */
+/** Each driver's typical finishing, grid and qualifying place: the race first. */
 export function QualifyingRaceSection({ data, year }: { data: SeasonData; year: number }) {
   return (
     <AnalysisSection
@@ -13,7 +13,7 @@ export function QualifyingRaceSection({ data, year }: { data: SeasonData; year: 
       source={<>From every qualifying and race of {year} so far</>}
       intro={
         <>
-          Where each driver typically qualified, started and finished, and how many places they typically made up from the grid to the flag. Saturday specialists sit
+          Where each driver typically finished, started and qualified, and how many places they typically made up from the grid to the flag. Saturday specialists sit
           higher in qualifying than at the finish; strong racers the other way round.
         </>
       }
@@ -24,7 +24,7 @@ export function QualifyingRaceSection({ data, year }: { data: SeasonData; year: 
         </>
       }
     >
-      <DriverMeasureCompare key="places" drivers={data.drivers} rounds={data.pace.rounds} measures={["qualifying", "grid", "finish"]} {...driverOrder(data.driverPace.drivers)} label="Places round by round" note={<>P1 at the top. A race not finished leaves a break in the finish line.</>} />
+      <DriverMeasureCompare key="places" drivers={data.drivers} rounds={data.pace.rounds} measures={["finish", "grid", "qualifying"]} {...driverOrder(data.driverPace.drivers)} label="Places round by round" note={<>P1 at the top. A race not finished leaves a break in the finish line.</>} />
       <QualifyingRaceTable data={data.qualifyingRace} year={year} />
     </AnalysisSection>
   );

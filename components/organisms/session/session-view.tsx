@@ -64,7 +64,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
   const loadedRanges = useMemo(() => telemetry.ranges(), [telemetry, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickerCurrent = useMemo(() => ({ year, meetingKey: meta.meeting.meeting_key, sessionKey: meta.session.session_key }), [year, meta.meeting.meeting_key, meta.session.session_key]);
   // Screen readers hear the position when it changes meaningfully, not every second of playback.
-  const scrubText = scrubberText({ kind: meta.kind, beforeStart: snapshot.beforeStart, lap: snapshot.lap, sessionName: meta.session.session_name, targetLabel: target?.label, time: slowTime });
+  const scrubText = scrubberText({ kind: meta.kind, beforeStart: snapshot.beforeStart, lap: snapshot.lap, totalLaps: view.totalLaps, sessionName: meta.session.session_name, targetLabel: target?.label, time: slowTime });
 
   return (
     <DashboardLayout
@@ -100,6 +100,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
           live={live}
           playback={playback}
           snapshot={snapshot}
+          totalLaps={view.totalLaps}
           targets={targets}
           target={target}
           prefix={prefix}

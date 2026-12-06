@@ -41,7 +41,7 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
   await loaded(page);
   const label = page.locator("[data-clock-label]");
-  await expect(label).toContainText("Replay lap 6");
+  await expect(label).toContainText(/Replay lap 6 \/ \d+/);
 
   await page.getByRole("button", { name: "16×", exact: true }).click();
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -50,13 +50,13 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
 
   await page.getByLabel("Jump to").selectOption({ label: "Lap 40" });
   await expect(label).toContainText("Replay lap 40");
-  await expect(page.getByText("Lap 40 / 57")).toBeVisible();
+  await expect(page.getByText("Lap 40 / 57", { exact: true })).toBeVisible();
   // No telemetry is recorded there in fixture mode, and the page says so.
   await expect(page.getByText("No car positions were recorded for this moment.")).toBeVisible();
 
   await page.getByLabel("Jump to").selectOption({ label: "Lap 2" });
   await expect(label).toContainText("Replay lap 2");
-  await expect(page.getByText("Lap 2 / 57")).toBeVisible();
+  await expect(page.getByText("Lap 2 / 57", { exact: true })).toBeVisible();
   await expect(page.getByText("Track clear").first()).toBeVisible();
 });
 
@@ -633,15 +633,15 @@ test("a race in detail, reached from the Tyres tab", async ({ page }) => {
 });
 
 test("the season tabs chart their figures round by round, drivers switched on and off", async ({ page }) => {
-  // Places: qualifying, grid or finish, keeping the drivers chosen across the switch.
+  // Places: finish, grid or qualifying (the race first), keeping the drivers chosen across the switch.
   await page.goto("/season/2026?view=qualifying");
   const measure = page.getByRole("group", { name: "Places round by round: measure" });
   const drivers = page.getByRole("group", { name: "Places round by round: drivers" });
-  await expect(page.getByRole("img", { name: /^Places round by round: qualifying place, round by round/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Places round by round: finishing place, round by round/ })).toBeVisible();
   await drivers.getByRole("button", { name: "Select all" }).click();
-  await measure.getByRole("button", { name: "Finish" }).click();
-  await expect(measure.getByRole("button", { name: "Finish" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("img", { name: /^Places round by round: finishing place/ })).toBeVisible();
+  await measure.getByRole("button", { name: "Qualifying" }).click();
+  await expect(measure.getByRole("button", { name: "Qualifying" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("img", { name: /^Places round by round: qualifying place/ })).toBeVisible();
   await expect(drivers.locator("button[aria-pressed='false']")).toHaveCount(0);
   // Running totals on racecraft and the stewards' record, reached by the tabs: each its own chart,
   // not the last tab's measure and drivers carried over.
@@ -652,7 +652,7 @@ test("the season tabs chart their figures round by round, drivers switched on an
   await tabs.getByRole("link", { name: "Stewards" }).click();
   await expect(page.getByRole("img", { name: /^Penalties through the season: penalties/ })).toBeVisible();
   await tabs.getByRole("link", { name: "Qualifying vs race" }).click();
-  await expect(page.getByRole("img", { name: /^Places round by round: qualifying place/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Places round by round: finishing place/ })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`)).toEqual([]);
 });
