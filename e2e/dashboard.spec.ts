@@ -691,3 +691,36 @@ test("a driver's and a team's season pages, reached from the season tables", asy
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
+
+test("a race puts the positions first, and charts how they changed below everything else", async ({ page }) => {
+  await page.goto("/session/11369?t=2026-09-13T13:12:27Z"); // lap 6
+  await loaded(page);
+  const top = async (name: string) => (await page.getByRole("heading", { name, level: 2 }).boundingBox())!.y;
+  // The race order comes before the track map, and driver focus after both.
+  expect(await top("Race · splits")).toBeLessThan(await top("Track map"));
+  expect(await top("Track map")).toBeLessThan(await top("Driver focus"));
+
+  // The positions chart is the last panel, and has only drawn the completed laps (the leader is starting lap 6).
+  const chart = page.getByRole("img", { name: /^Race positions of \d+ drivers lap by lap, from the grid to lap 5\./ });
+  await expect(chart).toBeVisible();
+  expect(await top("Race positions · lap by lap")).toBeGreaterThan(await top("Driver focus"));
+  const table = page.getByRole("region", { name: "Race positions by lap" });
+  await page.getByText("Race positions as a table").click();
+  await expect(table.getByRole("row")).toHaveCount(1 + 6); // the header, the grid and laps 1 to 5
+  await expect(table.getByRole("row", { name: /^Grid / })).toBeVisible();
+
+  // Reading a lap: the order at the end of it.
+  const area = (await page.locator('[data-chart-frame] rect[fill="transparent"]').last().boundingBox())!;
+  await page.mouse.move(area.x + area.width * 0.4, area.y + area.height / 2);
+  await expect(page.getByRole("status").filter({ hasText: /End of lap \d+|Grid/ })).toBeVisible();
+});
+
+test("the positions chart does not show laps that have not happened yet", async ({ page }) => {
+  await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
+  await loaded(page);
+  // A jump lands as the leader starts the lap: the lap before it is the last one drawn (give or take the line-crossing a moment either side).
+  await page.getByLabel("Jump to").selectOption({ label: "Lap 40" });
+  await expect(page.getByRole("img", { name: /from the grid to lap 3[89]\./ })).toBeVisible();
+  await page.getByLabel("Jump to").selectOption({ label: "Lap 2" });
+  await expect(page.getByRole("img", { name: /from the grid to lap [01]\./ })).toBeVisible();
+});

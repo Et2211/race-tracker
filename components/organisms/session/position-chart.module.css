@@ -1,0 +1,6 @@
+.panel { display: flex; flex-direction: column; gap: 12px; flex: 1 1 100%; min-width: 0; }
+.order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin-top: 2px; }
+.entry { display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-weight: 700; font-size: 14px; }
+.entry[data-selected="true"] { color: var(--text); text-decoration: underline; }
+.place { min-width: 2ch; text-align: right; color: var(--muted); }
+.table { min-width: 600px; }
