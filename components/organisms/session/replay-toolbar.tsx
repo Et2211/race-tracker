@@ -24,8 +24,9 @@ import { SyncControl } from "./sync-control";
 import styles from "./replay-toolbar.module.css";
 
 /**
- * The controls above the dashboard: the session (or the live feed's state) and its clock, sync to
- * video, play and speed, jumps, where the replay is, the scrubber, and how much car data has loaded.
+ * The controls above the dashboard, in two rows and the scrubber: what is being watched (the
+ * session, or the live feed's state, and where the replay is), then the controls (play and speed,
+ * jumps, sync to video); under them how much car data has loaded.
  */
 export function ReplayToolbar({ meta, live, playback, snapshot, totalLaps, targets, target, prefix, slowTime, pickerCurrent, loadedRanges, scrubText, progress, onRetryChunks }: {
   meta: SessionMeta;
@@ -62,14 +63,14 @@ export function ReplayToolbar({ meta, live, playback, snapshot, totalLaps, targe
         {qualifyingTimer && <QualifyingClockPill clock={qualifyingTimer} prefix={prefix} live={live} time={slowTime} />}
         {practiceTimer && <PracticeClockPill clock={practiceTimer} name={meta.session.session_name} live={live} time={slowTime} />}
         <ToolbarSpacer />
-        <SyncControl live={live} points={playback.points} synced={playback.synced} playing={clock.playing} onSync={playback.syncTo} onNudge={playback.nudge} />
+        <ClockLabel live={live} meta={meta} snapshot={snapshot} totalLaps={totalLaps} target={target} time={clock.t} />
       </ToolbarRow>
       <ToolbarRow>
         <PlaybackControls playing={clock.playing} onPlaying={clock.setPlaying} speed={live ? null : clock.speed} onSpeed={playback.setSpeed} />
         <JumpTo kind={meta.kind} targets={targets} current={target} onSeek={playback.seek} />
         {!live && playback.quiet.length > 0 && <SkipBreaks checked={playback.skipBreaks} onChange={playback.setSkipBreaks} />}
         <ToolbarSpacer />
-        <ClockLabel live={live} meta={meta} snapshot={snapshot} totalLaps={totalLaps} target={target} time={clock.t} />
+        <SyncControl live={live} points={playback.points} synced={playback.synced} playing={clock.playing} onSync={playback.syncTo} onNudge={playback.nudge} />
       </ToolbarRow>
       <Scrubber loadedRanges={loadedRanges} start={meta.span.start} end={playback.scrubEnd} time={clock.t} onSeek={playback.seek} valueText={scrubText} />
       <LoadNote meta={meta} live={live} progress={progress} onRetry={onRetryChunks} onSeek={playback.seek} />
