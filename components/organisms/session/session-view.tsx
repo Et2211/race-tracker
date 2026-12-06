@@ -73,7 +73,6 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
 
   return (
     <DashboardLayout
-      timingFirst={meta.kind === "race"}
       masthead={
         <PageMasthead
           back
