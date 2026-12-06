@@ -18,7 +18,7 @@ export function JumpTo({ kind, targets, current, onSeek }: { kind: SessionKind; 
   }
   return (
     <label className={styles.control}>
-      <span className="muted">Jump to</span>
+      <span className={`muted ${styles.label}`}>Jump to</span>
       <select className={buttonClass("picker")} value="" onChange={(event) => event.target.value && onSeek(Number(event.target.value))}>
         <option value="">Lap…</option>
         {targets.map((target) => <option key={target.label} value={target.t}>{target.label}</option>)}
