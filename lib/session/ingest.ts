@@ -17,6 +17,32 @@ import { sessionKind, type SessionMeta, type TelemetryChunk } from "./types";
 
 export const metaKey = (sessionKey: number) => `sessions/${sessionKey}/meta.json`;
 
+/**
+ * How many laps a race of this kind (a Race, or a Sprint) is scheduled for here, taken from the
+ * stored ones at this circuit: the most laps in the two newest, so a race cut short by a red flag
+ * does not stand for the distance. Null with none stored (a new circuit), or one that has changed
+ * length since is wrong, which the caller says on screen. Kept for 10 minutes per server instance.
+ */
+const lapsCache = new Map<string, { at: number; value: Promise<number | null> }>();
+export function referenceLaps(circuitKey: number, sessionName: string, except: number): Promise<number | null> {
+  const cacheKey = `${circuitKey}:${sessionName}`;
+  const hit = lapsCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
+  const value = (async () => {
+    const found: number[] = [];
+    for (const key of await sessionIndex().atCircuit(circuitKey).catch(() => [] as number[])) {
+      if (key === except) continue;
+      const meta = await readJson<SessionMeta>(metaKey(key));
+      if (meta?.session.session_name !== sessionName || meta.kind !== "race" || !meta.laps.length) continue;
+      found.push(Math.max(...meta.laps.map((lap) => lap.lap_number)));
+      if (found.length === 2) break;
+    }
+    return found.length ? Math.max(...found) : null;
+  })();
+  lapsCache.set(cacheKey, { at: Date.now(), value });
+  return value;
+}
+
 /** A stored session's circuit outline, to draw a session that has none of its own on. */
 export type ReferenceOutline = { outline: NonNullable<SessionMeta["outline"]>; year: number; sessionName: string };
 const referenceCache = new Map<number, { at: number; value: Promise<ReferenceOutline | null> }>();

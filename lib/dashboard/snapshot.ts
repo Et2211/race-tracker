@@ -35,9 +35,10 @@ export function driverInfo(drivers: Driver[]): Record<number, DriverInfo> {
 export type StaticView = { drivers: Record<number, DriverInfo>; map: TrackMapModel | null; transform: MapTransform | null; totalLaps: number | null };
 
 /** The parts of the view that do not change with time. Only these fields are read, so callers can memo on them. */
-export function buildStatic(meta: Pick<SessionMeta, "drivers" | "kind" | "laps" | "outline" | "rotation">): StaticView {
+export function buildStatic(meta: Pick<SessionMeta, "drivers" | "kind" | "laps" | "outline" | "rotation"> & { plannedLaps?: number | null }): StaticView {
   const drivers = driverInfo(meta.drivers);
-  const totalLaps = meta.kind === "race" && meta.laps.length ? Math.max(...meta.laps.map((lap) => lap.lap_number)) : null;
+  // A stored race ends where its laps do; a live one has no total of its own, only the one planned from the last race here.
+  const totalLaps = meta.kind === "race" ? (meta.laps.length ? Math.max(...meta.laps.map((lap) => lap.lap_number)) : (meta.plannedLaps ?? null)) : null;
   const outline = meta.outline;
   if (!outline) return { drivers, map: null, transform: null, totalLaps };
   const transform = fitOutline(outline, meta.rotation);

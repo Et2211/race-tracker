@@ -14,10 +14,11 @@ export function currentTarget(targets: JumpTarget[], kind: SessionKind, time: nu
   return [...targets].reverse().find((target) => target.t <= time + (kind === "qualifying" ? PHASE_LEAD_MS : 0) + 500);
 }
 
-/** The race's lap pill: "Lap 12 / 57", "Lap 12" live (no total yet), or the grid before the start. */
+/** The race's lap pill: "Lap 12 / 57", "Lap 12" live with no planned total (or past it), or the grid before the start. */
 export function lapPillText({ beforeStart, start, time, lap, live, totalLaps }: { beforeStart: boolean; start: StartPhase | null; time: number; lap: number; live: boolean; totalLaps: number | null }): string {
   if (beforeStart) return start ? startPhaseText(start, time, formatCountdown) : "Before the start · grid and formation lap";
-  return live ? `Lap ${lap}` : `Lap ${lap} / ${totalLaps ?? "?"}`;
+  if (live) return totalLaps && lap <= totalLaps ? `Lap ${lap} / ${totalLaps}` : `Lap ${lap}`;
+  return `Lap ${lap} / ${totalLaps ?? "?"}`;
 }
 
 /** What screen readers hear for the scrubber: where the session is, to the nearest 10 s, so playback doesn't chatter. */
