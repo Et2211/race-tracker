@@ -36,10 +36,10 @@ const NO_LAPS: SessionMeta["laps"] = [];
  */
 export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { loader: SessionLoader; meta: SessionMeta; initialTime: number | null; onPlayhead: (time: number) => void; live: boolean }) {
   // Live, the session object changes every second; these only change when their inputs do.
-  const staticLaps = live ? NO_LAPS : meta.laps; // live shows no lap total
+  const staticLaps = live ? NO_LAPS : meta.laps; // live has no laps of its own to count: its total is the planned one
   const view = useMemo(
-    () => buildStatic({ drivers: meta.drivers, kind: meta.kind, laps: staticLaps, outline: meta.outline, rotation: meta.rotation }),
-    [meta.drivers, meta.kind, staticLaps, meta.outline, meta.rotation],
+    () => buildStatic({ drivers: meta.drivers, kind: meta.kind, laps: staticLaps, outline: meta.outline, rotation: meta.rotation, plannedLaps: live ? meta.plannedLaps : null }),
+    [meta.drivers, meta.kind, staticLaps, meta.outline, meta.rotation, live, meta.plannedLaps],
   );
   const targets = useMemo(() => jumpTargets(meta.kind, meta.laps, meta.raceControl, meta.session.session_name), [meta.kind, meta.laps, meta.raceControl, meta.session.session_name]);
   const playback = usePlayback({ meta, loader, live, initialTime });

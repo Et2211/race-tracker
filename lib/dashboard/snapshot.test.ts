@@ -26,6 +26,16 @@ const meta = assembleMeta({
 const view = buildStatic(meta);
 const at = (iso: string) => buildSnapshot(meta, view, new TelemetryIndex(), Date.parse(iso));
 
+describe("the race's total laps", () => {
+  it("is the last lap of a stored race", () => expect(view.totalLaps).toBe(Math.max(...meta.laps.map((lap) => lap.lap_number))));
+  it("is the planned distance for a live race, which has no laps counted yet", () => {
+    expect(buildStatic({ ...meta, laps: [], plannedLaps: 57 }).totalLaps).toBe(57);
+    expect(buildStatic({ ...meta, laps: [] }).totalLaps).toBeNull();
+    // Once laps exist they win: the planned distance is only for want of them.
+    expect(buildStatic({ ...meta, plannedLaps: 99 }).totalLaps).toBe(view.totalLaps);
+  });
+});
+
 describe("before lights out", () => {
   it("counts down to the formation lap at the scheduled time (13:00), then shows it until lights out", () => {
     expect(at("2026-09-13T12:59:30Z").start).toEqual({ kind: "countdown", to: "formation", at: Date.parse("2026-09-13T13:00:00Z"), extra: 0 });

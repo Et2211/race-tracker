@@ -22,7 +22,9 @@ describe("dashboard labels", () => {
     expect(pill({ beforeStart: true, start: { kind: "countdown", to: "formation", at: 252_000, extra: 0 }, lap: 0, live: false, totalLaps: 57 })).toBe("Formation lap in 4:12");
     expect(pill({ beforeStart: false, lap: 12, live: false, totalLaps: 57 })).toBe("Lap 12 / 57");
     expect(pill({ beforeStart: false, lap: 12, live: false, totalLaps: null })).toBe("Lap 12 / ?");
-    expect(pill({ beforeStart: false, lap: 12, live: true, totalLaps: 57 })).toBe("Lap 12");
+    expect(pill({ beforeStart: false, lap: 12, live: true, totalLaps: 57 })).toBe("Lap 12 / 57"); // the planned total
+    expect(pill({ beforeStart: false, lap: 12, live: true, totalLaps: null })).toBe("Lap 12");
+    expect(pill({ beforeStart: false, lap: 58, live: true, totalLaps: 57 })).toBe("Lap 58"); // past the plan: say no total
   });
 
   it("writes the scrubber's spoken position to the nearest 10 s", () => {

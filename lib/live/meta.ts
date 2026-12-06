@@ -2,7 +2,7 @@ import "server-only";
 import { openf1Live } from "@/lib/openf1/client";
 import type { Meeting, Session } from "@/lib/openf1/types";
 import { assembleMeta, qualifyingFor } from "@/lib/session/assemble";
-import { learnedSectors, metaKey, multiviewerCircuit, referenceOutline } from "@/lib/session/ingest";
+import { learnedSectors, metaKey, multiviewerCircuit, referenceLaps, referenceOutline } from "@/lib/session/ingest";
 import type { SessionMeta } from "@/lib/session/types";
 import { readJson } from "@/lib/storage/store";
 import { mergeLiveRows } from "./merge";
@@ -86,5 +86,6 @@ export async function liveMeta(store: LiveStore, sessionKey: number): Promise<{ 
     source: "live",
   });
   base.windows = [];
+  base.plannedLaps = base.kind === "race" ? await referenceLaps(session.circuit_key, session.session_name, sessionKey).catch(() => null) : null;
   return { meta: mergeLiveRows(base, rows), rev };
 }
