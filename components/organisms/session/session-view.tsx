@@ -126,7 +126,6 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
       }
       timing={
         <>
-          {snapshot.qualifying && <QualifyingPanel meta={meta} view={view} qualifying={snapshot.qualifying} time={snapshot.t} selected={selected} onSelect={select} prefix={prefix} />}
           {snapshot.race && (
             <RacePanel
               sessionName={meta.session.session_name}
@@ -140,6 +139,8 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
               action={tyres ? <TyreStrategyButton meta={meta} strategy={tyres.strategy} beforeStart={snapshot.beforeStart} live={live} /> : null}
             />
           )}
+          {/* A race's qualifying comes after the race: the race order is what people open the page for. */}
+          {snapshot.qualifying && <QualifyingPanel meta={meta} view={view} qualifying={snapshot.qualifying} time={snapshot.t} selected={selected} onSelect={select} prefix={prefix} />}
         </>
       }
       focus={<DriverPanel meta={meta} view={view} selected={selected} time={slowTime} live={live} telemetry={telemetry} version={version} />}

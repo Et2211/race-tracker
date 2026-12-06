@@ -698,6 +698,12 @@ test("a race puts the positions first, and charts how they changed below everyth
   const top = async (name: string) => (await page.getByRole("heading", { name, level: 2 }).boundingBox())!.y;
   // The race order comes before the track map, and driver focus after both.
   expect(await top("Race · splits")).toBeLessThan(await top("Track map"));
+  // ...and the weekend's qualifying, where it is shown beside the race, comes after the race order.
+  // Side by side on a wide screen, so by order in the page, not height.
+  const qualifying = page.getByRole("heading", { name: /^Qualifying · sector times/, level: 2 });
+  await expect(qualifying).toHaveCount(1);
+  const raceFirst = await page.getByRole("heading", { name: "Race · splits", level: 2 }).evaluate((race, other) => Boolean(race.compareDocumentPosition(other as Node) & Node.DOCUMENT_POSITION_FOLLOWING), await qualifying.elementHandle());
+  expect(raceFirst).toBe(true);
   expect(await top("Track map")).toBeLessThan(await top("Driver focus"));
 
   // The positions chart is the last panel, and has only drawn the completed laps (the leader is starting lap 6).
