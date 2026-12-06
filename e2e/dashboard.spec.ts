@@ -692,19 +692,20 @@ test("a driver's and a team's season pages, reached from the season tables", asy
 });
 
 
-test("a race puts the positions first, and charts how they changed below everything else", async ({ page }) => {
+test("a race shows the map first, the race order before the qualifying, and charts how positions changed below everything else", async ({ page }) => {
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z"); // lap 6
   await loaded(page);
   const top = async (name: string) => (await page.getByRole("heading", { name, level: 2 }).boundingBox())!.y;
-  // The race order comes before the track map, and driver focus after both.
-  expect(await top("Race · splits")).toBeLessThan(await top("Track map"));
-  // ...and the weekend's qualifying, where it is shown beside the race, comes after the race order.
-  // Side by side on a wide screen, so by order in the page, not height.
+  // The track map is first, then the race order, then driver focus.
+  expect(await top("Track map")).toBeLessThan(await top("Race · splits"));
+  expect(await top("Race · splits")).toBeLessThan(await top("Driver focus"));
+  // The weekend's qualifying, where it is shown beside the race, comes after the race order: below it, or
+  // level with it and to its right (side by side on a wide screen).
   const qualifying = page.getByRole("heading", { name: /^Qualifying · sector times/, level: 2 });
   await expect(qualifying).toHaveCount(1);
-  const raceFirst = await page.getByRole("heading", { name: "Race · splits", level: 2 }).evaluate((race, other) => Boolean(race.compareDocumentPosition(other as Node) & Node.DOCUMENT_POSITION_FOLLOWING), await qualifying.elementHandle());
-  expect(raceFirst).toBe(true);
-  expect(await top("Track map")).toBeLessThan(await top("Driver focus"));
+  const raceBox = (await page.getByRole("heading", { name: "Race · splits", level: 2 }).boundingBox())!;
+  const qualifyingBox = (await qualifying.boundingBox())!;
+  expect(raceBox.y < qualifyingBox.y - 1 || (Math.abs(raceBox.y - qualifyingBox.y) <= 1 && raceBox.x < qualifyingBox.x)).toBe(true);
 
   // The positions chart is the last panel, and has only drawn the completed laps (the leader is starting lap 6).
   const chart = page.getByRole("img", { name: /^Race positions of \d+ drivers lap by lap, from the grid to lap 5\./ });
