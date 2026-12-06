@@ -41,7 +41,7 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
   await page.goto("/session/11369?t=2026-09-13T13:12:27Z");
   await loaded(page);
   const label = page.locator("[data-clock-label]");
-  await expect(label).toContainText("Replay lap 6");
+  await expect(label).toContainText(/Replay lap 6 \/ \d+/);
 
   await page.getByRole("button", { name: "16×", exact: true }).click();
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -50,13 +50,13 @@ test("play, speed, jump forwards and backwards keep the dashboard consistent", a
 
   await page.getByLabel("Jump to").selectOption({ label: "Lap 40" });
   await expect(label).toContainText("Replay lap 40");
-  await expect(page.getByText("Lap 40 / 57")).toBeVisible();
+  await expect(page.getByText("Lap 40 / 57", { exact: true })).toBeVisible();
   // No telemetry is recorded there in fixture mode, and the page says so.
   await expect(page.getByText("No car positions were recorded for this moment.")).toBeVisible();
 
   await page.getByLabel("Jump to").selectOption({ label: "Lap 2" });
   await expect(label).toContainText("Replay lap 2");
-  await expect(page.getByText("Lap 2 / 57")).toBeVisible();
+  await expect(page.getByText("Lap 2 / 57", { exact: true })).toBeVisible();
   await expect(page.getByText("Track clear").first()).toBeVisible();
 });
 

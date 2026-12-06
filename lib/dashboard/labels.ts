@@ -21,7 +21,7 @@ export function lapPillText({ beforeStart, start, time, lap, live, totalLaps }: 
 }
 
 /** What screen readers hear for the scrubber: where the session is, to the nearest 10 s, so playback doesn't chatter. */
-export function scrubberText({ kind, beforeStart, lap, sessionName, targetLabel, time }: { kind: SessionKind; beforeStart: boolean; lap: number; sessionName: string; targetLabel: string | undefined; time: number }): string {
-  const where = kind === "race" ? (beforeStart ? "before the start" : `lap ${lap}`) : kind === "practice" ? sessionName : (targetLabel ?? "before the start");
+export function scrubberText({ kind, beforeStart, lap, totalLaps = null, sessionName, targetLabel, time }: { kind: SessionKind; beforeStart: boolean; lap: number; totalLaps?: number | null; sessionName: string; targetLabel: string | undefined; time: number }): string {
+  const where = kind === "race" ? (beforeStart ? "before the start" : `lap ${lap}${totalLaps ? ` of ${totalLaps}` : ""}`) : kind === "practice" ? sessionName : (targetLabel ?? "before the start");
   return `${where}, ${formatClock(Math.floor(time / 10_000) * 10_000)} UTC`;
 }

@@ -28,6 +28,7 @@ describe("dashboard labels", () => {
   it("writes the scrubber's spoken position to the nearest 10 s", () => {
     const time = Date.parse("2026-09-13T13:12:27Z");
     expect(scrubberText({ kind: "race", beforeStart: false, lap: 5, sessionName: "Race", targetLabel: "Lap 5", time })).toBe("lap 5, 13:12:20 UTC");
+    expect(scrubberText({ kind: "race", beforeStart: false, lap: 5, totalLaps: 57, sessionName: "Race", targetLabel: "Lap 5", time })).toBe("lap 5 of 57, 13:12:20 UTC");
     expect(scrubberText({ kind: "race", beforeStart: true, lap: 0, sessionName: "Race", targetLabel: undefined, time })).toBe("before the start, 13:12:20 UTC");
     expect(scrubberText({ kind: "practice", beforeStart: false, lap: 0, sessionName: "Practice 1", targetLabel: undefined, time })).toBe("Practice 1, 13:12:20 UTC");
     expect(scrubberText({ kind: "qualifying", beforeStart: false, lap: 0, sessionName: "Qualifying", targetLabel: "Q2", time })).toBe("Q2, 13:12:20 UTC");

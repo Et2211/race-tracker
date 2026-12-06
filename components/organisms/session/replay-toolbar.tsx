@@ -27,11 +27,13 @@ import styles from "./replay-toolbar.module.css";
  * The controls above the dashboard: the session (or the live feed's state) and its clock, sync to
  * video, play and speed, jumps, where the replay is, the scrubber, and how much car data has loaded.
  */
-export function ReplayToolbar({ meta, live, playback, snapshot, targets, target, prefix, slowTime, pickerCurrent, loadedRanges, scrubText, progress, onRetryChunks }: {
+export function ReplayToolbar({ meta, live, playback, snapshot, totalLaps, targets, target, prefix, slowTime, pickerCurrent, loadedRanges, scrubText, progress, onRetryChunks }: {
   meta: SessionMeta;
   live: boolean;
   playback: Playback;
   snapshot: Snapshot;
+  /** The race distance in laps, once known (not while live). */
+  totalLaps: number | null;
   targets: JumpTarget[];
   /** The phase or lap being shown. */
   target: JumpTarget | undefined;
@@ -67,7 +69,7 @@ export function ReplayToolbar({ meta, live, playback, snapshot, targets, target,
         <JumpTo kind={meta.kind} targets={targets} current={target} onSeek={playback.seek} />
         {!live && playback.quiet.length > 0 && <SkipBreaks checked={playback.skipBreaks} onChange={playback.setSkipBreaks} />}
         <ToolbarSpacer />
-        <ClockLabel live={live} meta={meta} snapshot={snapshot} target={target} time={clock.t} />
+        <ClockLabel live={live} meta={meta} snapshot={snapshot} totalLaps={totalLaps} target={target} time={clock.t} />
       </ToolbarRow>
       <Scrubber loadedRanges={loadedRanges} start={meta.span.start} end={playback.scrubEnd} time={clock.t} onSeek={playback.seek} valueText={scrubText} />
       <LoadNote meta={meta} live={live} progress={progress} onRetry={onRetryChunks} onSeek={playback.seek} />
