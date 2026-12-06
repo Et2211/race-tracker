@@ -11,6 +11,7 @@ import { useWakeLock } from "@/lib/hooks/use-wake-lock";
 import { useThrottled } from "@/lib/replay/use-clock";
 import type { SessionLoader } from "@/lib/replay/session-loader";
 import { usePlayback } from "@/lib/replay/use-playback";
+import { positionHistory, positionHistoryUpTo } from "@/lib/timing/position-history";
 import { jumpTargets } from "@/lib/replay/timeline";
 import type { SessionMeta } from "@/lib/session/types";
 import { raceOfSessionHref } from "@/lib/season/links";
@@ -20,6 +21,7 @@ import { DriverPanel } from "@/components/organisms/driver/driver-panel";
 import { DashboardLayout } from "@/components/templates/dashboard-layout";
 import { FlagPanels } from "./flag-panels";
 import { QualifyingPanel } from "./qualifying-panel";
+import { PositionChart } from "./position-chart";
 import { RacePanel } from "./race-panel";
 import { ReplayToolbar } from "./replay-toolbar";
 import { StatusPills } from "./status-pills";
@@ -51,6 +53,9 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
   const offMap = useMemo(() => [...snapshot.retired, ...snapshot.knockedOut], [snapshot]);
   const cars = useCarDots(telemetry, view.transform, time, version, offMap);
   const tyres = useTyreStrategy(meta, snapshot, live);
+  // How the race order changed lap by lap, as far as the replay has got (nothing from the future).
+  const positionHistoryAll = useMemo(() => (meta.kind === "race" ? positionHistory(meta.laps, meta.positions) : []), [meta.kind, meta.laps, meta.positions]);
+  const positionSoFar = useMemo(() => positionHistoryUpTo(positionHistoryAll, slowTime), [positionHistoryAll, slowTime]);
 
   // Tell the loader where the playhead is (to the minute) so it downloads that window first.
   const playheadMinute = Math.floor(slowTime / 60_000);
@@ -68,6 +73,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
 
   return (
     <DashboardLayout
+      timingFirst={meta.kind === "race"}
       masthead={
         <PageMasthead
           back
@@ -137,6 +143,7 @@ export function SessionView({ loader, meta, initialTime, onPlayhead, live }: { l
         </>
       }
       focus={<DriverPanel meta={meta} view={view} selected={selected} time={slowTime} live={live} telemetry={telemetry} version={version} />}
+      after={meta.kind === "race" ? <PositionChart history={positionSoFar} view={view} totalLaps={view.totalLaps} selected={selected} beforeStart={snapshot.beforeStart} /> : null}
     />
   );
 }
